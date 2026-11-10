@@ -6,13 +6,13 @@
     <title>游戏馆 · 网页小游戏集合</title>
     <meta
       name="description"
-      content="游戏馆：围棋、中国象棋、中国象棋 3D、五子棋、军棋、国际象棋 3D、巫师棋、巫师棋 2、大富翁、金城纪、虎牢关、香港漫游、无人机战争、战术突击、街战突击、沙线行动、口袋冒险、红帽奇遇、龙珠同人冒险。统一入口的网页游戏集合。"
+      content="游戏馆：围棋、中国象棋、中国象棋 3D、五子棋、军棋、国际象棋 3D、巫师棋、巫师棋 2、大富翁、金城纪、虎牢关、扫帚田高地杯、香港漫游、无人机战争、战术突击、街战突击、沙线行动、口袋冒险、红帽奇遇、龙珠同人冒险。统一入口的网页游戏集合。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="游戏馆 · 网页小游戏集合" />
     <meta
       property="og:description"
-      content="棋类、巫师棋、大富翁、金城纪、虎牢关、香港漫游、无人机战争、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。开局即战，无需安装。"
+      content="棋类、巫师棋、大富翁、金城纪、虎牢关、扫帚田高地杯、香港漫游、无人机战争、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。开局即战，无需安装。"
     />
     <meta property="og:url" content="https://kwanwaipang.github.io/GameAgent/" />
     <meta property="og:image" content="https://kwanwaipang.github.io/GameAgent/assets/og-cover.svg" />
@@ -21,7 +21,7 @@
     <meta name="twitter:title" content="游戏馆 · 网页小游戏集合" />
     <meta
       name="twitter:description"
-      content="棋类、巫师棋、大富翁、金城纪、虎牢关、香港漫游、无人机战争、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。开局即战，无需安装。"
+      content="棋类、巫师棋、大富翁、金城纪、虎牢关、扫帚田高地杯、香港漫游、无人机战争、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。开局即战，无需安装。"
     />
     <meta name="twitter:image" content="https://kwanwaipang.github.io/GameAgent/assets/og-cover.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -80,13 +80,14 @@
       <p class="list-back"><button type="button" id="lobby-close-list">← 返回展厅</button></p>
       <header class="hub-hero">
         <h1>游戏馆</h1>
-        <p>一馆多玩。棋类、巫师棋、大富翁、虎牢关、香港漫游、射击、口袋冒险、红帽奇遇与龙珠同人冒险，开局即战，无需安装。</p>
+        <p>一馆多玩。棋类、巫师棋、大富翁、虎牢关、扫帚田、香港漫游、射击、口袋冒险、红帽奇遇与龙珠同人冒险，开局即战，无需安装。</p>
       </header>
 
       <nav class="hub-jump" aria-label="分类跳转">
         <a href="#cat-board">棋类</a>
         <a href="#cat-table">桌游</a>
         <a href="#cat-action">动作</a>
+        <a href="#cat-sport">运动</a>
         <a href="#cat-city">城市</a>
         <a href="#cat-shoot">射击</a>
         <a href="#cat-adventure">冒险</a>
@@ -192,6 +193,28 @@
             <h2>乱世无双 · 虎牢关</h2>
             <p>执青龙偃月的第三人称战场：破西凉前锋与精锐，最后直面吕布。甲片、夯土关城和暮色尘霾，打开即战。</p>
             <span class="cta">进入虎牢 →</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="game-section" id="cat-sport" aria-labelledby="ttl-sport">
+        <h2 class="section-title" id="ttl-sport">运动</h2>
+        <p class="section-note">同一座高地飞行球场的两份单页实现。比赛会自己进行，镜头、风向和金飞球可以手动干预。</p>
+        <div class="game-grid">
+          <a class="game-card game-card-broom" data-kind="broom-kimi" href="./games/broomfield-source/index_kimik3.1pro.html">
+            <div class="card-preview preview-broom-kimi" aria-hidden="true"></div>
+            <div class="mark">帚</div>
+            <h2>扫帚田 · 高地杯 · Kimi</h2>
+            <p>纸感高地沙盘。两队自行对攻金环，可调风向、降雨、放飞金飞球，并跟随球员。这一页是 Kimi 的单页实现。</p>
+            <span class="cta">进入球场 →</span>
+          </a>
+
+          <a class="game-card game-card-broom-mist" data-kind="broom-sonnet" href="./games/broomfield-source/index_sonnet5.5.html">
+            <div class="card-preview preview-broom-sonnet" aria-hidden="true"></div>
+            <div class="mark">杯</div>
+            <h2>扫帚田 · 高地杯 · Sonnet</h2>
+            <p>同一座高地杯的另一份单页球场。轨道、边线、找球手与飞球镜头，可给己方找球手加速。这一页是 Sonnet 的单页实现。</p>
+            <span class="cta">进入球场 →</span>
           </a>
         </div>
       </section>

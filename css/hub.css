@@ -137,6 +137,22 @@
   background: radial-gradient(circle, rgba(198, 40, 40, 0.22), transparent 65%);
 }
 
+.game-card-broom .mark {
+  color: #a84e38;
+}
+
+.game-card-broom::before {
+  background: radial-gradient(circle, rgba(168, 78, 56, 0.22), transparent 65%);
+}
+
+.game-card-broom-mist .mark {
+  color: #277b78;
+}
+
+.game-card-broom-mist::before {
+  background: radial-gradient(circle, rgba(39, 123, 120, 0.24), transparent 65%);
+}
+
 .game-card-dragon .mark {
   color: #e07010;
 }
@@ -302,6 +318,24 @@
     radial-gradient(circle at 22% 58%, #f8c090 7px, transparent 8px),
     radial-gradient(circle at 22% 48%, #e52521 12px, transparent 13px),
     linear-gradient(#5c94fc 0 58%, #3cb043 58% 78%, #8b5a2b 78%);
+}
+
+.preview-broom-kimi {
+  background:
+    radial-gradient(circle at 48% 46%, #f0d56a 0 5px, transparent 6px),
+    radial-gradient(circle at 28% 58%, transparent 7px, #d7a943 8px 10px, transparent 11px),
+    radial-gradient(circle at 74% 58%, transparent 7px, #d7a943 8px 10px, transparent 11px),
+    radial-gradient(ellipse at 50% 78%, #3f6b48 0 46%, transparent 47%),
+    linear-gradient(#f3e6c4 0 42%, #9ec4c8 42% 68%, #4a7a52 68%);
+}
+
+.preview-broom-sonnet {
+  background:
+    radial-gradient(circle at 52% 40%, #f0d56a 0 5px, transparent 6px),
+    radial-gradient(circle at 30% 56%, transparent 7px, #e7d7a7 8px 10px, transparent 11px),
+    radial-gradient(circle at 72% 56%, transparent 7px, #e7d7a7 8px 10px, transparent 11px),
+    radial-gradient(ellipse at 50% 76%, #2f6a62 0 46%, transparent 47%),
+    linear-gradient(#1c2430 0 48%, #3d6a78 48% 70%, #24584a 70%);
 }
 
 .preview-dragon {

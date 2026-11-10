@@ -134,6 +134,13 @@
 - 地理数据：地政总署与 © OpenStreetMap 贡献者（ODbL）。详细范围是香港岛、九龙和维多利亚港
 - 说明：已接入大厅「城市」分类。返回游戏馆的链接是馆内适配。没有单体模型时楼宇由街道数据挤出
 
+## 扫帚田（`games/broomfield-source/`）
+
+- 来源：本目录的单页实现。大厅「运动」分类接入 `index_kimik3.1pro.html` 与 `index_sonnet5.5.html`
+- Kimi 页内嵌 [Three.js](https://github.com/mrdoob/three.js) r160（MIT），版权声明保留在该文件内
+- Sonnet 页使用自写 WebGL，不加载 Three.js
+- 说明：高地飞行球赛沙盘，不是商业魁地奇产品。返回游戏馆的链接是馆内适配
+
 ## 虎牢关（`games/Hulao_Gate/`）
 
 - 来源：本仓库原创。已接入大厅「动作」分类。

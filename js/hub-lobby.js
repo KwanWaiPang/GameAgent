@@ -24,6 +24,8 @@ const KIND = {
   pocket: { felt: 0x3d8a48, glow: 0xf06058, plaque: "#16301c", ink: "#ffe8e4" },
   redcap: { felt: 0x3d74c8, glow: 0xf07068, plaque: "#1a2740", ink: "#ffe4e0" },
   hulao: { felt: 0x3a2a22, glow: 0xc4a574, plaque: "#1c1410", ink: "#f3e6d0" },
+  "broom-kimi": { felt: 0x3f5c48, glow: 0xe2b56a, plaque: "#1c2820", ink: "#f6edd4" },
+  "broom-sonnet": { felt: 0x275e5c, glow: 0x8fd0c8, plaque: "#142422", ink: "#e7fff8" },
   hongkong: { felt: 0x8e1d2a, glow: 0xf0c14a, plaque: "#2a1216", ink: "#ffe8ea" },
   dragon: { felt: 0x16325a, glow: 0xffb43a, plaque: "#102038", ink: "#ffe7b0" },
 };
@@ -654,6 +656,30 @@ function buildDiorama(kind, dio, ped) {
     const blade = put(box, 0xc5ccd0, 0.1, 0.2, 0.1, 0.018, 0.32, 0.06, { metalness: 0.82, roughness: 0.28 });
     blade.rotation.z = -0.55;
     ped.userData.tick = (t) => { banner.position.y = 0.22 + Math.sin(t * 1.6) * 0.008; };
+  } else if (kind === "broom-kimi" || kind === "broom-sonnet") {
+    const turf = put(new THREE.CircleGeometry(0.3, 28), 0x3f6b48, 0, 0.02, 0, 1, 1, 1);
+    turf.rotation.x = -Math.PI / 2;
+    turf.scale.z = 0.72;
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xd7a943, metalness: 0.72, roughness: 0.28 });
+    const leftHoop = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.008, 8, 16), ringMat);
+    leftHoop.position.set(-0.18, 0.14, 0);
+    leftHoop.rotation.y = Math.PI / 2;
+    dio.add(leftHoop);
+    const rightHoop = leftHoop.clone();
+    rightHoop.position.x = 0.18;
+    dio.add(rightHoop);
+    const snitch = put(sph, 0xf0d56a, 0, 0.22, 0, 0.032, 0.032, 0.032, {
+      emissive: 0xffd56a,
+      emissiveIntensity: 0.9,
+      metalness: 0.55,
+    });
+    const stick = put(box, kind === "broom-sonnet" ? 0x277b78 : 0xa84e38, 0.06, 0.12, 0.06, 0.2, 0.012, 0.012);
+    stick.rotation.z = -0.5;
+    ped.userData.tick = (t) => {
+      snitch.position.x = Math.sin(t * 1.7) * 0.14;
+      snitch.position.y = 0.2 + Math.cos(t * 2.4) * 0.035;
+      snitch.position.z = Math.cos(t * 1.3) * 0.06;
+    };
   } else if (kind === "hongkong") {
     put(box, 0x0e2438, 0, 0.015, 0.1, 0.7, 0.02, 0.18);
     const towers = [

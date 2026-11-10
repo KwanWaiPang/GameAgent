@@ -134,6 +134,13 @@ The Game Hub aggregates several open-source games under a shared shell. Use the 
 - Geographic data: Lands Department and © OpenStreetMap contributors (ODbL). The detailed area is Hong Kong Island, Kowloon, and Victoria Harbour
 - Note: listed in the hub City section. The link back to the hub is a local adaptation. Without the individual building meshes, blocks are extruded from the street data
 
+## Broomfield (`games/broomfield-source/`)
+
+- Source: single-file pages in this folder. The hub Sports section links `index_kimik3.1pro.html` and `index_sonnet5.5.html`
+- The Kimi page embeds [Three.js](https://github.com/mrdoob/three.js) r160 (MIT); that copyright notice stays in the file
+- The Sonnet page uses a purpose-built WebGL renderer and does not load Three.js
+- Note: a highland flying-sport diorama, not a commercial Quidditch product. The link back to the hub is a local adaptation
+
 ## Hulao Gate (`games/Hulao_Gate/`)
 
 - Source: original to this repository. Linked from the hub Action section.
