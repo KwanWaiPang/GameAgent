@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP_BOXES, MAP_SIZE } from '../game/map';
 import type { MapBox } from '../game/types';
+import { CORRUGATION, corrugatedPanel } from './depotFinish';
 import { createEnvironmentMaterials, type EnvironmentMaterialKey as Key } from './materials';
 
 /** Original desert old quarter. Playable solid volumes remain exactly MAP_BOXES. */
 export function createWorld(): THREE.Group {
-  const root = new THREE.Group(); root.name = 'Sandline / gate street v0.3';
+  const root = new THREE.Group(); root.name = 'Sandline / gate street v0.4';
   const library = createEnvironmentMaterials(), materials = library.materials;
   const buckets = new Map<Key, THREE.BufferGeometry[]>();
   let seed = 19377, frame = new THREE.Matrix4();
@@ -155,7 +156,7 @@ export function createWorld(): THREE.Group {
     if (kind === 0) { archDoor(3.45, 2.12, '#a18d68'); sign(7, width * .31, 4.17, .10, 1.32, .44); }
     else {
       box('dark', 0, 1.34, .025, 2.92, 2.68, .04, '#383e33');
-      box('metal', 0, 1.34, .07, 2.69, 2.54, .035, '#81938a');
+      box('hardware', 0, 1.34, .07, 2.69, 2.54, .035, '#81938a');
       for (let y = .13; y < 2.6; y += .15) box('hardware', 0, y, .098, 2.66, .021, .018, '#76877a');
       box('hardware', 0, 1.01, .11, .48, .042, .028, '#303c34');
       box('hardware', .12, .94, .13, .078, .14, .043, '#aa9a74');
@@ -343,13 +344,35 @@ export function createWorld(): THREE.Group {
   };
   const container = (b: MapBox, index: number) => {
     const tint = index % 2 ? '#a78765' : '#809d96';
-    box('metal', b.x, b.h / 2, b.z, b.w, b.h, b.d, tint);
+    const depth = CORRUGATION.depth;
+    box('dark', b.x, b.h / 2, b.z, b.w - .1, b.h, b.d - .1, '#2c312c');
+    const wallH = b.h - .05, wallY = wallH / 2, long = b.w - .3;
+    // Ridges sit on the collision face and the shell rests on the ground.
+    add('metal', corrugatedPanel(long, wallH), b.x, wallY, b.z + b.d / 2 - depth, tint);
+    add('metal', corrugatedPanel(long, wallH), b.x, wallY, b.z - b.d / 2 + depth, tint, 0, Math.PI);
+    add('metal', corrugatedPanel(b.d - .3, wallH), b.x - b.w / 2 + depth, wallY, b.z, tint, 0, -Math.PI / 2);
+    add('metal', corrugatedPanel(long, b.d - .3), b.x, b.h - depth, b.z, tint, -Math.PI / 2);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const cx = b.x + sx * (b.w / 2 - .07), cz = b.z + sz * (b.d / 2 - .07);
+      box('hardware', cx, b.h / 2, cz, .11, b.h - .4, .11, '#4c564e');
+      for (const yy of [.07, b.h - .07]) {
+        box('hardware', cx, yy, cz, .178, .12, .162, '#6a756c');
+        cylinder('dark', cx + sx * .09, yy, cz, .02, .012, '#161815', 0, Math.PI / 2);
+        cylinder('dark', cx, yy, cz + sz * .082, .02, .012, '#161815', Math.PI / 2);
+      }
+    }
     for (const side of [-1, 1]) within(b.x, 0, b.z + side * b.d / 2, side < 0 ? Math.PI : 0, () => {
-      for (const y of [.065, b.h - .065]) box('hardware', 0, y, .02, b.w, .13, .08, '#596d63');
-      for (let x = -b.w / 2 + .25; x < b.w / 2; x += .24) box('metal', x, b.h / 2, .035, .035, b.h - .23, .065, tint);
-      for (const x of [-b.w / 2 + .06, b.w / 2 - .06]) box('hardware', x, b.h / 2, .028, .13, b.h, .09, '#748071');
-      sign(5, .8, 1.65, .106, 1.23, .38); stain(0, .65, .125, b.w, .65, 3);
+      for (const y of [.065, b.h - .065]) box('hardware', 0, y, .03, b.w - .16, .11, .06, '#596d63');
+      for (const x of [-b.w / 2 + .06, b.w / 2 - .06]) box('hardware', x, b.h / 2, .04, .1, b.h - .36, .07, '#748071');
+      sign(5, .15, 1.72, .12, 1.15, .34); stain(0, .62, .14, b.w * .8, .55, 3);
     });
+    const mark = (tile: number, x: number, y: number, z: number, w: number, h: number, yaw: number) => {
+      const g = new THREE.PlaneGeometry(w, h), uv = g.getAttribute('uv');
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (tile + uv.getX(i)) * .5, uv.getY(i));
+      add('marks', g, x, y, z, '#ffffff', 0, yaw);
+    };
+    mark(index % 2, b.x - .35, b.h * .6, b.z + b.d / 2 + .02, 1.28, .46, 0);
+    mark(index % 2, b.x + .2, b.h * .6, b.z - b.d / 2 - .02, 1.28, .46, Math.PI);
     within(b.x + b.w / 2 + .015, 0, b.z, Math.PI / 2, () => {
       for (const side of [-1, 1]) {
         box('metal', side * b.d * .245, b.h / 2, .025, b.d * .48, b.h - .13, .055, tint);
@@ -481,10 +504,11 @@ export function createWorld(): THREE.Group {
   for (const [key, geometries] of buckets) {
     const geometry = mergeGeometries(geometries, false)!; geometries.forEach(g => g.dispose()); geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, materials[key]); mesh.name = 'old-quarter:' + key;
-    mesh.castShadow = !['paving', 'dirt', 'grime', 'signs', 'paint', 'glass', 'dark'].includes(key); mesh.receiveShadow = key !== 'grime';
-    if (key === 'grime') mesh.renderOrder = 2; root.add(mesh);
+    mesh.castShadow = !['paving', 'dirt', 'grime', 'signs', 'marks', 'paint', 'glass', 'dark'].includes(key); mesh.receiveShadow = key !== 'grime' && key !== 'marks';
+    if (key === 'grime' || key === 'marks') mesh.renderOrder = 2; root.add(mesh);
   }
+  library.fuelReflector.visible = false; root.add(library.fuelReflector);
   let triangles = 0; root.traverse(node => { if (node instanceof THREE.Mesh) triangles += (node.geometry.index?.count ?? node.geometry.getAttribute('position').count) / 3; });
-  root.userData = { bounds: MAP_SIZE, materialBatches: buckets.size, triangles, authoredParts, textureStatus: library.status, assetsReady: library.ready, art: 'Original Sandline desert gate street / licensed CC0 PBR surfaces', landmarks: ['open street arch', 'west residence', 'east roof terrace', 'rear tower'], openArch: { width: 10.5, springHeight: 3.35, centerClearance: 8.6 } };
+  root.userData = { bounds: MAP_SIZE, materialBatches: buckets.size, triangles, authoredParts, textureStatus: library.status, assetsReady: library.ready, fuelSheen: library.sheen, fuelReflector: library.fuelReflector, art: 'Desert gate street / procedural freight shell, galvanized hardware and fuel sheen', landmarks: ['open street arch', 'west residence', 'east roof terrace', 'rear tower', 'corrugated containers'], openArch: { width: 10.5, springHeight: 3.35, centerClearance: 8.6 } };
   return root;
 }

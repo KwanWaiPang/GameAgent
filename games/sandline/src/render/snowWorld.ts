@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MAP_BOXES, MAP_SIZE } from '../game/map';
+import { finishIceGlint } from './depotFinish';
 
 // Original, repeatable texture artwork. The intentionally diffuse, low frequency
 // surfaces match the visual language of the classic ice arena reference.
@@ -71,7 +72,8 @@ export function createSnowWorld(): THREE.Group {
     return [134 + veil * 30 + horizon * 12, 153 + veil * 28 + horizon * 9, 175 + veil * 21 + horizon * 4];
   });
   skyMap.name = 'Original overcast blue grey cloud sky';
-  const iceMaterial = new THREE.MeshStandardMaterial({ map: ice, roughness: 1, metalness: 0, envMapIntensity: .12, vertexColors: true });
+  const iceMaterial = new THREE.MeshStandardMaterial({ map: ice, roughness: .58, metalness: 0, envMapIntensity: .32, vertexColors: true });
+  finishIceGlint(iceMaterial);
   const snowMaterial = new THREE.MeshStandardMaterial({ map: snow, roughness: 1, metalness: 0, envMapIntensity: .10 });
   const stoneMaterial = new THREE.MeshStandardMaterial({ map: stone, roughness: 1, metalness: 0, envMapIntensity: .08, vertexColors: true });
   const iceParts: THREE.BufferGeometry[] = [], stoneParts: THREE.BufferGeometry[] = [];
