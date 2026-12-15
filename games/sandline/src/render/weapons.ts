@@ -256,6 +256,50 @@ function addMarking(parent: THREE.Group, kind: WeaponKind, z: number, x = -.04):
   mark.position.set(x, .041, z); mark.rotation.y = -Math.PI / 2; parent.add(mark);
 }
 
+const opticLens = new THREE.MeshPhysicalMaterial({
+  color: '#ffb0a4', roughness: .08, metalness: 0, transparent: true, opacity: .55,
+  emissive: '#ff2410', emissiveIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2,
+});
+opticLens.name = 'weapon:red-dot-lens';
+const opticDot = new THREE.MeshBasicMaterial({ color: '#ff2414', toneMapped: false });
+opticDot.name = 'weapon:red-dot-reticle';
+const opticHalo = new THREE.MeshBasicMaterial({
+  color: '#ff2a14', transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false,
+});
+opticHalo.name = 'weapon:red-dot-halo';
+const opticLensGeo = new THREE.CircleGeometry(.013, 24);
+const opticDotGeo = new THREE.CircleGeometry(.0024, 16);
+const opticHaloGeo = new THREE.CircleGeometry(.0052, 20);
+const opticTube = new THREE.CylinderGeometry(.018, .018, .078, 20, 1, true);
+const opticShade = new THREE.CylinderGeometry(.019, .017, .02, 16, 1, true);
+
+/** Open-tube red dot, sized to sit on an existing rail. The reticle faces +Z, toward the eye. */
+function attachRedDot(root: THREE.Group, centerZ: number, railTop: number): void {
+  const group = new THREE.Group(); group.name = 'red-dot';
+  const mount = new Builder();
+  const tubeY = railTop + .008 + .018;
+  mount.box('black', [0, railTop + .004, centerZ], [.04, .008, .07]);
+  mount.box('black', [0, railTop - .002, centerZ], [.046, .005, .016]);
+  mount.ring('edge', [0, tubeY, centerZ - .039], .019, .002);
+  mount.ring('edge', [0, tubeY, centerZ + .039], .019, .002);
+  mount.cylinder('steel', [0, tubeY + .0165, centerZ], .0052, .006, 'y');
+  mount.cylinder('black', [0, tubeY + .02, centerZ], .006, .0014, 'y');
+  mount.cylinder('steel', [.0165, tubeY, centerZ], .0046, .005, 'x');
+  mount.finish(group, 'optic');
+  const tube = new THREE.Mesh(opticTube, material('steel'));
+  tube.name = 'red-dot-tube'; tube.rotation.x = Math.PI / 2; tube.position.set(0, tubeY, centerZ);
+  tube.castShadow = tube.receiveShadow = true;
+  const shade = new THREE.Mesh(opticShade, material('black'));
+  shade.name = 'red-dot-shade'; shade.rotation.x = Math.PI / 2; shade.position.set(0, tubeY, centerZ - .046);
+  shade.castShadow = true;
+  const rearZ = centerZ + .042;
+  const lens = new THREE.Mesh(opticLensGeo, opticLens); lens.name = 'red-dot-lens'; lens.position.set(0, tubeY, rearZ - .002); lens.renderOrder = 2;
+  const dot = new THREE.Mesh(opticDotGeo, opticDot); dot.name = 'red-dot-reticle'; dot.position.set(0, tubeY, rearZ); dot.renderOrder = 3;
+  const halo = new THREE.Mesh(opticHaloGeo, opticHalo); halo.name = 'red-dot-halo'; halo.position.set(0, tubeY, rearZ + .0004); halo.renderOrder = 3;
+  group.add(tube, shade, lens, dot, halo);
+  root.add(group);
+}
+
 function buildAssembly(kind: WeaponKind): THREE.Group {
   const root = new THREE.Group(); root.name = `weapon-assembly:${kind}`;
   const body = new Builder(), movingMagazine = new Builder(), boltParts = new Builder(), pumpParts = new Builder();
@@ -430,6 +474,8 @@ function buildAssembly(kind: WeaponKind): THREE.Group {
   }
   body.finish(root, 'receiver'); movingMagazine.finish(magazine, 'detachable-magazine');
   boltParts.finish(bolt, 'charging-and-bolt'); pumpParts.finish(pump, 'sliding-fore-end');
+  if (kind === 'rifle') attachRedDot(root, -.145, .208);
+  if (kind === 'm4') attachRedDot(root, -.13, .122);
   addMarking(isHandgun(kind) ? bolt : root, kind, isHandgun(kind) ? -.074 : -.105, isHandgun(kind) ? -.0327 : -.0405);
   const muzzle = new THREE.Object3D(); muzzle.name = 'muzzle'; muzzle.position.set(...dimensions[kind].muzzle); root.add(muzzle);
   const eject = new THREE.Object3D(); eject.name = 'eject';

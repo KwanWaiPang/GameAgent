@@ -9,7 +9,7 @@
     "dev": "vite index.source.html",
     "build": "vite build && node tools/sync-pages-build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/play.test.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "preview": "vite preview --host 127.0.0.1 --port 5191 --strictPort"
   },
   "dependencies": {
