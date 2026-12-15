@@ -19,6 +19,7 @@ import {
 import { createAssaultMode, createRoyaleMode } from "./modes.js";
 import { createAK47ViewModel, createPistolViewModel, createM4ViewModel, createShotgunViewModel, createSniperViewModel } from "./viewmodel.js";
 import { isTouchPlay, mountTouchControls } from "./touch.js";
+import { installLook, createStreak, orientStreak } from "./look.js";
 
 export class Game {
   constructor({ mode, onEnd, onQuit }) {
@@ -70,6 +71,10 @@ export class Game {
       size: mode === "royale" ? 210 : 170,
       mapId: preferMap || undefined,
     });
+    installLook(this.renderer, this.scene, {
+      assault: mode !== "royale",
+      fog: this.scene.fog?.color || null,
+    });
     this.player = new Player(this.camera, this.renderer.domElement, this.world);
     this.arsenal = createArsenal("rifle");
 
@@ -84,6 +89,9 @@ export class Game {
     this.camera.add(this.viewShotgun.root);
     this.camera.add(this.viewSniper.root);
     this.camera.add(this.viewPistol.root);
+    this.muzzleLight = new THREE.PointLight(0xffc56a, 0, 7, 2);
+    this.muzzleLight.position.set(0.12, -0.1, -0.4);
+    this.camera.add(this.muzzleLight);
     this.scene.add(this.camera);
     this.activeView = this.viewAk;
     this.syncViewModel();
@@ -418,6 +426,7 @@ export class Game {
       ? wallDist
       : enemyHit?.distance ?? range;
     this.spawnTracer(origin, dir, traceDist, { team: "player" });
+    this.muzzleLight.intensity = 7;
     return hitSomething;
   }
 
@@ -480,28 +489,22 @@ export class Game {
 
     let entry = this.tracerPool.pop();
     if (!entry) {
-      const geo = new THREE.BufferGeometry().setFromPoints([origin, end]);
-      const mat = new THREE.LineBasicMaterial({
-        color,
-        transparent: true,
-        opacity,
-        depthTest: true,
-      });
-      const line = new THREE.Line(geo, mat);
-      entry = { line, geo, mat };
-    } else {
-      const pos = entry.geo.attributes.position;
-      pos.setXYZ(0, origin.x, origin.y, origin.z);
-      pos.setXYZ(1, end.x, end.y, end.z);
-      pos.needsUpdate = true;
-      entry.mat.color.setHex(color);
-      entry.mat.opacity = opacity;
-      entry.line.visible = true;
+      const line = createStreak();
+      entry = { line, mat: line.material };
     }
+    entry.mat.uniforms.uColor.value.setHex(color);
+    entry.mat.uniforms.uOpacity.value = opacity;
+    entry.line.visible = true;
+    const width = team === "player" ? 0.045 : 0.028;
+    orientStreak(entry.line, origin.x, origin.y, origin.z, end.x, end.y, end.z, this.camera, width);
     this.scene.add(entry.line);
     this.tracers.push({
       ...entry,
-      life: team === "player" ? 0.05 : 0.16,
+      ax: origin.x, ay: origin.y, az: origin.z,
+      bx: end.x, by: end.y, bz: end.z,
+      width,
+      life: team === "player" ? 0.09 : 0.16,
+      maxLife: team === "player" ? 0.09 : 0.16,
       fade: opacity,
     });
   }
@@ -510,11 +513,14 @@ export class Game {
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       const t = this.tracers[i];
       t.life -= dt;
-      if (t.mat) t.mat.opacity = Math.max(0, t.fade * (t.life > 0 ? 1 : 0));
+      if (t.mat?.uniforms?.uOpacity) {
+        t.mat.uniforms.uOpacity.value = Math.max(0, t.fade * (t.life > 0 ? t.life / (t.maxLife || 0.09) : 0));
+        if (t.life > 0) orientStreak(t.line, t.ax, t.ay, t.az, t.bx, t.by, t.bz, this.camera, t.width);
+      } else if (t.mat) t.mat.opacity = Math.max(0, t.fade * (t.life > 0 ? 1 : 0));
       if (t.life <= 0) {
         this.scene.remove(t.line);
         t.line.visible = false;
-        this.tracerPool.push({ line: t.line, geo: t.geo || t.line.geometry, mat: t.mat || t.line.material });
+        this.tracerPool.push({ line: t.line, mat: t.mat || t.line.material });
         this.tracers.splice(i, 1);
       }
     }
@@ -524,6 +530,9 @@ export class Game {
     if (this._disposed) return;
     requestAnimationFrame(this.animate);
     const dt = Math.min(0.05, this.clock.getDelta());
+    if (this.muzzleLight && this.muzzleLight.intensity > 0) {
+      this.muzzleLight.intensity = Math.max(0, this.muzzleLight.intensity - dt * 48);
+    }
     const now = performance.now();
 
     if (this.running && !this.paused && !this._ended) {
@@ -687,12 +696,10 @@ export class Game {
     this.loot.length = 0;
     for (const t of this.tracers) {
       this.scene.remove(t.line);
-      t.line.geometry?.dispose?.();
-      t.line.material?.dispose?.();
+      t.mat?.dispose?.();
     }
     this.tracers.length = 0;
     for (const t of this.tracerPool) {
-      t.geo?.dispose?.();
       t.mat?.dispose?.();
     }
     this.tracerPool.length = 0;

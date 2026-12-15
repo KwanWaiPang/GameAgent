@@ -48,7 +48,9 @@ export const QUALITY_PRESETS = {
     cascades: 2,
     shadowDistance: 50,
     taa: false,
-    gtao: false,
+    // Ambient occlusion is the pass that seats crates and doorways. SSR and
+    // volumetrics stay off here; the adaptive governor can still drop GTAO.
+    gtao: true,
     ssr: false,
     volumetrics: false,
     motionBlur: false,
