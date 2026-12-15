@@ -40,10 +40,14 @@ export function detectQuality() {
       ) ||
       (maxTex > 0 && maxTex < 4096);
 
-    // Prefer playable frame-rate over max fidelity on the hub.
-    // Auto never picks high/ultra — those stay available via ?q=high|ultra.
+    // Prefer a readable street over the old rule that sent almost every desktop
+    // to low: unknown deviceMemory (Firefox/Safari) and a 1.5x display used to
+    // force it. High and ultra stay manual. The adaptive governor still strips
+    // passes if the frame time slips.
     if (soft || mobile) return 'low';
-    if ((mem > 0 && mem <= 8) || cores <= 8 || dpr >= 1.5 || !mem) return 'low';
+    if (cores <= 4) return 'low';
+    if (mem > 0 && mem <= 4) return 'low';
+    if (dpr >= 2.5 && cores < 8) return 'low';
     return 'medium';
   } catch {
     return 'low';

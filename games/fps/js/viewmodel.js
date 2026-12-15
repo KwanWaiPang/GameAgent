@@ -1,5 +1,37 @@
 import * as THREE from "three";
 
+function gunWoodMap() {
+  if (gunWoodMap.tex) return gunWoodMap.tex;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#d7b48a";
+  ctx.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 128; y++) {
+    const band = 0.04 + (y % 9 === 0 ? 0.1 : 0) + Math.sin(y * 0.45) * 0.03;
+    ctx.fillStyle = `rgba(70,36,12,${band})`;
+    ctx.fillRect(0, y, 128, 1);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  gunWoodMap.tex = tex;
+  return tex;
+}
+
+function finishGun(root) {
+  root.traverse((obj) => {
+    const mat = obj.material;
+    if (!mat || !mat.isMeshStandardMaterial) return;
+    mat.envMapIntensity = mat.metalness > 0.4 ? 1.25 : 0.45;
+    if (mat.metalness < 0.2 && !mat.map) {
+      mat.map = gunWoodMap();
+      mat.roughness = Math.min(mat.roughness, 0.72);
+    }
+  });
+}
+
 /** 第一人称 AK-47 持枪模型（低模，挂在相机下） */
 export function createAK47ViewModel() {
   const root = new THREE.Group();
@@ -113,6 +145,7 @@ export function createAK47ViewModel() {
   // FPS 惯用位：右下角伸出
   gun.position.set(0.22, -0.28, -0.55);
   gun.rotation.set(0.04, 0.12, 0.04);
+  finishGun(gun);
   root.add(gun);
 
   // 枪口火花
@@ -198,6 +231,7 @@ export function createPistolViewModel() {
   handle.rotation.x = 0.25;
   gun.add(handle);
   gun.position.set(0.2, -0.22, -0.4);
+  finishGun(gun);
   root.add(gun);
   const flash = new THREE.Mesh(
     new THREE.SphereGeometry(0.03, 8, 8),
@@ -280,7 +314,21 @@ export function createM4ViewModel() {
   grip.position.set(0, -0.08, 0.08);
   grip.rotation.x = 0.22;
   gun.add(grip);
+  const optic = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.072, 16, 1, true), dark);
+  optic.rotation.x = Math.PI / 2;
+  optic.position.set(0, 0.095, -0.02);
+  gun.add(optic);
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.003, 6, 16), accent);
+  bezel.position.set(0, 0.095, 0.016);
+  gun.add(bezel);
+  const reticle = new THREE.Mesh(
+    new THREE.CircleGeometry(0.0045, 16),
+    new THREE.MeshBasicMaterial({ color: 0xff2414, transparent: true, opacity: 0.95, toneMapped: false })
+  );
+  reticle.position.set(0, 0.095, 0.018);
+  gun.add(reticle);
   gun.position.set(0.2, -0.26, -0.5);
+  finishGun(gun);
   root.add(gun);
 
   const flash = new THREE.Mesh(
@@ -364,6 +412,7 @@ export function createShotgunViewModel() {
   grip.rotation.x = 0.2;
   gun.add(grip);
   gun.position.set(0.18, -0.28, -0.48);
+  finishGun(gun);
   root.add(gun);
 
   const flash = new THREE.Mesh(
@@ -452,6 +501,7 @@ export function createSniperViewModel() {
   bipod.position.set(0, -0.05, -0.28);
   gun.add(bipod);
   gun.position.set(0.2, -0.27, -0.52);
+  finishGun(gun);
   root.add(gun);
 
   const flash = new THREE.Mesh(

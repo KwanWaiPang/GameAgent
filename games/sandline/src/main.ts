@@ -88,7 +88,15 @@ await Promise.all([
  world.userData.assetsReady,
  getActiveMap().id==='assault'?hostages.prepare():Promise.resolve(),
  (async()=>{try{
-  const lightProbe=await new RGBELoader().loadAsync(`${import.meta.env.BASE_URL}assets/environment/lighting/studio-small-09-1k.hdr`);
+  const url=`${import.meta.env.BASE_URL}assets/environment/lighting/studio-small-09-1k.hdr`;
+  const response=await fetch(url);
+  if(!response.ok) throw new Error(`missing probe ${response.status}`);
+  const bytes=await response.arrayBuffer();
+  const head=new TextDecoder().decode(bytes.slice(0,11));
+  if(!head.startsWith('#?RADIANCE')&&!head.startsWith('#?RGBE')) throw new Error('probe is not an HDR file');
+  const texData=new RGBELoader().parse(bytes);
+  const lightProbe=new THREE.DataTexture(texData.data,texData.width,texData.height,THREE.RGBAFormat,texData.type);
+  lightProbe.colorSpace=THREE.LinearSRGBColorSpace;lightProbe.flipY=true;lightProbe.needsUpdate=true;
   await waitForLandscape();
   weaponEnvironment=pmrem.fromEquirectangular(lightProbe).texture;lightProbe.dispose();
  }catch(error){console.warn('Weapon reflection probe unavailable; using the room environment',error);}})(),

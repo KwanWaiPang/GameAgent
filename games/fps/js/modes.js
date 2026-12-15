@@ -247,11 +247,12 @@ export function createAssaultMode(ctx) {
     const alive = ctx.enemies.filter((e) => e.alive && e.team === "red").length;
     const need = allyCount - alive;
     for (let i = 0; i < need; i++) {
-      const ang = ((alive + i) / allyCount) * Math.PI * 2;
+      // Half-step so a slot never lands on the player's forward axis.
+      const ang = ((alive + i) / allyCount) * Math.PI * 2 + Math.PI / allyCount;
       const sp = player.position.clone();
       const ring = 9 + (i % 3) * 2.2;
       sp.x += Math.cos(ang) * ring;
-      sp.z += Math.sin(ang) * ring + 3;
+      sp.z += Math.sin(ang) * ring;
       spawnUnit(ctx, "red", sp, {
         hp: 95,
         speed: 4.15,
