@@ -1,0 +1,1963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D 广东麻将 - 经典推倒胡</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;800&family=Inter:wght@400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #071b14;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: #f8fafc;
+        }
+
+        .font-serif-cn {
+            font-family: 'Noto Serif SC', "Songti SC", "SimSun", serif;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* 中国风磨砂玻璃面板 */
+        .glass-panel {
+            background: rgba(10, 32, 24, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        .glass-panel-dark {
+            background: rgba(8, 20, 16, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.7);
+        }
+
+        /* 玩家回合高亮光晕 */
+        .active-turn-badge {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.55), inset 0 0 10px rgba(251, 191, 36, 0.2);
+        }
+
+        /* 动作按钮炫酷样式 */
+        .action-btn {
+            transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        .action-btn:hover {
+            transform: translateY(-3px) scale(1.06);
+        }
+        .action-btn:active {
+            transform: translateY(1px) scale(0.96);
+        }
+
+        /* 气泡动画 */
+        @keyframes bubblePop {
+            0% { opacity: 0; transform: scale(0.5) translateY(10px); }
+            20% { opacity: 1; transform: scale(1.15) translateY(-4px); }
+            35% { transform: scale(1) translateY(0); }
+            85% { opacity: 1; transform: scale(1) translateY(0); }
+            100% { opacity: 0; transform: scale(0.85) translateY(-10px); }
+        }
+        .animate-bubble {
+            animation: bubblePop 1.4s ease-out forwards;
+        }
+
+        /* 迷你麻将牌样式（用于听牌提示、操作栏、结算面板） */
+        .mini-tile {
+            width: 34px;
+            height: 48px;
+            border-radius: 5px;
+            background: #fdfbf7;
+            border: 1px solid #d4d4d8;
+            box-shadow: 0 3px 0 #166534, 0 4px 6px rgba(0,0,0,0.4);
+            overflow: hidden;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .mini-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .mini-tile-lg {
+            width: 44px;
+            height: 62px;
+            border-radius: 6px;
+            box-shadow: 0 4px 0 #166534, 0 6px 10px rgba(0,0,0,0.5);
+        }
+
+        /* 中马高亮特效 */
+        .horse-hit {
+            box-shadow: 0 0 18px #f59e0b, 0 4px 0 #b45309 !important;
+            border: 2px solid #fde047 !important;
+            transform: translateY(-4px);
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, 0.4); border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <!-- 3D 渲染画布容器 -->
+    <div id="canvas-container"></div>
+
+    <!-- 顶部 HUD 导航栏 -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-2 sm:p-3 flex items-center justify-between pointer-events-none">
+        <!-- 左侧：标题与局数信息 -->
+        <div class="glass-panel rounded-xl px-3 py-1.5 sm:px-4 sm:py-2 flex items-center gap-3 pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-amber-500 to-red-700 flex items-center justify-center font-serif-cn font-bold text-white shadow-inner text-sm sm:text-base border border-amber-300/50">粵</span>
+                <div>
+                    <h1 class="font-serif-cn font-bold text-amber-300 text-sm sm:text-base leading-tight tracking-wide">广东麻将 3D</h1>
+                    <div class="text-[11px] text-emerald-200/80 flex items-center gap-2">
+                        <span>第 <strong id="hud-round" class="text-white">1</strong> 局</span>
+                        <span>•</span>
+                        <span>余牌 <strong id="hud-remain" class="text-amber-300">83</strong> 张</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：功能控制按钮 -->
+        <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <button id="btn-camera" title="切换视角" class="glass-panel hover:bg-emerald-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                <span>🎥</span><span class="hidden sm:inline" id="btn-camera-text">高空视角</span>
+            </button>
+            <button id="btn-sound" title="音效开关" class="glass-panel hover:bg-emerald-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                <span id="btn-sound-icon">🔊</span><span class="hidden sm:inline">音效</span>
+            </button>
+            <button id="btn-rules" title="规则说明" class="glass-panel hover:bg-emerald-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                <span>📜</span><span class="hidden sm:inline">规则</span>
+            </button>
+            <button id="btn-restart" title="重新开始" class="glass-panel hover:bg-red-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                <span>🔄</span><span class="hidden sm:inline">重开</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 四家玩家信息卡片 -->
+    <!-- 对家 (Seat 2 - 顶部居中) -->
+    <div id="player-card-2" class="fixed top-14 sm:top-16 left-1/2 -translate-x-1/2 z-10 glass-panel rounded-xl px-3 py-1.5 flex items-center gap-2.5 transition-all pointer-events-none">
+        <div class="w-7 h-7 rounded-full bg-emerald-800 border border-amber-400/50 flex items-center justify-center text-xs font-serif-cn font-bold text-amber-300" id="wind-2">西</div>
+        <div class="text-xs">
+            <div class="flex items-center gap-1.5">
+                <span class="font-semibold text-white">阿强 (AI)</span>
+                <span id="dealer-2" class="hidden px-1 py-0.2 bg-red-600 text-[10px] rounded text-amber-200 font-bold">庄</span>
+            </div>
+            <div class="text-amber-300 font-mono font-bold" id="score-2">1000</div>
+        </div>
+        <div id="bubble-2" class="absolute -bottom-9 left-1/2 -translate-x-1/2 hidden"></div>
+    </div>
+
+    <!-- 上家 (Seat 3 - 左侧) -->
+    <div id="player-card-3" class="fixed left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 glass-panel rounded-xl px-2.5 py-2 flex flex-col items-center gap-1 transition-all pointer-events-none">
+        <div class="w-7 h-7 rounded-full bg-emerald-800 border border-amber-400/50 flex items-center justify-center text-xs font-serif-cn font-bold text-amber-300" id="wind-3">北</div>
+        <div class="text-center text-xs">
+            <div class="flex items-center justify-center gap-1">
+                <span class="font-semibold text-white">靓女</span>
+                <span id="dealer-3" class="hidden px-1 bg-red-600 text-[10px] rounded text-amber-200 font-bold">庄</span>
+            </div>
+            <div class="text-amber-300 font-mono font-bold" id="score-3">1000</div>
+        </div>
+        <div id="bubble-3" class="absolute left-full ml-3 top-1/2 -translate-y-1/2 hidden"></div>
+    </div>
+
+    <!-- 下家 (Seat 1 - 右侧) -->
+    <div id="player-card-1" class="fixed right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 glass-panel rounded-xl px-2.5 py-2 flex flex-col items-center gap-1 transition-all pointer-events-none">
+        <div class="w-7 h-7 rounded-full bg-emerald-800 border border-amber-400/50 flex items-center justify-center text-xs font-serif-cn font-bold text-amber-300" id="wind-1">南</div>
+        <div class="text-center text-xs">
+            <div class="flex items-center justify-center gap-1">
+                <span class="font-semibold text-white">明哥</span>
+                <span id="dealer-1" class="hidden px-1 bg-red-600 text-[10px] rounded text-amber-200 font-bold">庄</span>
+            </div>
+            <div class="text-amber-300 font-mono font-bold" id="score-1">1000</div>
+        </div>
+        <div id="bubble-1" class="absolute right-full mr-3 top-1/2 -translate-y-1/2 hidden"></div>
+    </div>
+
+    <!-- 玩家自己 (Seat 0 - 左下角) -->
+    <div id="player-card-0" class="fixed left-2 sm:left-4 bottom-3 sm:bottom-5 z-10 glass-panel rounded-xl px-3 py-2 flex items-center gap-2.5 transition-all pointer-events-none">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 border border-amber-200 flex items-center justify-center text-sm font-serif-cn font-bold text-white shadow" id="wind-0">东</div>
+        <div class="text-xs sm:text-sm">
+            <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white">我 (玩家)</span>
+                <span id="dealer-0" class="hidden px-1.5 py-0.2 bg-red-600 text-[10px] rounded text-amber-200 font-bold">庄</span>
+            </div>
+            <div class="text-amber-300 font-mono font-bold" id="score-0">1000</div>
+        </div>
+        <div id="bubble-0" class="absolute -top-11 left-1/2 -translate-x-1/2 hidden"></div>
+    </div>
+
+    <!-- 听牌提示浮层 (当选中或悬停手牌且打出后听牌时显示) -->
+    <div id="ting-panel" class="fixed bottom-28 sm:bottom-36 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-2xl px-4 py-2.5 hidden items-center gap-3 pointer-events-none transition-all">
+        <div class="flex flex-col items-center">
+            <span class="text-xs font-bold text-amber-300 tracking-wider">听牌提示</span>
+            <span class="text-[10px] text-emerald-200/80">打出后可胡</span>
+        </div>
+        <div class="h-8 w-px bg-amber-400/30"></div>
+        <div id="ting-tiles-list" class="flex items-center gap-2 flex-wrap justify-center"></div>
+    </div>
+
+    <!-- 底部操作提示条 -->
+    <div id="turn-hint" class="fixed bottom-2 left-1/2 -translate-x-1/2 z-10 glass-panel rounded-full px-4 py-1 text-xs text-emerald-100/90 pointer-events-none hidden">
+        点击选中手牌查看听牌，再次点击或双击打出
+    </div>
+
+    <!-- 碰 / 杠 / 胡 / 过 交互操作栏 -->
+    <div id="action-bar" class="fixed bottom-24 sm:bottom-32 left-1/2 -translate-x-1/2 z-30 glass-panel-dark rounded-2xl px-4 py-3 hidden flex-col sm:flex-row items-center gap-3 sm:gap-4 shadow-2xl border-2 border-amber-400/70">
+        <div id="action-trigger-info" class="flex items-center gap-2 pr-2 sm:border-r border-amber-400/30">
+            <span class="text-xs text-amber-200/90" id="action-trigger-text">触发牌</span>
+            <div id="action-trigger-tile" class="mini-tile"></div>
+        </div>
+        <div id="action-buttons" class="flex items-center gap-2.5">
+            <!-- 动态注入按钮 -->
+        </div>
+    </div>
+
+    <!-- 结算弹窗 -->
+    <div id="settlement-modal" class="fixed inset-0 z-40 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+        <div class="glass-panel-dark rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 flex flex-col gap-4 border-2 border-amber-400/60">
+            <!-- 标题 -->
+            <div class="flex items-center justify-between border-b border-amber-400/25 pb-3">
+                <div>
+                    <h2 id="settle-title" class="font-serif-cn text-2xl sm:text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-500">自摸胡牌！</h2>
+                    <p id="settle-subtitle" class="text-xs sm:text-sm text-emerald-200/80 mt-0.5">赢家：我 (玩家)</p>
+                </div>
+                <div id="settle-total-fan" class="px-3 py-1.5 rounded-xl bg-red-700/80 border border-amber-400/60 text-amber-200 font-bold text-sm sm:text-base">
+                    共 3 番
+                </div>
+            </div>
+
+            <!-- 胡牌手牌展示 -->
+            <div id="settle-hand-section" class="bg-emerald-950/60 rounded-xl p-3 border border-emerald-700/40">
+                <div class="text-xs text-emerald-300/80 mb-2">胡牌牌型：</div>
+                <div id="settle-hand-tiles" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <!-- 番型标签 -->
+            <div id="settle-fans-section" class="flex flex-wrap gap-2"></div>
+
+            <!-- 广东麻将经典：买马结算 -->
+            <div id="settle-horse-section" class="bg-amber-950/40 rounded-xl p-3 border border-amber-500/35">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs sm:text-sm font-bold text-amber-300 flex items-center gap-1.5">
+                        🐎 广东买马 <span class="text-[11px] font-normal text-amber-200/70">(中马规则：1/5/9、东风、红中)</span>
+                    </span>
+                    <span id="settle-horse-summary" class="text-xs font-bold text-yellow-300">中 2 马 (收益 ×3)</span>
+                </div>
+                <div id="settle-horse-tiles" class="flex items-center gap-3 justify-center py-1"></div>
+            </div>
+
+            <!-- 四家积分变动 -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="settle-scores"></div>
+
+            <!-- 底部操作 -->
+            <div class="flex justify-end gap-3 pt-2 border-t border-amber-400/20">
+                <button id="btn-next-round" class="action-btn px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 text-white font-bold text-sm sm:text-base shadow-lg border border-amber-300/60 cursor-pointer">
+                    下一局 →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 规则说明弹窗 -->
+    <div id="rules-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="glass-panel-dark rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 border border-amber-400/50">
+            <div class="flex items-center justify-between border-b border-amber-400/25 pb-3 mb-4">
+                <h2 class="font-serif-cn text-xl font-bold text-amber-300">📜 广东麻将规则说明</h2>
+                <button id="btn-close-rules" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                <p><strong class="text-amber-300">1. 牌张组成：</strong>共 136 张牌（万、筒、条各 1-9，东南西北中发白，无花牌）。</p>
+                <p><strong class="text-amber-300">2. 基本打法：</strong>经典广东推倒胡/鸡平胡规则。<strong class="text-white">可碰、可明杠/暗杠/补杠，不可吃牌</strong>。支持自摸、点炮胡、抢杠胡与杠上开花。</p>
+                <p><strong class="text-amber-300">3. 胡牌牌型与番数：</strong></p>
+                <ul class="list-disc pl-5 space-y-1 text-emerald-200/85">
+                    <li>平胡 / 鸡胡 (1番)、自摸 (+1番)、门前清 (+1番)</li>
+                    <li>碰碰胡 (2番)、混一色 (2番)、杠上开花 (+2番)、抢杠胡 (+2番)</li>
+                    <li>清一色 (4番)、七小对 (4番)、十三幺 (13番)</li>
+                </ul>
+                <p><strong class="text-amber-300">4. 经典「买马」：</strong>胡牌后自动从牌墙翻开 4 张马牌。翻出 <strong class="text-yellow-300">一/五/九（万筒条）、东风、红中</strong> 即为中马！每中 1 马，胡牌得分翻倍叠加（中 N 马 = 基础分 × (1 + N)）。</p>
+                <p><strong class="text-amber-300">5. 3D 操作指南：</strong>鼠标悬停手牌浮起，单击选中并查看「听牌提示」，再次单击或双击打出；按住桌面空白处拖拽可微调视角。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    /**
+     * =========================================================================
+     * 1. Web Audio API 实时音效合成器 (无需任何外部音频文件)
+     * =========================================================================
+     */
+    class SoundFX {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+        }
+
+        init() {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume();
+            }
+        }
+
+        toggleMute() {
+            this.muted = !this.muted;
+            return this.muted;
+        }
+
+        // 清脆麻将牌碰击/出牌声
+        playDiscard() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+
+            // 短促白噪音模拟拍桌
+            const bufferSize = this.ctx.sampleRate * 0.045;
+            const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+            }
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = buffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1400, now);
+            filter.Q.setValueAtTime(1.8, now);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.6, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.045);
+
+            noise.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            noise.start(now);
+
+            // 象牙/玉石高频脆响
+            const osc = this.ctx.createOscillator();
+            const oscGain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(2200, now);
+            osc.frequency.exponentialRampToValueAtTime(750, now + 0.03);
+            oscGain.gain.setValueAtTime(0.25, now);
+            oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+            osc.connect(oscGain);
+            oscGain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.04);
+        }
+
+        // 轻柔摸牌/选中声
+        playTap() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1200, now);
+            osc.frequency.exponentialRampToValueAtTime(500, now + 0.025);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.03);
+        }
+
+        // 碰/杠 提示音效
+        playAction() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                gain.gain.setValueAtTime(0.22, now + idx * 0.06);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now + idx * 0.06);
+                osc.stop(now + idx * 0.06 + 0.2);
+            });
+        }
+
+        // 胡牌欢庆音效（中国五声音阶琶音）
+        playHu() {
+            if (this.muted) return;
+            this.init();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+            notes.forEach((freq, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                const t = now + i * 0.085;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.26, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(t);
+                osc.stop(t + 0.4);
+            });
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 2. 程序化高清麻将牌面贴图生成器 (HTML5 Canvas -> Three.js Texture & DataURL)
+     * 牌型编码:
+     * 0..8: 一万..九万 | 9..17: 一筒..九筒 | 18..26: 一条..九条
+     * 27..30: 东,南,西,北 | 31..33: 中,发,白
+     * =========================================================================
+     */
+    class TileTextureManager {
+        constructor() {
+            this.textures = [];
+            this.dataUrls = [];
+            this.names = [
+                '一万','二万','三万','四万','五万','六万','七万','八万','九万',
+                '一筒','二筒','三筒','四筒','五筒','六筒','七筒','八筒','九筒',
+                '一条','二条','三条','四条','五条','六条','七条','八条','九条',
+                '东风','南风','西风','北风','红中','发财','白板'
+            ];
+            this.generateAll();
+        }
+
+        generateAll() {
+            for (let t = 0; t < 34; t++) {
+                const canvas = document.createElement('canvas');
+                canvas.width = 256;
+                canvas.height = 356;
+                const ctx = canvas.getContext('2d');
+                this.drawTileFace(ctx, t, 256, 356);
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.anisotropy = 8;
+                tex.needsUpdate = true;
+                this.textures.push(tex);
+                this.dataUrls.push(canvas.toDataURL('image/png'));
+            }
+        }
+
+        drawTileFace(ctx, type, w, h) {
+            // 象牙白背景 + 微弱立体内边框
+            const grad = ctx.createLinearGradient(0, 0, w, h);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(1, '#f4f0e6');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#e2dcd0';
+            ctx.lineWidth = 8;
+            ctx.strokeRect(8, 8, w - 16, h - 16);
+
+            if (type < 9) {
+                this.drawWan(ctx, type + 1, w, h);
+            } else if (type < 18) {
+                this.drawTong(ctx, type - 8, w, h);
+            } else if (type < 27) {
+                this.drawTiao(ctx, type - 17, w, h);
+            } else {
+                this.drawHonor(ctx, type - 27, w, h);
+            }
+        }
+
+        drawWan(ctx, num, w, h) {
+            const cnNums = ['一','二','三','四','五','六','七','八','九'];
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            // 上方数字（深蓝/墨黑）
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 115px "Noto Serif SC", "KaiTi", serif';
+            ctx.fillText(cnNums[num - 1], w / 2, h * 0.30);
+            // 下方“萬”字（中国红）
+            ctx.fillStyle = '#c81e1e';
+            ctx.font = 'bold 125px "Noto Serif SC", "KaiTi", serif';
+            ctx.fillText('萬', w / 2, h * 0.72);
+        }
+
+        drawCircle(ctx, x, y, r, color) {
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fillStyle = color;
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = Math.max(2, r * 0.14);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x, y, r * 0.22, 0, Math.PI * 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+        }
+
+        drawTong(ctx, num, w, h) {
+            const C_RED = '#c81e1e', C_GRN = '#15803d', C_BLU = '#1d4ed8';
+            const cx = w / 2, cy = h / 2;
+            const layouts = {
+                1: [[cx, cy, 74, C_RED]],
+                2: [[cx, h * 0.28, 46, C_GRN], [cx, h * 0.72, 46, C_BLU]],
+                3: [[w * 0.28, h * 0.24, 38, C_BLU], [cx, cy, 38, C_RED], [w * 0.72, h * 0.76, 38, C_GRN]],
+                4: [[w * 0.30, h * 0.28, 38, C_BLU], [w * 0.70, h * 0.28, 38, C_GRN], [w * 0.30, h * 0.72, 38, C_GRN], [w * 0.70, h * 0.72, 38, C_BLU]],
+                5: [[w * 0.28, h * 0.25, 34, C_BLU], [w * 0.72, h * 0.25, 34, C_GRN], [cx, cy, 34, C_RED], [w * 0.28, h * 0.75, 34, C_GRN], [w * 0.72, h * 0.75, 34, C_BLU]],
+                6: [[w * 0.32, h * 0.23, 33, C_GRN], [w * 0.68, h * 0.23, 33, C_GRN], [w * 0.32, h * 0.56, 33, C_RED], [w * 0.68, h * 0.56, 33, C_RED], [w * 0.32, h * 0.80, 33, C_RED], [w * 0.68, h * 0.80, 33, C_RED]],
+                7: [[w * 0.26, h * 0.20, 29, C_GRN], [cx, h * 0.27, 29, C_GRN], [w * 0.74, h * 0.34, 29, C_GRN], [w * 0.32, h * 0.58, 31, C_RED], [w * 0.68, h * 0.58, 31, C_RED], [w * 0.32, h * 0.80, 31, C_RED], [w * 0.68, h * 0.80, 31, C_RED]],
+                8: [[w * 0.32, h * 0.18, 29, C_BLU], [w * 0.68, h * 0.18, 29, C_BLU], [w * 0.32, h * 0.39, 29, C_BLU], [w * 0.68, h * 0.39, 29, C_BLU], [w * 0.32, h * 0.61, 29, C_BLU], [w * 0.68, h * 0.61, 29, C_BLU], [w * 0.32, h * 0.82, 29, C_BLU], [w * 0.68, h * 0.82, 29, C_BLU]],
+                9: [
+                    [w * 0.25, h * 0.22, 29, C_GRN], [cx, h * 0.22, 29, C_GRN], [w * 0.75, h * 0.22, 29, C_GRN],
+                    [w * 0.25, cy, 29, C_RED], [cx, cy, 29, C_RED], [w * 0.75, cy, 29, C_RED],
+                    [w * 0.25, h * 0.78, 29, C_BLU], [cx, h * 0.78, 29, C_BLU], [w * 0.75, h * 0.78, 29, C_BLU]
+                ]
+            };
+            layouts[num].forEach(([x, y, r, c]) => this.drawCircle(ctx, x, y, r, c));
+        }
+
+        drawBambooStick(ctx, x, y, len, color) {
+            const bw = 18;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(-bw / 2, -len / 2, bw, len, 7);
+            ctx.fill();
+            // 竹节白纹
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-bw / 2 + 2, -2, bw - 4, 4);
+            ctx.beginPath();
+            ctx.arc(0, -len / 2 + 6, 3, 0, Math.PI * 2);
+            ctx.arc(0, len / 2 - 6, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        drawTiao(ctx, num, w, h) {
+            const C_RED = '#c81e1e', C_GRN = '#15803d', C_BLU = '#1d4ed8';
+            if (num === 1) {
+                // 经典幺鸡（精致矢量小鸟图案）
+                const cx = w / 2, cy = h / 2;
+                ctx.save();
+                ctx.translate(cx, cy + 10);
+                // 尾羽
+                ctx.fillStyle = C_GRN;
+                ctx.beginPath();
+                ctx.moveTo(10, 30); ctx.lineTo(65, 85); ctx.lineTo(20, 95); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = C_RED;
+                ctx.beginPath();
+                ctx.moveTo(0, 35); ctx.lineTo(35, 95); ctx.lineTo(-15, 95); ctx.closePath(); ctx.fill();
+                // 身体
+                ctx.fillStyle = C_GRN;
+                ctx.beginPath();
+                ctx.ellipse(0, 15, 42, 55, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+                // 翅膀
+                ctx.fillStyle = C_BLU;
+                ctx.beginPath();
+                ctx.ellipse(12, 18, 24, 34, -0.35, 0, Math.PI * 2);
+                ctx.fill();
+                // 头部与红冠
+                ctx.fillStyle = C_RED;
+                ctx.beginPath(); ctx.arc(-18, -58, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(-5, -64, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = C_GRN;
+                ctx.beginPath(); ctx.arc(-18, -36, 26, 0, Math.PI * 2); ctx.fill();
+                // 嘴与眼睛
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath(); ctx.moveTo(-40, -38); ctx.lineTo(-65, -28); ctx.lineTo(-40, -22); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(-26, -40, 7, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#111827';
+                ctx.beginPath(); ctx.arc(-27, -40, 3.5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+                return;
+            }
+
+            const cx = w / 2, cy = h / 2;
+            const layouts = {
+                2: [[cx, h * 0.28, 92, C_GRN], [cx, h * 0.72, 92, C_BLU]],
+                3: [[cx, h * 0.25, 84, C_BLU], [w * 0.30, h * 0.72, 84, C_GRN], [w * 0.70, h * 0.72, 84, C_GRN]],
+                4: [[w * 0.32, h * 0.28, 84, C_BLU], [w * 0.68, h * 0.28, 84, C_GRN], [w * 0.32, h * 0.72, 84, C_GRN], [w * 0.68, h * 0.72, 84, C_BLU]],
+                5: [[w * 0.26, h * 0.26, 78, C_GRN], [w * 0.74, h * 0.26, 78, C_BLU], [cx, cy, 78, C_RED], [w * 0.26, h * 0.74, 78, C_BLU], [w * 0.74, h * 0.74, 78, C_GRN]],
+                6: [[w * 0.28, h * 0.28, 80, C_GRN], [cx, h * 0.28, 80, C_GRN], [w * 0.72, h * 0.28, 80, C_GRN], [w * 0.28, h * 0.72, 80, C_BLU], [cx, h * 0.72, 80, C_BLU], [w * 0.72, h * 0.72, 80, C_BLU]],
+                7: [[cx, h * 0.19, 68, C_RED], [w * 0.28, h * 0.48, 68, C_GRN], [cx, h * 0.48, 68, C_BLU], [w * 0.72, h * 0.48, 68, C_GRN], [w * 0.28, h * 0.79, 68, C_GRN], [cx, h * 0.79, 68, C_BLU], [w * 0.72, h * 0.79, 68, C_GRN]],
+                8: [[w * 0.24, h * 0.27, 74, C_GRN], [w * 0.42, h * 0.27, 74, C_GRN], [w * 0.58, h * 0.27, 74, C_GRN], [w * 0.76, h * 0.27, 74, C_GRN], [w * 0.24, h * 0.73, 74, C_BLU], [w * 0.42, h * 0.73, 74, C_BLU], [w * 0.58, h * 0.73, 74, C_BLU], [w * 0.76, h * 0.73, 74, C_BLU]],
+                9: [
+                    [w * 0.27, h * 0.21, 66, C_RED], [cx, h * 0.21, 66, C_BLU], [w * 0.73, h * 0.21, 66, C_GRN],
+                    [w * 0.27, cy, 66, C_RED], [cx, cy, 66, C_BLU], [w * 0.73, cy, 66, C_GRN],
+                    [w * 0.27, h * 0.79, 66, C_RED], [cx, h * 0.79, 66, C_BLU], [w * 0.73, h * 0.79, 66, C_GRN]
+                ]
+            };
+            layouts[num].forEach(([x, y, len, c]) => this.drawBambooStick(ctx, x, y, len, c));
+        }
+
+        drawHonor(ctx, idx, w, h) {
+            const chars = ['東', '南', '西', '北', '中', '發', '白'];
+            const colors = ['#1e293b', '#1e293b', '#1e293b', '#1e293b', '#c81e1e', '#15803d', '#1d4ed8'];
+            if (idx === 6) {
+                // 白板：经典蓝色双线雕花框
+                ctx.strokeStyle = '#1d4ed8';
+                ctx.lineWidth = 12;
+                ctx.strokeRect(42, 52, w - 84, h - 104);
+                ctx.lineWidth = 4;
+                ctx.strokeRect(58, 68, w - 116, h - 136);
+                return;
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = colors[idx];
+            ctx.font = 'bold 165px "Noto Serif SC", "KaiTi", serif';
+            ctx.fillText(chars[idx], w / 2, h / 2 + 8);
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 3. 广东麻将核心规则与胡牌/听牌/番型/买马算法引擎
+     * =========================================================================
+     */
+    class MahjongRules {
+        static toCounts(types) {
+            const c = new Int8Array(34);
+            for (let i = 0; i < types.length; i++) c[types[i]]++;
+            return c;
+        }
+
+        // 判定是否胡牌（支持常规 4面子+1将、七小对、十三幺）
+        static canHu(types, meldsCount = 0) {
+            if (types.length % 3 !== 2) return false;
+            const counts = this.toCounts(types);
+
+            // 1. 十三幺判定 (必须无副露)
+            if (meldsCount === 0 && types.length === 14) {
+                if (this.isShiSanYao(counts)) return true;
+                // 2. 七小对判定
+                if (this.isQiXiaoDui(counts)) return true;
+            }
+
+            // 3. 常规牌型：枚举将牌，递归拆解面子
+            for (let i = 0; i < 34; i++) {
+                if (counts[i] >= 2) {
+                    counts[i] -= 2;
+                    if (this.canFormMelds(counts)) {
+                        counts[i] += 2;
+                        return true;
+                    }
+                    counts[i] += 2;
+                }
+            }
+            return false;
+        }
+
+        static canFormMelds(counts) {
+            let first = -1;
+            for (let i = 0; i < 34; i++) {
+                if (counts[i] > 0) { first = i; break; }
+            }
+            if (first === -1) return true;
+
+            // 尝试刻子 (AAA)
+            if (counts[first] >= 3) {
+                counts[first] -= 3;
+                if (this.canFormMelds(counts)) { counts[first] += 3; return true; }
+                counts[first] += 3;
+            }
+
+            // 尝试顺子 (ABC，仅限万筒条)
+            if (first < 27 && first % 9 <= 6) {
+                if (counts[first + 1] > 0 && counts[first + 2] > 0) {
+                    counts[first]--; counts[first + 1]--; counts[first + 2]--;
+                    if (this.canFormMelds(counts)) {
+                        counts[first]++; counts[first + 1]++; counts[first + 2]++;
+                        return true;
+                    }
+                    counts[first]++; counts[first + 1]++; counts[first + 2]++;
+                }
+            }
+            return false;
+        }
+
+        static isQiXiaoDui(counts) {
+            let pairs = 0;
+            for (let i = 0; i < 34; i++) {
+                if (counts[i] === 2) pairs += 1;
+                else if (counts[i] === 4) pairs += 2;
+                else if (counts[i] !== 0) return false;
+            }
+            return pairs === 7;
+        }
+
+        static isShiSanYao(counts) {
+            const yao = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+            let hasPair = false;
+            for (const idx of yao) {
+                if (counts[idx] === 0) return false;
+                if (counts[idx] === 2) hasPair = true;
+            }
+            return hasPair;
+        }
+
+        static isPengPengHu(counts) {
+            let pairFound = false;
+            for (let i = 0; i < 34; i++) {
+                if (counts[i] === 0) continue;
+                if (counts[i] === 2) {
+                    if (pairFound) return false;
+                    pairFound = true;
+                } else if (counts[i] !== 3) {
+                    return false;
+                }
+            }
+            return pairFound;
+        }
+
+        // 计算听牌列表（输入 13 张或 3n+1 张手牌类型数组）
+        static getTingTiles(handTypes, meldsCount) {
+            const waiting = [];
+            for (let t = 0; t < 34; t++) {
+                const test = handTypes.concat(t);
+                if (this.canHu(test, meldsCount)) {
+                    waiting.push(t);
+                }
+            }
+            return waiting;
+        }
+
+        // 计算广东麻将番型与总番数
+        static evaluateFan(handTypes, melds, options = {}) {
+            const { isSelfDraw = false, isKongFlower = false, isRobKong = false } = options;
+            const counts = this.toCounts(handTypes);
+            const fans = [];
+
+            // 收集所有牌（含副露）用于判断花色
+            const allTypes = [...handTypes];
+            melds.forEach(m => {
+                for (let k = 0; k < 3; k++) allTypes.push(m.tileType);
+            });
+
+            const suits = new Set();
+            let hasHonor = false;
+            allTypes.forEach(t => {
+                if (t < 9) suits.add(0);
+                else if (t < 18) suits.add(1);
+                else if (t < 27) suits.add(2);
+                else hasHonor = true;
+            });
+
+            const is13 = melds.length === 0 && this.isShiSanYao(counts);
+            const is7Pairs = melds.length === 0 && this.isQiXiaoDui(counts);
+
+            if (is13) {
+                fans.push({ name: '十三幺', fan: 13 });
+            } else {
+                if (is7Pairs) fans.push({ name: '七小对', fan: 4 });
+                if (suits.size === 1 && !hasHonor) fans.push({ name: '清一色', fan: 4 });
+                else if (suits.size === 1 && hasHonor) fans.push({ name: '混一色', fan: 2 });
+
+                if (!is7Pairs && this.isPengPengHu(counts)) {
+                    fans.push({ name: '碰碰胡', fan: 2 });
+                }
+            }
+
+            if (isKongFlower) fans.push({ name: '杠上开花', fan: 2 });
+            if (isRobKong) fans.push({ name: '抢杠胡', fan: 2 });
+            if (isSelfDraw) fans.push({ name: '自摸', fan: 1 });
+            if (melds.length === 0 && !is13) fans.push({ name: '门前清', fan: 1 });
+
+            if (fans.length === 0) {
+                fans.push({ name: '平胡 / 鸡胡', fan: 1 });
+            }
+
+            const totalFan = fans.reduce((sum, f) => sum + f.fan, 0);
+            // 基础分：10 * 2^(min(totalFan-1, 6))，清晰且有爽感
+            const basePoints = 10 * Math.pow(2, Math.min(totalFan - 1, 6));
+            return { fans, totalFan, basePoints };
+        }
+
+        // 广东买马判定（经典规则：1、5、9、东风、红中为中马）
+        static isHorseHit(tileType) {
+            if (tileType < 27) {
+                const num = (tileType % 9) + 1;
+                return num === 1 || num === 5 || num === 9;
+            }
+            return tileType === 27 || tileType === 31; // 东、中
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 4. 智能 AI 决策引擎
+     * =========================================================================
+     */
+    class MahjongAI {
+        // 评估并选择最应该打出的手牌索引
+        static chooseDiscard(hand) {
+            const types = hand.map(t => t.type);
+            const counts = MahjongRules.toCounts(types);
+            let worstIdx = 0;
+            let lowestScore = Infinity;
+
+            for (let i = 0; i < hand.length; i++) {
+                const t = hand[i].type;
+                let score = 0;
+
+                // 刻子/对子加分
+                if (counts[t] >= 3) score += 35;
+                else if (counts[t] === 2) score += 18;
+
+                if (t < 27) {
+                    const num = t % 9;
+                    // 靠张/搭子加分
+                    if (num > 0 && counts[t - 1] > 0) score += 14;
+                    if (num < 8 && counts[t + 1] > 0) score += 14;
+                    if (num > 1 && counts[t - 2] > 0) score += 6;
+                    if (num < 7 && counts[t + 2] > 0) score += 6;
+                    // 中张(3-7)价值略高于边张
+                    if (num >= 2 && num <= 6) score += 4;
+                } else {
+                    // 孤张字牌优先打出
+                    if (counts[t] === 1) score -= 12;
+                }
+
+                // 加入微弱随机扰动避免死板
+                score += Math.random() * 2;
+                if (score < lowestScore) {
+                    lowestScore = score;
+                    worstIdx = i;
+                }
+            }
+            return worstIdx;
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 5. Three.js 3D 麻将场景与交互渲染器
+     * =========================================================================
+     */
+    class MahjongScene {
+        constructor(container, texMgr, onPlayerTileClick, onPlayerTileHover) {
+            this.container = container;
+            this.texMgr = texMgr;
+            this.onPlayerTileClick = onPlayerTileClick;
+            this.onPlayerTileHover = onPlayerTileHover;
+
+            this.scene = new THREE.Scene();
+            this.scene.background = new THREE.Color(0x061610);
+            this.scene.fog = new THREE.FogExp2(0x061610, 0.022);
+
+            this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 100);
+            this.cameraMode = 0; // 0: 经典俯斜, 1: 高空全景
+            this.camDragOffset = { x: 0, y: 0 };
+            this.isDragging = false;
+            this.lastPointer = { x: 0, y: 0 };
+
+            this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            this.renderer.setSize(window.innerWidth, window.innerHeight);
+            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            this.renderer.shadowMap.enabled = true;
+            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(this.renderer.domElement);
+
+            // 牌尺寸定义
+            this.TW = 0.64; // 宽
+            this.TH = 0.88; // 高
+            this.TD = 0.42; // 厚
+            this.tileGeo = new THREE.BoxGeometry(this.TW, this.TH, this.TD);
+            this.matIvory = new THREE.MeshStandardMaterial({ color: 0xf7f3e8, roughness: 0.25, metalness: 0.05 });
+            this.matBack = new THREE.MeshStandardMaterial({ color: 0x0f764a, roughness: 0.2, metalness: 0.1 });
+            this.faceMaterials = this.texMgr.textures.map(tex => new THREE.MeshStandardMaterial({
+                map: tex, roughness: 0.22, metalness: 0.05
+            }));
+
+            // 场景分组
+            this.tilesGroup = new THREE.Group();
+            this.scene.add(this.tilesGroup);
+            this.playerHandMeshes = [];
+            this.hoveredMesh = null;
+            this.selectedTileId = null;
+
+            // 射线检测
+            this.raycaster = new THREE.Raycaster();
+            this.mouse = new THREE.Vector2(-99, -99);
+
+            this.setupLights();
+            this.buildTable();
+            this.updateCameraTransform();
+            this.bindEvents();
+        }
+
+        setupLights() {
+            const ambient = new THREE.AmbientLight(0xfff8ec, 0.65);
+            this.scene.add(ambient);
+
+            const mainLight = new THREE.DirectionalLight(0xfff6e5, 0.95);
+            mainLight.position.set(2, 16, 6);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 2048;
+            mainLight.shadow.mapSize.height = 2048;
+            mainLight.shadow.camera.near = 2;
+            mainLight.shadow.camera.far = 35;
+            const d = 11;
+            mainLight.shadow.camera.left = -d;
+            mainLight.shadow.camera.right = d;
+            mainLight.shadow.camera.top = d;
+            mainLight.shadow.camera.bottom = -d;
+            mainLight.shadow.bias = -0.0005;
+            this.scene.add(mainLight);
+
+            const fillLight = new THREE.PointLight(0x34d399, 0.35, 25);
+            fillLight.position.set(0, 8, 0);
+            this.scene.add(fillLight);
+        }
+
+        buildTable() {
+            // 祖母绿绒布桌面（带程序化细微纹理）
+            const feltCanvas = document.createElement('canvas');
+            feltCanvas.width = 512; feltCanvas.height = 512;
+            const fctx = feltCanvas.getContext('2d');
+            fctx.fillStyle = '#0c5c3d';
+            fctx.fillRect(0, 0, 512, 512);
+            for (let i = 0; i < 18000; i++) {
+                fctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.035)';
+                fctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+            }
+            const feltTex = new THREE.CanvasTexture(feltCanvas);
+            feltTex.wrapS = feltTex.wrapT = THREE.RepeatWrapping;
+            feltTex.repeat.set(4, 4);
+
+            const tableTop = new THREE.Mesh(
+                new THREE.BoxGeometry(15.2, 0.5, 15.2),
+                new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.85, metalness: 0.05 })
+            );
+            tableTop.position.y = -0.25;
+            tableTop.receiveShadow = true;
+            this.scene.add(tableTop);
+
+            // 深红木边框
+            const woodMat = new THREE.MeshStandardMaterial({ color: 0x3b1810, roughness: 0.38, metalness: 0.12 });
+            const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xc59b27, roughness: 0.3, metalness: 0.7 });
+            const borderConfigs = [
+                [0, 0.15, -7.85, 16.2, 0.8, 0.6],
+                [0, 0.15, 7.85, 16.2, 0.8, 0.6],
+                [-7.85, 0.15, 0, 0.6, 0.8, 15.2],
+                [7.85, 0.15, 0, 0.6, 0.8, 15.2]
+            ];
+            borderConfigs.forEach(([x, y, z, w, h, d]) => {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat);
+                rail.position.set(x, y, z);
+                rail.castShadow = true;
+                rail.receiveShadow = true;
+                this.scene.add(rail);
+            });
+
+            // 内嵌金色装饰线框
+            const trim = new THREE.Mesh(new THREE.BoxGeometry(15.25, 0.04, 15.25), goldTrimMat);
+            trim.position.y = 0.01;
+            this.scene.add(trim);
+            const innerFelt = new THREE.Mesh(
+                new THREE.PlaneGeometry(15.0, 15.0),
+                new THREE.MeshStandardMaterial({ map: feltTex, roughness: 0.85 })
+            );
+            innerFelt.rotation.x = -Math.PI / 2;
+            innerFelt.position.y = 0.035;
+            innerFelt.receiveShadow = true;
+            this.scene.add(innerFelt);
+
+            // 桌面中央方位指示盘 (Canvas 动态更新)
+            this.centerCanvas = document.createElement('canvas');
+            this.centerCanvas.width = 512;
+            this.centerCanvas.height = 512;
+            this.centerTex = new THREE.CanvasTexture(this.centerCanvas);
+            const centerDial = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 0.08, 2.6),
+                [
+                    goldTrimMat, goldTrimMat,
+                    new THREE.MeshStandardMaterial({ map: this.centerTex, roughness: 0.35 }),
+                    goldTrimMat, goldTrimMat, goldTrimMat
+                ]
+            );
+            centerDial.position.y = 0.04;
+            centerDial.receiveShadow = true;
+            this.scene.add(centerDial);
+            this.updateCenterDial(0, 83, ['东','南','西','北']);
+        }
+
+        updateCenterDial(activeSeat, remainCount, winds) {
+            const ctx = this.centerCanvas.getContext('2d');
+            const w = 512, h = 512;
+            ctx.fillStyle = '#09261b';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(12, 12, w - 24, h - 24);
+
+            // 四方位指示灯与风位
+            const pos = [
+                { x: 256, y: 425, seat: 0 }, // 下 (玩家)
+                { x: 425, y: 256, seat: 1 }, // 右
+                { x: 256, y: 87,  seat: 2 }, // 上
+                { x: 87,  y: 256, seat: 3 }  // 左
+            ];
+            pos.forEach(p => {
+                const isActive = p.seat === activeSeat;
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 44, 0, Math.PI * 2);
+                ctx.fillStyle = isActive ? '#f59e0b' : '#0f3d2b';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = isActive ? '#fef08a' : '#2e6f53';
+                ctx.stroke();
+
+                ctx.fillStyle = isActive ? '#111827' : '#a7f3d0';
+                ctx.font = 'bold 46px "Noto Serif SC", serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(winds[p.seat], p.x, p.y + 2);
+                ctx.restore();
+            });
+
+            // 中央剩余牌数
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 84px "Inter", monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(remainCount), 256, 245);
+            ctx.fillStyle = '#6ee7b7';
+            ctx.font = 'bold 26px "Inter", sans-serif';
+            ctx.fillText('剩余牌数', 256, 305);
+
+            this.centerTex.needsUpdate = true;
+        }
+
+        createTileMesh(tileType) {
+            // BoxGeometry 面顺序: +x, -x, +y, -y, +z(正面), -z(背面)
+            const materials = [
+                this.matIvory, this.matIvory,
+                this.matIvory, this.matIvory,
+                this.faceMaterials[tileType],
+                this.matBack
+            ];
+            const mesh = new THREE.Mesh(this.tileGeo, materials);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        // 重新渲染全桌 3D 麻将牌状态
+        renderBoard(state) {
+            while (this.tilesGroup.children.length > 0) {
+                this.tilesGroup.remove(this.tilesGroup.children[0]);
+            }
+            this.playerHandMeshes = [];
+            this.hoveredMesh = null;
+
+            // 1. 渲染四家手牌
+            for (let s = 0; s < 4; s++) {
+                const hand = state.players[s].hand;
+                const count = hand.length;
+                const spacing = this.TW + 0.03;
+                const totalW = count * spacing;
+
+                hand.forEach((tile, idx) => {
+                    const mesh = this.createTileMesh(tile.type);
+                    const isLastDrawn = (s === state.turn && idx === count - 1 && count % 3 === 2);
+                    const extraGap = isLastDrawn ? 0.25 : 0;
+                    const offset = -totalW / 2 + idx * spacing + spacing / 2 + extraGap;
+
+                    if (s === 0) {
+                        // 玩家自己：底部斜立，牌面朝向玩家
+                        const isSelected = (this.selectedTileId === tile.id);
+                        const baseY = this.TH / 2 + 0.05;
+                        mesh.position.set(offset, baseY + (isSelected ? 0.38 : 0), 5.9);
+                        mesh.rotation.x = -0.32;
+                        mesh.userData = { tile, baseY, isPlayerHand: true };
+                        this.playerHandMeshes.push(mesh);
+                    } else if (s === 1) {
+                        // 右家 AI：竖立背对中央
+                        mesh.position.set(6.0, this.TH / 2 + 0.04, -offset);
+                        mesh.rotation.y = -Math.PI / 2;
+                    } else if (s === 2) {
+                        // 对家 AI
+                        mesh.position.set(-offset, this.TH / 2 + 0.04, -6.0);
+                        mesh.rotation.y = Math.PI;
+                    } else if (s === 3) {
+                        // 左家 AI
+                        mesh.position.set(-6.0, this.TH / 2 + 0.04, offset);
+                        mesh.rotation.y = Math.PI / 2;
+                    }
+                    this.tilesGroup.add(mesh);
+                });
+            }
+
+            // 2. 渲染四家副露（碰/杠摊开摆放）
+            for (let s = 0; s < 4; s++) {
+                const melds = state.players[s].melds;
+                let cursor = 0;
+                melds.forEach(meld => {
+                    const num = meld.type === 'pong' ? 3 : 4;
+                    for (let k = 0; k < num; k++) {
+                        const mesh = this.createTileMesh(meld.tileType);
+                        // 暗杠前3张扣着，最后1张亮出（或全部平放）
+                        const faceDown = (meld.type === 'angang' && k < 3 && s !== 0);
+                        const posAlong = 4.6 - cursor * (this.TW + 0.02);
+                        const y = this.TD / 2 + 0.04;
+
+                        if (s === 0) {
+                            mesh.position.set(posAlong, y, 6.85);
+                            mesh.rotation.x = faceDown ? Math.PI / 2 : -Math.PI / 2;
+                        } else if (s === 1) {
+                            mesh.position.set(6.85, y, -posAlong);
+                            mesh.rotation.order = 'YXZ';
+                            mesh.rotation.y = -Math.PI / 2;
+                            mesh.rotation.x = faceDown ? Math.PI / 2 : -Math.PI / 2;
+                        } else if (s === 2) {
+                            mesh.position.set(-posAlong, y, -6.85);
+                            mesh.rotation.order = 'YXZ';
+                            mesh.rotation.y = Math.PI;
+                            mesh.rotation.x = faceDown ? Math.PI / 2 : -Math.PI / 2;
+                        } else if (s === 3) {
+                            mesh.position.set(-6.85, y, posAlong);
+                            mesh.rotation.order = 'YXZ';
+                            mesh.rotation.y = Math.PI / 2;
+                            mesh.rotation.x = faceDown ? Math.PI / 2 : -Math.PI / 2;
+                        }
+                        this.tilesGroup.add(mesh);
+                        cursor++;
+                    }
+                    cursor += 0.35; // 副露间距
+                });
+            }
+
+            // 3. 渲染四家弃牌区（牌河）
+            const perRow = 6;
+            for (let s = 0; s < 4; s++) {
+                const discards = state.players[s].discards;
+                discards.forEach((tile, idx) => {
+                    const mesh = this.createTileMesh(tile.type);
+                    const row = Math.floor(idx / perRow);
+                    const col = idx % perRow;
+                    const xLocal = (col - (perRow - 1) / 2) * (this.TW + 0.03);
+                    const zLocal = 2.0 + row * (this.TH + 0.04);
+                    const y = this.TD / 2 + 0.04;
+
+                    if (s === 0) {
+                        mesh.position.set(xLocal, y, zLocal);
+                        mesh.rotation.x = -Math.PI / 2;
+                    } else if (s === 1) {
+                        mesh.position.set(zLocal, y, -xLocal);
+                        mesh.rotation.order = 'YXZ';
+                        mesh.rotation.y = -Math.PI / 2;
+                        mesh.rotation.x = -Math.PI / 2;
+                    } else if (s === 2) {
+                        mesh.position.set(-xLocal, y, -zLocal);
+                        mesh.rotation.order = 'YXZ';
+                        mesh.rotation.y = Math.PI;
+                        mesh.rotation.x = -Math.PI / 2;
+                    } else if (s === 3) {
+                        mesh.position.set(-zLocal, y, xLocal);
+                        mesh.rotation.order = 'YXZ';
+                        mesh.rotation.y = Math.PI / 2;
+                        mesh.rotation.x = -Math.PI / 2;
+                    }
+
+                    // 最新打出的牌加上微弱金光标记
+                    if (state.lastDiscard && state.lastDiscard.tile.id === tile.id) {
+                        const ring = new THREE.Mesh(
+                            new THREE.RingGeometry(0.45, 0.55, 24),
+                            new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+                        );
+                        ring.rotation.x = -Math.PI / 2;
+                        ring.position.set(mesh.position.x, 0.06, mesh.position.z);
+                        this.tilesGroup.add(ring);
+                    }
+
+                    this.tilesGroup.add(mesh);
+                });
+            }
+        }
+
+        toggleCameraMode() {
+            this.cameraMode = this.cameraMode === 0 ? 1 : 0;
+            this.camDragOffset = { x: 0, y: 0 };
+            this.updateCameraTransform();
+            return this.cameraMode;
+        }
+
+        updateCameraTransform() {
+            if (this.cameraMode === 0) {
+                // 经典第一人称俯斜视角
+                this.camera.position.set(this.camDragOffset.x * 3, 10.6 + this.camDragOffset.y * 2, 11.4);
+                this.camera.lookAt(0, -0.4, 1.3);
+            } else {
+                // 高空全景视角
+                this.camera.position.set(this.camDragOffset.x * 3, 16.8, 3.2 + this.camDragOffset.y * 2);
+                this.camera.lookAt(0, 0, 0.4);
+            }
+        }
+
+        bindEvents() {
+            const dom = this.renderer.domElement;
+
+            const updateMouse = (clientX, clientY) => {
+                const rect = dom.getBoundingClientRect();
+                this.mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+                this.mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+            };
+
+            dom.addEventListener('pointerdown', (e) => {
+                updateMouse(e.clientX, e.clientY);
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const hits = this.raycaster.intersectObjects(this.playerHandMeshes);
+                if (hits.length > 0) {
+                    const tile = hits[0].object.userData.tile;
+                    this.onPlayerTileClick(tile);
+                } else {
+                    this.isDragging = true;
+                    this.lastPointer = { x: e.clientX, y: e.clientY };
+                }
+            });
+
+            dom.addEventListener('pointermove', (e) => {
+                if (this.isDragging) {
+                    const dx = (e.clientX - this.lastPointer.x) * 0.004;
+                    const dy = (e.clientY - this.lastPointer.y) * 0.004;
+                    this.camDragOffset.x = Math.max(-1, Math.min(1, this.camDragOffset.x - dx));
+                    this.camDragOffset.y = Math.max(-0.8, Math.min(0.8, this.camDragOffset.y + dy));
+                    this.lastPointer = { x: e.clientX, y: e.clientY };
+                    this.updateCameraTransform();
+                    return;
+                }
+                updateMouse(e.clientX, e.clientY);
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const hits = this.raycaster.intersectObjects(this.playerHandMeshes);
+                const hitMesh = hits.length > 0 ? hits[0].object : null;
+
+                if (this.hoveredMesh !== hitMesh) {
+                    this.hoveredMesh = hitMesh;
+                    dom.style.cursor = hitMesh ? 'pointer' : 'grab';
+                    this.onPlayerTileHover(hitMesh ? hitMesh.userData.tile : null);
+                }
+            });
+
+            window.addEventListener('pointerup', () => { this.isDragging = false; });
+
+            window.addEventListener('resize', () => {
+                this.camera.aspect = window.innerWidth / window.innerHeight;
+                this.camera.updateProjectionMatrix();
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        animate() {
+            requestAnimationFrame(() => this.animate());
+            // 手牌悬停/选中平滑浮起插值
+            this.playerHandMeshes.forEach(mesh => {
+                const { tile, baseY } = mesh.userData;
+                const isSelected = (this.selectedTileId === tile.id);
+                const isHovered = (this.hoveredMesh === mesh);
+                const targetY = baseY + (isSelected ? 0.38 : (isHovered ? 0.18 : 0));
+                mesh.position.y += (targetY - mesh.position.y) * 0.22;
+            });
+            this.renderer.render(this.scene, this.camera);
+        }
+    }
+
+    /**
+     * =========================================================================
+     * 6. 广东麻将主控状态机 (GameController)
+     * =========================================================================
+     */
+    class GameController {
+        constructor() {
+            this.sound = new SoundFX();
+            this.texMgr = new TileTextureManager();
+            this.playerNames = ['我 (玩家)', '明哥 (AI)', '阿强 (AI)', '靓女 (AI)'];
+            this.scores = [1000, 1000, 1000, 1000];
+            this.round = 1;
+            this.dealer = 0;
+            this.timers = [];
+
+            this.scene3D = new MahjongScene(
+                document.getElementById('canvas-container'),
+                this.texMgr,
+                (tile) => this.handlePlayerTileClick(tile),
+                (tile) => this.handlePlayerTileHover(tile)
+            );
+
+            this.bindUI();
+            this.startRound();
+        }
+
+        clearTimers() {
+            this.timers.forEach(id => clearTimeout(id));
+            this.timers = [];
+        }
+
+        schedule(fn, ms) {
+            const id = setTimeout(fn, ms);
+            this.timers.push(id);
+            return id;
+        }
+
+        bindUI() {
+            document.getElementById('btn-camera').addEventListener('click', () => {
+                const mode = this.scene3D.toggleCameraMode();
+                document.getElementById('btn-camera-text').textContent = mode === 0 ? '高空视角' : '经典视角';
+            });
+
+            document.getElementById('btn-sound').addEventListener('click', () => {
+                const muted = this.sound.toggleMute();
+                document.getElementById('btn-sound-icon').textContent = muted ? '🔇' : '🔊';
+            });
+
+            document.getElementById('btn-rules').addEventListener('click', () => {
+                document.getElementById('rules-modal').classList.remove('hidden');
+                document.getElementById('rules-modal').classList.add('flex');
+            });
+
+            document.getElementById('btn-close-rules').addEventListener('click', () => {
+                document.getElementById('rules-modal').classList.add('hidden');
+                document.getElementById('rules-modal').classList.remove('flex');
+            });
+
+            document.getElementById('btn-restart').addEventListener('click', () => {
+                this.scores = [1000, 1000, 1000, 1000];
+                this.round = 1;
+                this.dealer = 0;
+                this.hideSettlement();
+                this.startRound();
+            });
+
+            document.getElementById('btn-next-round').addEventListener('click', () => {
+                this.round++;
+                this.hideSettlement();
+                this.startRound();
+            });
+        }
+
+        startRound() {
+            this.clearTimers();
+            this.hideActionBar();
+            this.hideTingPanel();
+            this.scene3D.selectedTileId = null;
+
+            // 生成并洗牌 136 张
+            const deck = [];
+            let uid = 0;
+            for (let t = 0; t < 34; t++) {
+                for (let k = 0; k < 4; k++) deck.push({ id: uid++, type: t });
+            }
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+
+            this.state = {
+                wall: deck,
+                players: [0, 1, 2, 3].map(() => ({ hand: [], melds: [], discards: [] })),
+                turn: this.dealer,
+                phase: 'PLAYING', // PLAYING, WAIT_PLAYER_ACTION, GAME_OVER
+                lastDiscard: null,
+                justKonged: false
+            };
+
+            // 发牌：每人 13 张，庄家多发 1 张
+            for (let s = 0; s < 4; s++) {
+                for (let k = 0; k < 13; k++) this.state.players[s].hand.push(this.state.wall.pop());
+                this.sortHand(s);
+            }
+            this.state.players[this.dealer].hand.push(this.state.wall.pop());
+
+            this.updateHUD();
+            this.scene3D.renderBoard(this.state);
+            this.onTurnReady(this.dealer);
+        }
+
+        sortHand(seat) {
+            this.state.players[seat].hand.sort((a, b) => a.type - b.type || a.id - b.id);
+        }
+
+        getWinds() {
+            const base = ['东', '南', '西', '北'];
+            return [0, 1, 2, 3].map(s => base[(s - this.dealer + 4) % 4]);
+        }
+
+        updateHUD() {
+            const winds = this.getWinds();
+            document.getElementById('hud-round').textContent = this.round;
+            document.getElementById('hud-remain').textContent = this.state.wall.length;
+
+            for (let s = 0; s < 4; s++) {
+                document.getElementById(`wind-${s}`).textContent = winds[s];
+                document.getElementById(`score-${s}`).textContent = this.scores[s];
+                document.getElementById(`dealer-${s}`).classList.toggle('hidden', s !== this.dealer);
+                document.getElementById(`player-card-${s}`).classList.toggle('active-turn-badge', s === this.state.turn && this.state.phase !== 'GAME_OVER');
+            }
+            document.getElementById('turn-hint').classList.toggle('hidden', !(this.state.turn === 0 && this.state.phase === 'PLAYING'));
+            this.scene3D.updateCenterDial(this.state.turn, this.state.wall.length, winds);
+        }
+
+        showBubble(seat, text) {
+            const el = document.getElementById(`bubble-${seat}`);
+            el.innerHTML = `<div class="px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-red-600 text-white font-serif-cn font-bold text-sm shadow-lg border border-amber-200 whitespace-nowrap animate-bubble">${text}</div>`;
+            el.classList.remove('hidden');
+            this.schedule(() => el.classList.add('hidden'), 1450);
+        }
+
+        // 摸牌并进入出牌阶段
+        drawAndPlay(seat) {
+            if (this.state.phase === 'GAME_OVER') return;
+            if (this.state.wall.length === 0) {
+                this.endRoundDraw();
+                return;
+            }
+            this.state.turn = seat;
+            const drawn = this.state.wall.pop();
+            this.state.players[seat].hand.push(drawn);
+            this.sound.playTap();
+            this.updateHUD();
+            this.scene3D.renderBoard(this.state);
+            this.onTurnReady(seat);
+        }
+
+        // 轮到某家出牌（手牌为 3n+2 张）：检测自摸、暗杠、补杠
+        onTurnReady(seat) {
+            const p = this.state.players[seat];
+            const handTypes = p.hand.map(t => t.type);
+            const canSelfHu = MahjongRules.canHu(handTypes, p.melds.length);
+
+            // 检测暗杠
+            const counts = MahjongRules.toCounts(handTypes);
+            const anGangs = [];
+            for (let t = 0; t < 34; t++) if (counts[t] === 4) anGangs.push(t);
+
+            // 检测补杠（已碰的牌手里又摸到第4张）
+            const buGangs = [];
+            p.melds.forEach(m => {
+                if (m.type === 'pong' && counts[m.tileType] >= 1) buGangs.push(m.tileType);
+            });
+
+            if (seat === 0) {
+                // 玩家回合：若有自摸或杠，显示操作栏（同时仍可直接点击出牌）
+                const actions = [];
+                if (canSelfHu) {
+                    actions.push({ label: '自摸胡', color: 'from-red-600 to-amber-600', fn: () => this.executeHu(0, null, true, this.state.justKonged, false) });
+                }
+                if (anGangs.length > 0 && this.state.wall.length > 0) {
+                    actions.push({ label: '暗杠', color: 'from-emerald-600 to-teal-700', fn: () => this.executeSelfKong(0, anGangs[0], 'angang') });
+                }
+                if (buGangs.length > 0 && this.state.wall.length > 0) {
+                    actions.push({ label: '补杠', color: 'from-emerald-600 to-teal-700', fn: () => this.executeSelfKong(0, buGangs[0], 'bugang') });
+                }
+                if (actions.length > 0) {
+                    actions.push({ label: '过', color: 'from-slate-600 to-slate-700', fn: () => this.hideActionBar() });
+                    this.showActionBar(p.hand[p.hand.length - 1].type, '当前摸牌', actions);
+                }
+            } else {
+                // AI 回合
+                this.schedule(() => {
+                    if (this.state.phase !== 'PLAYING') return;
+                    if (canSelfHu) {
+                        this.executeHu(seat, null, true, this.state.justKonged, false);
+                        return;
+                    }
+                    if (anGangs.length > 0 && this.state.wall.length > 0) {
+                        this.executeSelfKong(seat, anGangs[0], 'angang');
+                        return;
+                    }
+                    if (buGangs.length > 0 && this.state.wall.length > 0) {
+                        this.executeSelfKong(seat, buGangs[0], 'bugang');
+                        return;
+                    }
+                    const discardIdx = MahjongAI.chooseDiscard(p.hand);
+                    this.executeDiscard(seat, p.hand[discardIdx].id);
+                }, 620);
+            }
+        }
+
+        // 玩家点击手牌
+        handlePlayerTileClick(tile) {
+            if (this.state.phase !== 'PLAYING' || this.state.turn !== 0) return;
+            if (this.state.players[0].hand.length % 3 !== 2) return;
+
+            if (this.scene3D.selectedTileId === tile.id) {
+                // 再次点击打出
+                this.hideActionBar();
+                this.hideTingPanel();
+                this.scene3D.selectedTileId = null;
+                this.executeDiscard(0, tile.id);
+            } else {
+                this.scene3D.selectedTileId = tile.id;
+                this.sound.playTap();
+                this.updateTingHintForTile(tile);
+            }
+        }
+
+        handlePlayerTileHover(tile) {
+            if (this.state.phase !== 'PLAYING' || this.state.turn !== 0) return;
+            if (this.scene3D.selectedTileId !== null) return; // 已选中某张牌时优先保持该牌的听牌提示
+            if (tile) this.updateTingHintForTile(tile);
+            else this.hideTingPanel();
+        }
+
+        // 计算并展示听牌提示（含牌池剩余张数）
+        updateTingHintForTile(tile) {
+            const p = this.state.players[0];
+            if (p.hand.length % 3 !== 2) return;
+            const remainingHand = p.hand.filter(t => t.id !== tile.id).map(t => t.type);
+            const waiting = MahjongRules.getTingTiles(remainingHand, p.melds.length);
+
+            if (waiting.length === 0) {
+                this.hideTingPanel();
+                return;
+            }
+
+            // 计算每张待胡牌在场上未见张数
+            const visibleCounts = new Int8Array(34);
+            p.hand.forEach(t => visibleCounts[t.type]++);
+            for (let s = 0; s < 4; s++) {
+                this.state.players[s].discards.forEach(t => visibleCounts[t.type]++);
+                this.state.players[s].melds.forEach(m => {
+                    visibleCounts[m.tileType] += (m.type === 'pong' ? 3 : 4);
+                });
+            }
+
+            const listEl = document.getElementById('ting-tiles-list');
+            listEl.innerHTML = waiting.map(t => {
+                const left = Math.max(0, 4 - visibleCounts[t]);
+                return `
+                    <div class="flex flex-col items-center gap-0.5">
+                        <div class="mini-tile"><img src="${this.texMgr.dataUrls[t]}" alt="${this.texMgr.names[t]}"></div>
+                        <span class="text-[10px] font-bold ${left > 0 ? 'text-amber-300' : 'text-red-400'}">剩${left}张</span>
+                    </div>
+                `;
+            }).join('');
+
+            const panel = document.getElementById('ting-panel');
+            panel.classList.remove('hidden');
+            panel.classList.add('flex');
+        }
+
+        hideTingPanel() {
+            const panel = document.getElementById('ting-panel');
+            panel.classList.add('hidden');
+            panel.classList.remove('flex');
+        }
+
+        // 执行出牌
+        executeDiscard(seat, tileId) {
+            const p = this.state.players[seat];
+            const idx = p.hand.findIndex(t => t.id === tileId);
+            if (idx === -1) return;
+            const [tile] = p.hand.splice(idx, 1);
+            this.sortHand(seat);
+            p.discards.push(tile);
+            this.state.lastDiscard = { seat, tile };
+            this.state.justKonged = false;
+
+            this.sound.playDiscard();
+            this.scene3D.renderBoard(this.state);
+            this.checkReactions(seat, tile);
+        }
+
+        // 检测其他三家对出牌的响应（胡 > 杠/碰，不吃）
+        checkReactions(fromSeat, tile) {
+            const tType = tile.type;
+            const playerActions = [];
+
+            // 先检查玩家 (Seat 0) 是否可胡/杠/碰
+            if (fromSeat !== 0) {
+                const p0 = this.state.players[0];
+                const types0 = p0.hand.map(t => t.type);
+                const count0 = types0.filter(x => x === tType).length;
+
+                if (MahjongRules.canHu(types0.concat(tType), p0.melds.length)) {
+                    playerActions.push({ label: '胡', color: 'from-red-600 to-amber-600', fn: () => this.executeHu(0, fromSeat, false, false, false) });
+                }
+                if (count0 === 3 && this.state.wall.length > 0) {
+                    playerActions.push({ label: '杠', color: 'from-emerald-600 to-teal-700', fn: () => this.executeExposedKong(0, fromSeat, tile) });
+                }
+                if (count0 >= 2) {
+                    playerActions.push({ label: '碰', color: 'from-blue-600 to-indigo-700', fn: () => this.executePong(0, fromSeat, tile) });
+                }
+            }
+
+            if (playerActions.length > 0) {
+                this.state.phase = 'WAIT_PLAYER_ACTION';
+                playerActions.push({
+                    label: '过',
+                    color: 'from-slate-600 to-slate-700',
+                    fn: () => {
+                        this.hideActionBar();
+                        this.state.phase = 'PLAYING';
+                        this.checkAIReactionsOrNext(fromSeat, tile);
+                    }
+                });
+                this.showActionBar(tType, `${this.playerNames[fromSeat]} 打出`, playerActions);
+                return;
+            }
+
+            this.checkAIReactionsOrNext(fromSeat, tile);
+        }
+
+        checkAIReactionsOrNext(fromSeat, tile) {
+            const tType = tile.type;
+            // 1. 优先检查 AI 点炮胡
+            for (let offset = 1; offset <= 3; offset++) {
+                const s = (fromSeat + offset) % 4;
+                if (s === 0) continue;
+                const p = this.state.players[s];
+                if (MahjongRules.canHu(p.hand.map(x => x.type).concat(tType), p.melds.length)) {
+                    this.schedule(() => this.executeHu(s, fromSeat, false, false, false), 450);
+                    return;
+                }
+            }
+            // 2. 检查 AI 明杠 / 碰
+            for (let offset = 1; offset <= 3; offset++) {
+                const s = (fromSeat + offset) % 4;
+                if (s === 0) continue;
+                const p = this.state.players[s];
+                const cnt = p.hand.filter(x => x.type === tType).length;
+                if (cnt === 3 && this.state.wall.length > 0) {
+                    this.schedule(() => this.executeExposedKong(s, fromSeat, tile), 480);
+                    return;
+                }
+                if (cnt === 2 && Math.random() < 0.72) {
+                    this.schedule(() => this.executePong(s, fromSeat, tile), 480);
+                    return;
+                }
+            }
+            // 3. 无人响应，下家摸牌
+            const nextSeat = (fromSeat + 1) % 4;
+            this.schedule(() => this.drawAndPlay(nextSeat), 320);
+        }
+
+        executePong(seat, fromSeat, tile) {
+            this.hideActionBar();
+            this.state.phase = 'PLAYING';
+            this.state.players[fromSeat].discards.pop();
+            const p = this.state.players[seat];
+            let removed = 0;
+            p.hand = p.hand.filter(t => {
+                if (t.type === tile.type && removed < 2) { removed++; return false; }
+                return true;
+            });
+            p.melds.push({ type: 'pong', tileType: tile.type });
+            this.state.turn = seat;
+            this.state.lastDiscard = null;
+
+            this.sound.playAction();
+            this.showBubble(seat, '碰！');
+            this.updateHUD();
+            this.scene3D.renderBoard(this.state);
+
+            if (seat !== 0) {
+                this.schedule(() => {
+                    const discardIdx = MahjongAI.chooseDiscard(p.hand);
+                    this.executeDiscard(seat, p.hand[discardIdx].id);
+                }, 650);
+            }
+        }
+
+        executeExposedKong(seat, fromSeat, tile) {
+            this.hideActionBar();
+            this.state.phase = 'PLAYING';
+            this.state.players[fromSeat].discards.pop();
+            const p = this.state.players[seat];
+            p.hand = p.hand.filter(t => t.type !== tile.type);
+            p.melds.push({ type: 'minggang', tileType: tile.type });
+            this.state.turn = seat;
+            this.state.lastDiscard = null;
+            this.state.justKonged = true;
+
+            this.sound.playAction();
+            this.showBubble(seat, '杠！');
+            this.schedule(() => this.drawAndPlay(seat), 450);
+        }
+
+        executeSelfKong(seat, tileType, kongType) {
+            this.hideActionBar();
+            const p = this.state.players[seat];
+
+            // 补杠时检测其他家是否「抢杠胡」
+            if (kongType === 'bugang') {
+                for (let offset = 1; offset <= 3; offset++) {
+                    const other = (seat + offset) % 4;
+                    const op = this.state.players[other];
+                    if (MahjongRules.canHu(op.hand.map(x => x.type).concat(tileType), op.melds.length)) {
+                        if (other === 0) {
+                            this.state.phase = 'WAIT_PLAYER_ACTION';
+                            this.showActionBar(tileType, `${this.playerNames[seat]} 补杠`, [
+                                { label: '抢杠胡', color: 'from-red-600 to-amber-600', fn: () => this.executeHu(0, seat, false, false, true, tileType) },
+                                { label: '过', color: 'from-slate-600 to-slate-700', fn: () => { this.hideActionBar(); this.state.phase = 'PLAYING'; this.finishSelfKong(seat, tileType, kongType); } }
+                            ]);
+                            return;
+                        } else {
+                            this.executeHu(other, seat, false, false, true, tileType);
+                            return;
+                        }
+                    }
+                }
+            }
+            this.finishSelfKong(seat, tileType, kongType);
+        }
+
+        finishSelfKong(seat, tileType, kongType) {
+            const p = this.state.players[seat];
+            if (kongType === 'angang') {
+                p.hand = p.hand.filter(t => t.type !== tileType);
+                p.melds.push({ type: 'angang', tileType });
+            } else {
+                const idx = p.hand.findIndex(t => t.type === tileType);
+                if (idx !== -1) p.hand.splice(idx, 1);
+                const meld = p.melds.find(m => m.type === 'pong' && m.tileType === tileType);
+                if (meld) meld.type = 'bugang';
+            }
+            this.state.justKonged = true;
+            this.sound.playAction();
+            this.showBubble(seat, kongType === 'angang' ? '暗杠！' : '补杠！');
+            this.schedule(() => this.drawAndPlay(seat), 450);
+        }
+
+        // 执行胡牌与广东买马结算
+        executeHu(winner, loser, isSelfDraw, isKongFlower, isRobKong, robTileType = null) {
+            this.clearTimers();
+            this.hideActionBar();
+            this.hideTingPanel();
+            this.state.phase = 'GAME_OVER';
+
+            const wp = this.state.players[winner];
+            const finalHandTypes = wp.hand.map(t => t.type);
+            if (!isSelfDraw) {
+                const winTile = robTileType !== null ? robTileType : this.state.lastDiscard.tile.type;
+                finalHandTypes.push(winTile);
+            }
+            finalHandTypes.sort((a, b) => a - b);
+
+            this.sound.playHu();
+            this.showBubble(winner, isSelfDraw ? '自摸！' : (isRobKong ? '抢杠胡！' : '胡啦！'));
+
+            // 1. 计算番型
+            const { fans, totalFan, basePoints } = MahjongRules.evaluateFan(finalHandTypes, wp.melds, {
+                isSelfDraw, isKongFlower, isRobKong
+            });
+
+            // 2. 广东买马（翻开最多 4 张马牌）
+            const horseTiles = [];
+            const horseCount = Math.min(4, this.state.wall.length);
+            for (let i = 0; i < horseCount; i++) {
+                horseTiles.push(this.state.wall.pop().type);
+            }
+            const hitCount = horseTiles.filter(t => MahjongRules.isHorseHit(t)).length;
+            const multiplier = 1 + hitCount;
+            const finalUnitScore = basePoints * multiplier;
+
+            // 3. 计算四家得分变动
+            const deltas = [0, 0, 0, 0];
+            if (isSelfDraw) {
+                for (let s = 0; s < 4; s++) {
+                    if (s === winner) deltas[s] += finalUnitScore * 3;
+                    else deltas[s] -= finalUnitScore;
+                }
+            } else {
+                // 点炮/抢杠胡由放炮者包付（2倍基础单家分）
+                const pay = finalUnitScore * 2;
+                deltas[winner] += pay;
+                deltas[loser] -= pay;
+            }
+            for (let s = 0; s < 4; s++) this.scores[s] += deltas[s];
+
+            // 连庄或轮庄
+            if (winner !== this.dealer) this.dealer = (this.dealer + 1) % 4;
+            this.updateHUD();
+
+            this.schedule(() => {
+                this.showSettlement({
+                    isDraw: false, winner, loser, isSelfDraw, isRobKong,
+                    finalHandTypes, melds: wp.melds, fans, totalFan,
+                    horseTiles, hitCount, multiplier, deltas
+                });
+            }, 900);
+        }
+
+        // 流局结算
+        endRoundDraw() {
+            this.clearTimers();
+            this.hideActionBar();
+            this.hideTingPanel();
+            this.state.phase = 'GAME_OVER';
+            this.dealer = (this.dealer + 1) % 4;
+            this.updateHUD();
+            this.showSettlement({ isDraw: true, deltas: [0, 0, 0, 0] });
+        }
+
+        showActionBar(tileType, text, actions) {
+            document.getElementById('action-trigger-text').textContent = text;
+            document.getElementById('action-trigger-tile').innerHTML = `<img src="${this.texMgr.dataUrls[tileType]}" alt="">`;
+            const btnBox = document.getElementById('action-buttons');
+            btnBox.innerHTML = '';
+            actions.forEach(act => {
+                const btn = document.createElement('button');
+                btn.className = `action-btn px-4 py-2 rounded-xl bg-gradient-to-b ${act.color} text-white font-serif-cn font-bold text-base sm:text-lg shadow-lg border border-white/30 cursor-pointer`;
+                btn.textContent = act.label;
+                btn.onclick = act.fn;
+                btnBox.appendChild(btn);
+            });
+            const bar = document.getElementById('action-bar');
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+        }
+
+        hideActionBar() {
+            const bar = document.getElementById('action-bar');
+            bar.classList.add('hidden');
+            bar.classList.remove('flex');
+        }
+
+        showSettlement(data) {
+            const modal = document.getElementById('settlement-modal');
+            const titleEl = document.getElementById('settle-title');
+            const subEl = document.getElementById('settle-subtitle');
+            const fanBadge = document.getElementById('settle-total-fan');
+            const handSec = document.getElementById('settle-hand-section');
+            const fansSec = document.getElementById('settle-fans-section');
+            const horseSec = document.getElementById('settle-horse-section');
+
+            if (data.isDraw) {
+                titleEl.textContent = '荒庄流局';
+                subEl.textContent = '牌墙已摸完，本局无人胡牌';
+                fanBadge.classList.add('hidden');
+                handSec.classList.add('hidden');
+                fansSec.classList.add('hidden');
+                horseSec.classList.add('hidden');
+            } else {
+                titleEl.textContent = data.isSelfDraw ? '自摸胡牌！' : (data.isRobKong ? '抢杠胡牌！' : '点炮胡牌！');
+                subEl.textContent = data.isSelfDraw
+                    ? `赢家：${this.playerNames[data.winner]}（三家通赔）`
+                    : `赢家：${this.playerNames[data.winner]}  •  放炮：${this.playerNames[data.loser]}`;
+                fanBadge.textContent = `共 ${data.totalFan} 番`;
+                fanBadge.classList.remove('hidden');
+                handSec.classList.remove('hidden');
+                fansSec.classList.remove('hidden');
+                horseSec.classList.remove('hidden');
+
+                // 渲染胡牌牌型
+                const handHtml = [];
+                data.melds.forEach(m => {
+                    const cnt = m.type === 'pong' ? 3 : 4;
+                    for (let i = 0; i < cnt; i++) {
+                        handHtml.push(`<div class="mini-tile"><img src="${this.texMgr.dataUrls[m.tileType]}"></div>`);
+                    }
+                    handHtml.push(`<div class="w-2"></div>`);
+                });
+                data.finalHandTypes.forEach(t => {
+                    handHtml.push(`<div class="mini-tile"><img src="${this.texMgr.dataUrls[t]}"></div>`);
+                });
+                document.getElementById('settle-hand-tiles').innerHTML = handHtml.join('');
+
+                // 渲染番型标签
+                fansSec.innerHTML = data.fans.map(f =>
+                    `<span class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-bold">${f.name} +${f.fan}番</span>`
+                ).join('');
+
+                // 渲染买马结果
+                document.getElementById('settle-horse-summary').textContent =
+                    data.hitCount > 0 ? `中 ${data.hitCount} 马 (收益 ×${data.multiplier})` : '未中马 (收益 ×1)';
+                document.getElementById('settle-horse-tiles').innerHTML = data.horseTiles.length > 0
+                    ? data.horseTiles.map(t => {
+                        const hit = MahjongRules.isHorseHit(t);
+                        return `
+                            <div class="flex flex-col items-center gap-1">
+                                <div class="mini-tile mini-tile-lg ${hit ? 'horse-hit' : 'opacity-70'}">
+                                    <img src="${this.texMgr.dataUrls[t]}">
+                                </div>
+                                <span class="text-[11px] font-bold ${hit ? 'text-yellow-300' : 'text-slate-400'}">${hit ? '★ 中马' : '未中'}</span>
+                            </div>
+                        `;
+                    }).join('')
+                    : `<span class="text-xs text-slate-400">牌墙已空，无剩余马牌</span>`;
+            }
+
+            // 渲染四家得分
+            document.getElementById('settle-scores').innerHTML = [0, 1, 2, 3].map(s => {
+                const d = data.deltas[s];
+                const dStr = d > 0 ? `+${d}` : `${d}`;
+                const dColor = d > 0 ? 'text-emerald-400' : (d < 0 ? 'text-red-400' : 'text-slate-400');
+                return `
+                    <div class="bg-white/5 rounded-xl p-2.5 border border-white/10 text-center">
+                        <div class="text-xs text-emerald-100/80">${this.playerNames[s]}</div>
+                        <div class="text-base font-mono font-bold ${dColor} my-0.5">${dStr}</div>
+                        <div class="text-[11px] text-amber-300/90 font-mono">总分 ${this.scores[s]}</div>
+                    </div>
+                `;
+            }).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        hideSettlement() {
+            const modal = document.getElementById('settlement-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    // 页面加载完成后启动 3D 渲染循环与麻将游戏
+    window.onload = function () {
+        const game = new GameController();
+        game.scene3D.animate();
+    };
+    </script>
+</body>
+</html>
