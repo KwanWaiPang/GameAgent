@@ -21,7 +21,7 @@ export class PauseMenu {
 
     const h = el('h1', null, inner, 'Paused');
     h.textContent = '暂停';
-    el('div', 'sub', inner, '街战突击 — 战术行动');
+    el('div', 'sub', inner, '射击 · 城市');
     el('div', 'rule', inner);
 
     this.rows = el('div', null, inner);

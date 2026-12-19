@@ -1,5 +1,5 @@
 /**
- * Online / local playtest for 口袋冒险 FP3D.
+ * Online / local playtest for 神奇宝贝 FP3D.
  * Drives window.__GAME__ (pointer-lock optional in headless).
  *
  *   POCKET_URL=https://kwanwaipang.github.io/cursor-agent/games/pocket/ \
@@ -383,7 +383,7 @@ if (ready) {
   const ui = await page.evaluate(() => {
     const body = document.body.innerText;
     return {
-      hasPocket: /口袋冒险/.test(body) || !!document.title.includes("口袋冒险"),
+      hasPocket: /神奇宝贝/.test(body) || !!document.title.includes("神奇宝贝"),
       hasBack: /返回游戏馆/.test(body),
       title: document.title,
     };

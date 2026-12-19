@@ -27,7 +27,7 @@ export function setupCommunity() {
       telemetry.event('share_open');
       const url = shareURL();
       const inWechat = /MicroMessenger/i.test(navigator.userAgent);
-      content.innerHTML = `<p>把沙线行动分享给微信好友，或发布到朋友圈。</p><div class="community-actions wechat-share-actions"><button data-wechat-share="friend">微信好友</button><button data-wechat-share="timeline">朋友圈</button></div><p id="wechat-share-guide" role="status">请选择分享方式。</p><div id="wechat-share-link" hidden><label>游戏链接<input id="share-link" readonly></label><button id="wechat-copy">复制游戏链接</button><p id="wechat-copy-status" role="status"></p></div>`;
+      content.innerHTML = `<p>把射击 · 沙漠分享给微信好友，或发布到朋友圈。</p><div class="community-actions wechat-share-actions"><button data-wechat-share="friend">微信好友</button><button data-wechat-share="timeline">朋友圈</button></div><p id="wechat-share-guide" role="status">请选择分享方式。</p><div id="wechat-share-link" hidden><label>游戏链接<input id="share-link" readonly></label><button id="wechat-copy">复制游戏链接</button><p id="wechat-copy-status" role="status"></p></div>`;
       (content.querySelector('#share-link') as HTMLInputElement).value = url;
       for (const button of content.querySelectorAll<HTMLButtonElement>('[data-wechat-share]')) {
         button.addEventListener('click', () => {
@@ -53,7 +53,7 @@ export function setupCommunity() {
     }
     if (action === 'feedback') {
       telemetry.event('feedback_open');
-      content.innerHTML = `<p>遇到加载失败、卡顿或操作问题？添加反馈微信，直接告诉我们。</p><div class="wechat-feedback"><img id="feedback-qr" alt="沙线行动问题反馈微信二维码" hidden><p id="feedback-qr-status" role="status"></p></div><p class="community-note">反馈时请附上问题截图、手机型号和复现步骤，方便我们排查。</p>`;
+      content.innerHTML = `<p>遇到加载失败、卡顿或操作问题？添加反馈微信，直接告诉我们。</p><div class="wechat-feedback"><img id="feedback-qr" alt="射击 · 沙漠问题反馈微信二维码" hidden><p id="feedback-qr-status" role="status"></p></div><p class="community-note">反馈时请附上问题截图、手机型号和复现步骤，方便我们排查。</p>`;
       const qr = content.querySelector<HTMLImageElement>('#feedback-qr')!;
       const status = content.querySelector<HTMLElement>('#feedback-qr-status')!;
       let qrUrl = '';

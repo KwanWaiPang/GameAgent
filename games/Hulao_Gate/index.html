@@ -4,13 +4,13 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
   <meta name="theme-color" content="#100e0d" />
-  <meta name="description" content="乱世无双·虎牢关：无需安装的第三人称 Three.js 三国动作游戏。" />
-  <title>乱世无双 · 虎牢关 | 3D 战场</title>
+  <meta name="description" content="虎牢关：无需安装的第三人称 Three.js 三国动作游戏。" />
+  <title>虎牢关 | 3D 战场</title>
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
-  <canvas id="battle" aria-label="乱世无双三维游戏场景"></canvas>
+  <canvas id="battle" aria-label="虎牢关三维游戏场景"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div id="hit-flash" aria-hidden="true"></div>
   <div class="hud" id="hud" hidden>
@@ -26,7 +26,7 @@
     <div class="bottom-hud"><div class="battle-tip" id="battle-tip" hidden></div><div class="combo" id="combo" hidden><strong id="combo-num">0</strong><span>CHAIN</span></div><div class="skill-tile"><b>Q</b><span>青龙偃月</span><em id="skill-state">就绪</em></div><div class="controls-hint">WASD 移动 · 鼠标拖动视角 · J / 左键 连击 · K / 右键 重击 · Q 无双 · Space 闪避 · Shift 奔跑 · F 格挡 · Tab 锁定 · Esc 暂停</div></div>
   </div>
   <div class="screen start-screen" id="start-screen">
-    <div class="screen-content"><p class="eyebrow">THREE KINGDOMS · ACTION EXPERIENCE</p><div class="chop">天下<br>英雄</div><h1>乱世<span>无双</span></h1><div class="hero-divider"><span></span>虎 牢 关<span></span></div><p class="lead">烽烟四起，诸侯会盟。执青龙偃月，破西凉铁骑，直面飞将吕布。</p><button class="primary" id="start-btn" type="button">执刀出阵 <i>→</i></button><p class="start-caption">完全独立的原创浏览器动作游戏 · 灵感来自三国英雄传说</p><p class="loading-hint" id="boot-status">正在集结战场…</p></div>
+    <div class="screen-content"><p class="eyebrow">THREE KINGDOMS · ACTION EXPERIENCE</p><div class="chop">天下<br>英雄</div><h1>虎牢关</h1><div class="hero-divider"><span></span>三国动作<span></span></div><p class="lead">烽烟四起，诸侯会盟。执青龙偃月，破西凉铁骑，直面飞将吕布。</p><button class="primary" id="start-btn" type="button">执刀出阵 <i>→</i></button><p class="start-caption">完全独立的原创浏览器动作游戏 · 灵感来自三国英雄传说</p><p class="loading-hint" id="boot-status">正在集结战场…</p></div>
     <div class="screen-footer"><span>CHAPTER 01 / HULAO PASS</span><span>THREE.JS · WEBGL</span></div>
   </div>
   <div class="screen overlay-screen" id="pause-screen" hidden><div class="modal"><p class="eyebrow">BATTLE PAUSED</p><h2>暂歇刀锋</h2><p>铁骑犹在，战鼓未歇。</p><button class="primary" id="resume-btn">继续厮杀 <i>→</i></button><button class="ghost" id="restart-pause">重新开始</button></div></div>

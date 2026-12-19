@@ -3,7 +3,7 @@
   "private": true,
   "version": "2.0.0",
   "type": "module",
-  "description": "口袋冒险 — 第一人称 3D 卡通粉丝向（参考 PauliusOS/pallet-town-3d，MIT）",
+  "description": "神奇宝贝 — 第一人称 3D 卡通粉丝向（参考 PauliusOS/pallet-town-3d，MIT）",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5174",
     "build": "vite build && node tools/sync-pages-build.mjs",

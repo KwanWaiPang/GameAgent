@@ -9,4 +9,4 @@ This game adapts substantial portions of:
 MIT License — Copyright (c) 2026 Paulius
 
 See `LICENSE` for the full MIT text. Modifications for the 游戏馆 hub include
-Chinese localization, GitHub Pages packaging, and branding as「口袋冒险」.
+Chinese localization, GitHub Pages packaging, and branding as「神奇宝贝」.

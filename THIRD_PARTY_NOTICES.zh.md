@@ -24,7 +24,7 @@
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r160（MIT），运行时经 cdnjs 加载
 - 说明：楚河汉界规则（九宫、马腿、炮架、将死等），不是国际象棋
 
-## 巫师棋（`games/wizard-chess-3d/`）
+## 巫师棋 · 3D（`games/wizard-chess-3d/`）
 
 - 来源：本仓库原创程序化场景与棋子
 - 规则库：[chess.js](https://github.com/jhlywa/chess.js) 1.4.0（BSD-2-Clause），运行时经 jsDelivr 加载
@@ -69,7 +69,7 @@
 - 说明：实体棋「世界之旅」式环线；城市与界面为游戏馆原创配置，不是商业大富翁产品的官方地图
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r180（MIT），含 `OrbitControls`、`RoundedBoxGeometry`、`RoomEnvironment`，运行时经 jsDelivr 加载
 
-## 金城纪（`games/richera/`）
+## 大富翁 · 街市（`games/richera/`）
 
 - 来源：本仓库原创
 - 许可证：MIT（仓库根目录 [`LICENSE`](./LICENSE)）
@@ -77,14 +77,14 @@
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r180（MIT），含 `OrbitControls`，运行时经 jsDelivr 加载
 - 骰子、棋子和音效：[Kenney Board Game Pack](https://kenney.nl/assets/boardgame-pack)（CC0），见 `games/richera/assets/kenney/license.txt`
 
-## 战术突击 3D（`games/fps/`）
+## 射击 · 红蓝对战（`games/fps/`）
 
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r160（MIT）
 - 指针锁定：Three.js examples `PointerLockControls`（MIT）
 - 枪声素材：基于维基共享资源「9 mm gunshot-mike-koenig-123.wav」（CC BY-SA 4.0）；换弹片段改编自 [Mixkit](https://mixkit.co/free-sound-effects/)
 - 玩法、场景、AK 第一人称模型与角色：本仓库原创
 
-## 沙线行动（`games/sandline/`）
+## 射击 · 沙漠（`games/sandline/`）
 
 - 来源：[xilinnihao-afk/sandline-threejs-fps](https://github.com/xilinnihao-afk/sandline-threejs-fps) 0.39
 - 许可证：MIT（`games/sandline/LICENSE`）
@@ -100,21 +100,21 @@
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) 0.185.1（MIT）
 - 说明：在线对战、四人房间、声波链路和中继已去掉。遭遇战、生存、战役、AI、地图、美术和音效保留。根目录 MIT 文本不能把这个目录改成 MIT
 
-## 街战突击（`games/street-duty/`）
+## 射击 · 城市（`games/street-duty/`）
 
 - 来源：[mshumer/Claude-of-Duty](https://github.com/mshumer/Claude-of-Duty)
 - 许可证：MIT（`games/street-duty/LICENSE`）
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r180（MIT）
 - 说明：游戏馆以独立入口本地完整落地（Vite + `src/`，不是外链或 iframe）。中文标题、暂停菜单、大厅返回、队友与突击导演为适配层。原作者版权声明保持不变
 
-## 口袋冒险（`games/pocket/`）
+## 神奇宝贝（`games/pocket/`）
 
 - 来源：[PauliusOS/pallet-town-3d](https://github.com/PauliusOS/pallet-town-3d)
 - 许可证：MIT（`games/pocket/LICENSE`）
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r185（MIT）
 - 说明：第一人称 3D 卡通粉丝向。中文界面、游戏馆入口与 Pages 打包为适配层。宝可梦为权利方商标，本页为非官方粉丝向
 
-## 红帽奇遇（`games/redcap/`）
+## 平台跳跃（`games/redcap/`）
 
 - 来源：本仓库原创
 - 许可证：MIT（仓库根目录 [`LICENSE`](./LICENSE)）
@@ -143,7 +143,7 @@
 - 地理数据：地政总署与 © OpenStreetMap 贡献者（ODbL）。详细范围是香港岛、九龙和维多利亚港
 - 说明：已接入大厅「城市」分类。返回游戏馆的链接是馆内适配。没有单体模型时楼宇由街道数据挤出
 
-## 扫帚田（`games/broomfield-source/`）
+## 高地杯（`games/broomfield-source/`）
 
 - 来源：本目录的单页实现。大厅「运动」分类接入 `index_kimik3.1pro.html`、`index_sonnet5.5.html` 与 `index_gpt6.html`
 - Kimi 页内嵌 [Three.js](https://github.com/mrdoob/three.js) r160（MIT），版权声明保留在该文件内

@@ -52,7 +52,7 @@ export class LoadingScreen {
 
     const h1 = el('h1', 'pt-title', '真新镇');
     inner.appendChild(h1);
-    inner.appendChild(el('p', 'pt-subtitle', '口袋冒险 · 第一人称开局'));
+    inner.appendChild(el('p', 'pt-subtitle', '神奇宝贝 · 第一人称开局'));
 
     const bar = el('div', 'pt-bar');
     this.fill = el('div', 'pt-bar__fill');
@@ -193,7 +193,7 @@ export type StartMode = 'title' | 'paused' | 'retry';
 const COPY: Record<StartMode, { eyebrow: string; title: string; cta: string; foot: string }> = {
   title: {
     eyebrow: '关都 · 真新镇',
-    title: '口袋冒险',
+    title: '神奇宝贝',
     cta: '点击开始',
     foot: '将锁定鼠标指针。按 Esc 可暂停并返回游戏馆。进度自动保存在本机。',
   },
@@ -239,7 +239,7 @@ export class StartCard {
 
     const card = el('div', 'pt-card');
     this.eyebrow = el('div', 'pt-card__eyebrow', '关都 · 真新镇');
-    this.title = el('h2', 'pt-card__title', '口袋冒险');
+    this.title = el('h2', 'pt-card__title', '神奇宝贝');
     card.appendChild(this.eyebrow);
     card.appendChild(this.title);
     card.appendChild(el('div', 'pt-card__rule'));

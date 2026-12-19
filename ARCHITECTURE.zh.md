@@ -39,7 +39,7 @@
 | **大厅**（`index.html`、`css/`、`js/hub-lobby.js`） | 品牌、Three.js 圆形展厅、卡片列表备用 |
 | **游戏壳** | 各游戏自有 `index.html` / CSS / JS；可选「← 游戏馆」返回 |
 | **共用资源**（`assets/`） | 少数跨游戏静态资源 |
-| **CI / Pages**（`.github/workflows/`） | 构建街战、沙线、口袋冒险、围棋 KataGo 包和无人机战争；打包 `_site`；部署 |
+| **CI / Pages**（`.github/workflows/`） | 构建射击 · 城市、射击 · 沙漠、神奇宝贝、围棋 KataGo 包和无人机战争；打包 `_site`；部署 |
 
 大厅只用 Three.js 搭导航展厅，不加载各游戏运行时。点开展台或列表卡片即整页跳转。没有 WebGL 时退回卡片列表。
 
@@ -81,7 +81,7 @@ src/  +  index.source.html   →  vite build  →  dist/
 
 ## 4. 射击与即时战略的边界
 
-| | 战术突击 `games/fps/` | 街战突击 `games/street-duty/` |
+| | 射击 · 红蓝对战 `games/fps/` | 射击 · 城市 `games/street-duty/` |
 |---|---|---|
 | 定位 | 轻量红蓝街战 | 全程序化街战 |
 | 技术 | Three r160，单页脚本 | Three r180，Vite 多子系统 |
@@ -92,7 +92,7 @@ src/  +  index.source.html   →  vite build  →  dist/
 
 二者目录互不引用、互不替换。改一款时不要动另一款。
 
-沙线行动 `games/sandline/` 是第三款射击，单独目录。规则改写自 sandline-threejs-fps（MIT）。沙漠旧城和雪地竞技场留在源码里；人物、枪和音效改为程序化，不携带 Counter-Strike 地图或模型。部署方式和街战一样，需要构建产物。
+射击 · 沙漠 `games/sandline/` 是第三款射击，单独目录。规则改写自 sandline-threejs-fps（MIT）。沙漠旧城和雪地竞技场留在源码里；人物、枪和音效改为程序化，不携带 Counter-Strike 地图或模型。部署方式和街战一样，需要构建产物。
 
 无人机战争 `games/BattleDrones/` 是单机即时战略，许可证 Apache-2.0，源码引自 simonw/battledrones，单独目录，与三款射击并列。Node.js 24 执行 `npm run build`，产物在 `dist/`。Actions 把 `dist/` 连同 `LICENSE` 和 `NOTICE` 放上 Pages。`dist/` 不提交进仓库。在线对战、声波链路和中继不在这棵目录里。
 
@@ -125,10 +125,10 @@ main.js
 ```
 push main
    → Actions: npm ci && npm run build
-     （街战、沙线、口袋冒险、围棋 KataGo 包；
+     （街战、沙线、神奇宝贝、围棋 KataGo 包；
        无人机战争使用 Node.js 24）
    → 把大厅和游戏复制进 _site/
-   → 去掉街战、沙线、口袋冒险的 src/、tools/、node_modules/ 等
+   → 去掉街战、沙线、神奇宝贝的 src/、tools/、node_modules/ 等
    → 站点上的 games/BattleDrones 换成 dist/，并附上 LICENSE 与 NOTICE
    → 从站点去掉 games/go/katago-engine
    → GitHub Pages
@@ -151,13 +151,13 @@ push main
 ## 8. 相关链接
 
 - 大厅说明：[README.zh.md](./README.zh.md)
-- 街战中文说明：[games/street-duty/README.zh.md](./games/street-duty/README.zh.md)
-- 街战引擎合同：[games/street-duty/ARCHITECTURE.zh.md](./games/street-duty/ARCHITECTURE.zh.md)
-- 战术突击：[games/fps/README.zh.md](./games/fps/README.zh.md)
-- 沙线行动：[games/sandline/README.zh.md](./games/sandline/README.zh.md)
+- 射击 · 城市中文说明：[games/street-duty/README.zh.md](./games/street-duty/README.zh.md)
+- 射击 · 城市引擎合同：[games/street-duty/ARCHITECTURE.zh.md](./games/street-duty/ARCHITECTURE.zh.md)
+- 射击 · 红蓝对战：[games/fps/README.zh.md](./games/fps/README.zh.md)
+- 射击 · 沙漠：[games/sandline/README.zh.md](./games/sandline/README.zh.md)
 - 无人机战争：[games/BattleDrones/README.zh.md](./games/BattleDrones/README.zh.md)
-- 口袋冒险：[games/pocket/README.zh.md](./games/pocket/README.zh.md)
-- 红帽奇遇：[games/redcap/README.zh.md](./games/redcap/README.zh.md)
+- 神奇宝贝：[games/pocket/README.zh.md](./games/pocket/README.zh.md)
+- 平台跳跃：[games/redcap/README.zh.md](./games/redcap/README.zh.md)
 - 虎牢关：[games/Hulao_Gate/README.zh.md](./games/Hulao_Gate/README.zh.md)
 - 香港漫游：[games/hongkong/README.zh.md](./games/hongkong/README.zh.md)
 - 上游街战项目：[mshumer/Claude-of-Duty](https://github.com/mshumer/Claude-of-Duty)

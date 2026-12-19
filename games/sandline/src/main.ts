@@ -63,7 +63,7 @@ await waitForLandscape();
 const simulation=new Simulation(20260915,settings),audio=new GameAudio();audio.setVolume(settings.volume);
 try{const saved=parseBotCounts(localStorage.getItem(BOT_STORAGE_KEY));simulation.setBotCounts(saved.teammates,saved.enemies);}catch{}
 try{simulation.selectMode(parseMode(localStorage.getItem(MODE_STORAGE_KEY)));}catch{}
-const canvas=document.createElement('canvas');canvas.id='game-canvas';canvas.setAttribute('aria-label','沙线行动三维战场');canvas.tabIndex=0;document.body.appendChild(canvas);
+const canvas=document.createElement('canvas');canvas.id='game-canvas';canvas.setAttribute('aria-label','射击 · 沙漠三维战场');canvas.tabIndex=0;document.body.appendChild(canvas);
 let renderer:THREE.WebGLRenderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:debug});}catch{startup.fail('当前浏览器未能启用 WebGL，请使用新版 Chrome 或 Safari，并开启硬件加速。','webgl');throw new Error('WebGL initialization failed');}
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.autoClear=false;renderer.info.autoReset=false;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

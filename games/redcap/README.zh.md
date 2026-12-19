@@ -1,7 +1,7 @@
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-c48a3a?style=for-the-badge)](./README.zh.md)
 [![English](https://img.shields.io/badge/English-5c5348?style=for-the-badge)](./README.md)
 
-# 红帽奇遇
+# 平台跳跃
 
 浏览器平台跳跃，挂在游戏馆「冒险」分区。
 

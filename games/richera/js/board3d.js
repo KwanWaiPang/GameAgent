@@ -96,7 +96,7 @@ function courtTexture() {
   g.font = '600 92px "Noto Serif SC", serif';
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText("金城纪", 256, 230);
+  g.fillText("大富翁", 256, 230);
   g.font = '500 32px "Noto Serif SC", serif';
   g.fillStyle = "#e2b56a";
   g.fillText("街市沙盘", 256, 310);

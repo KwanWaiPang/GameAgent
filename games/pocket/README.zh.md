@@ -1,9 +1,9 @@
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-c48a3a?style=for-the-badge)](./README.zh.md)
 [![English](https://img.shields.io/badge/English-5c5348?style=for-the-badge)](./README.md)
 
-# 口袋冒险
+# 神奇宝贝
 
-游戏馆中的第一人称 3D 卡通粉丝向开局。浏览器本地可玩，可部署到 GitHub Pages。
+游戏馆中的第一人称 3D 卡通粉丝向开局。浏览器本地可玩，可部署到 GitHub Pages。不是获授权的神奇宝贝产品。
 
 视觉与引擎架构参考 [PauliusOS/pallet-town-3d](https://github.com/PauliusOS/pallet-town-3d)（MIT）：Three.js、程序化建模与贴图。对战和图鉴另有粉丝向 GLB，见 `public/models/`。
 

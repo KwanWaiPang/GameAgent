@@ -1,11 +1,11 @@
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-c48a3a?style=for-the-badge)](./README.zh.md)
 [![English](https://img.shields.io/badge/English-5c5348?style=for-the-badge)](./README.md)
 
-# 街战突击
+# 射击 · 城市
 
 游戏馆中的完整程序化第一人称街战。不是外链或 iframe，而是参照 [mshumer/Claude-of-Duty](https://github.com/mshumer/Claude-of-Duty)（MIT）在本仓库本地落地的可玩实现。
 
-与 [`games/fps/`](../fps/)（战术突击）并存，互不替换。
+与 [`games/fps/`](../fps/)（射击 · 红蓝对战）并存，互不替换。
 
 | | |
 |---|---|

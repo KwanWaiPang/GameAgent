@@ -1,7 +1,7 @@
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-c48a3a?style=for-the-badge)](./README.zh.md)
 [![English](https://img.shields.io/badge/English-5c5348?style=for-the-badge)](./README.md)
 
-# 金城纪
+# 大富翁 · 街市
 
 三维街市沙盘。玩法致敬经典富翁类棋：单骰绕城、买地盖楼、道具陷阱、钱庄利息和神仙。
 

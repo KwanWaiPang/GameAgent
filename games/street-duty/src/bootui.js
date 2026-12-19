@@ -28,7 +28,7 @@ export function createBootUi() {
   }
   root.innerHTML = `
     <div class="boot-card">
-      <div class="boot-brand">街战突击</div>
+      <div class="boot-brand">射击 · 城市</div>
       <div class="boot-status" id="boot-status">正在启动…</div>
       <div class="boot-bar"><i id="boot-bar"></i></div>
       <div class="boot-meta" id="boot-meta">画质自适应中</div>

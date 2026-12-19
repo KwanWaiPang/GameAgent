@@ -1057,9 +1057,9 @@ export class Game {
     ctx.drawImage(A.turtle.a, 114, 176);
     ctx.fillStyle = "#181818";
     ctx.font = "bold 22px monospace";
-    ctx.fillText("红帽奇遇", 71, 64);
+    ctx.fillText("平台跳跃", 71, 64);
     ctx.fillStyle = "#e52521";
-    ctx.fillText("红帽奇遇", 70, 62);
+    ctx.fillText("平台跳跃", 70, 62);
     ctx.fillStyle = "#fff8e8";
     ctx.font = "10px monospace";
     ctx.fillText("1 PLAYER GAME", 86, 92);

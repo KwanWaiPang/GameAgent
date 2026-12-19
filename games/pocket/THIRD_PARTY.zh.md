@@ -8,4 +8,4 @@
 **[PauliusOS/pallet-town-3d](https://github.com/PauliusOS/pallet-town-3d)**  
 MIT 许可 — Copyright (c) 2026 Paulius
 
-完整 MIT 文本见 `LICENSE`。为游戏馆所做的修改包括中文界面、GitHub Pages 打包，以及「口袋冒险」这个名称。
+完整 MIT 文本见 `LICENSE`。为游戏馆所做的修改包括中文界面、GitHub Pages 打包，以及「神奇宝贝」这个名称。
