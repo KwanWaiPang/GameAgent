@@ -15,10 +15,10 @@ Browser Go with local two-player play and an in-browser AI. Chinese rules (area 
   - 1 dan to 9 dan: a KataGo model, the same engine family as Web KaTrain, computed in the browser. Higher dan searches more. A 9 dan move can take tens of seconds.
 - Model commentary: 1–9 dan can estimate the loss of each move. Lower ranks do not run it automatically. Moves the search never saw are not judged. In a record you can ask the model about the previous move.
 - Graded practice: 15 kyu-style problem ranks, all with a checkable solution. Levels 1–3 are original and expanded. Levels 4–9 are weekly problems. Levels 10–15 are solved problems from Gokyo Shumyo, Xuanxuan Qijing, and Xuanlan on u-go.net. Endgame has eight ranks. You can change rank at any time.
-- Classical 19×19 games, searchable by player, rank, and era. Replay step by step, scrub, autoplay (pausing on comments), jump by clicking a stone, guess the next move, or play one side. Two wrong guesses are remembered for later practice.
+- Classical 19×19 games. The picker is above the replay controls, and games are searchable by player, rank, and era. Replay step by step, scrub, autoplay (pausing on comments), jump by clicking a stone, guess the next move, or play one side. Two wrong guesses are remembered for later practice.
 - Rules: capture, no suicide, simple ko (no immediate recapture)
-- During a game you can auto-mark dead stones or confirm the score. Dead-stone judgment can use a heuristic or the KataGo model (falling back to the heuristic). Two consecutive passes also enter scoring.
-- Pass, resign, undo, and stone sounds
+- During a game you can auto-mark dead stones or confirm the score. Dead-stone judgment can use a heuristic or the KataGo model (falling back to the heuristic). The heuristic marks groups with fewer than two eyes that sit in a larger opposing area. Scoring before both players pass warns that the automatic marks may be wrong. Two consecutive passes also enter scoring.
+- Pass, resign, undo, and stone sounds. The current game stays on this device after a refresh, and it can be exported as SGF.
 
 ## Layout
 

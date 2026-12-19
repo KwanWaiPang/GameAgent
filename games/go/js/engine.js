@@ -484,8 +484,9 @@ export class GoEngine {
   /**
    * 自动标记死子（启发式，可手动改）
    * - 一气棋块默认死
-   * - 无明显两眼且处在对方势力中的棋块标死
+   * - 不足两眼、且已被对方围住的棋块标死，空区大小不限
    * - 迭代：删去死子后再评估被围在对方实地里的残子
+   * - 只是靠近对方、或还通向中腹的棋不标，避免中盘误杀
    */
   autoMarkDead() {
     const entered = this.phase === "playing";
@@ -508,7 +509,6 @@ export class GoEngine {
       }
 
       const groups = this.listGroups(aliveBoard);
-      const influence = this.computeInfluence(this.deadMarks);
       let added = 0;
 
       for (const g of groups) {
@@ -528,39 +528,9 @@ export class GoEngine {
           continue;
         }
 
-        // 气很少且几乎无眼
-        if (g.liberties.size <= 2 && eyes === 0) {
-          // 是否被对方完全贴住
-          let touchOpp = 0;
-          let touchOwn = 0;
-          for (const [x, y] of g.stones) {
-            for (const [nx, ny] of this.neighbors(x, y)) {
-              const v = aliveBoard[ny][nx];
-              if (v === g.color) touchOwn += 1;
-              else if (v && v !== g.color) touchOpp += 1;
-            }
-          }
-          if (touchOpp >= touchOwn) {
-            markGroup(g);
-            added += 1;
-            continue;
-          }
-        }
-
-        // 影响力：棋块落在对方强势区域
-        let sum = 0;
-        for (const [x, y] of g.stones) sum += influence[y][x];
-        const avg = sum / g.stones.length;
-        const against =
-          g.color === BLACK ? avg < -0.55 : avg > 0.55;
-        if (against && eyes === 0 && g.liberties.size <= 4) {
-          markGroup(g);
-          added += 1;
-          continue;
-        }
-
-        // 被围在“单一对方颜色”空区中的残子
-        if (eyes === 0 && this.isEnclosedByOpponent(g, aliveBoard)) {
+        // 不足两眼，并且所在空区里对方的子更多，视为被围死。
+        // 只比较子数，避免把围住对方的边墙也标成死子。
+        if (eyes < 2 && this.isEnclosedByOpponent(g, aliveBoard)) {
           markGroup(g);
           added += 1;
         }
@@ -630,19 +600,25 @@ export class GoEngine {
   }
 
   /**
-   * 棋块的所有气点所属空区，是否都只被对方（+自身）包围
+   * 棋块是否被对方围在空区里。
+   * 每口气所在空区都不能再碰到己方其他棋，并且要挨着对方。
+   * 同一空区里，对方挨着的子必须多于这块棋，才算围死。
+   * 这样大角里的残子能标出来，围住它的边墙不会被一起标死。
    */
   isEnclosedByOpponent(group, board) {
     const color = group.color;
     const opp = opponent(color);
     const stoneSet = new Set(group.stones.map(([x, y]) => keyOf(x, y)));
+    const visitedLiberties = new Set();
+    let sawRegion = false;
 
     for (const lk of group.liberties) {
+      if (visitedLiberties.has(lk)) continue;
       const [sx, sy] = lk.split(",").map(Number);
-      // flood empty region from this liberty
       const seen = new Set([lk]);
       const q = [[sx, sy]];
       const borders = new Set();
+      const oppStones = new Set();
       while (q.length) {
         const [cx, cy] = q.pop();
         for (const [nx, ny] of this.neighbors(cx, cy)) {
@@ -655,16 +631,17 @@ export class GoEngine {
             }
           } else if (!stoneSet.has(keyOf(nx, ny))) {
             borders.add(v);
+            if (v === opp) oppStones.add(keyOf(nx, ny));
           }
         }
       }
-      // 若空区还碰到己方其他子，则不是被单独围杀
+      for (const point of seen) visitedLiberties.add(point);
       if (borders.has(color)) return false;
-      if (!borders.has(opp) && borders.size > 0) return false;
-      // 很大的公共空（中腹）不判死
-      if (seen.size > Math.max(8, Math.floor(this.size * 1.2))) return false;
+      if (!borders.has(opp)) continue;
+      if (oppStones.size <= group.stones.length) return false;
+      sawRegion = true;
     }
-    return group.liberties.size > 0;
+    return sawRegion;
   }
 
   /** 进入点目。自动判断可关；已经在点目时只刷新预览，不抹掉手动标记。
