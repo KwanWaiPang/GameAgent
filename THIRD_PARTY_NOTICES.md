@@ -120,6 +120,15 @@ The Game Hub aggregates several open-source games under a shared shell. Use the 
 - License: MIT (root [`LICENSE`](./LICENSE))
 - Note: a browser platformer. The character, stages, pixels, and sound are procedural and original. Gameplay nods to Super Mario. It is not a Nintendo product and does not copy Nintendo sprites, music, or stages.
 
+## Guangdong Mahjong 3D (`games/majiang/`)
+
+- Source: original rules, procedural tile faces, and table scene in this folder
+- License: MIT (root [`LICENSE`](./LICENSE))
+- Copyright: Kwan Wai-Pang
+- Renderer: [Three.js](https://github.com/mrdoob/three.js) r128 (MIT), loaded at runtime from cdnjs
+- UI: [Tailwind CSS](https://tailwindcss.com/) (MIT), loaded at runtime from the official CDN
+- Note: listed in the hub Table section. The link back to the hub is a local adaptation. Guangdong rules with pung, kong, wins, and horse tiles
+
 ## Gomoku (`games/gomoku/`) and Junqi (`games/junqi/`)
 
 - Source: original to this repository

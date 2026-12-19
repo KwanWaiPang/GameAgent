@@ -3,7 +3,7 @@
 
 # Game Hub
 
-A web game collection — board games, wizard chess, a Monopoly-style journey, Hulao Gate, two Broomfield highland cups, a Hong Kong city roam, a drone RTS, three 3D shooters, a fan-style adventure, a Mario-like platformer, and a Dragon Ball fan adventure — served from one static hub for GitHub Pages.
+A web game collection — board games, wizard chess, a Monopoly-style journey, Guangdong mahjong, Hulao Gate, two Broomfield highland cups, a Hong Kong city roam, a drone RTS, three 3D shooters, a fan-style adventure, a Mario-like platformer, and a Dragon Ball fan adventure — served from one static hub for GitHub Pages.
 
 **Live:** https://kwanwaipang.github.io/GameAgent/
 
@@ -25,6 +25,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [`games/wizard-chess-sanctum/`](./games/wizard-chess-sanctum/) | Wizard Chess 2 | Sanctum |
 | [`games/monopoly/`](./games/monopoly/) | World Tour | Board game |
 | [`games/richera/`](./games/richera/) | Gold City Chronicle | 3D street-market richman |
+| [`games/majiang/`](./games/majiang/) | Guangdong Mahjong 3D | 3D table game |
 | [`games/fps/`](./games/fps/) | Tactical Assault | 3D FPS, red vs blue |
 | [`games/street-duty/`](./games/street-duty/) | Street Duty | Full procedural FPS |
 | [`games/sandline/`](./games/sandline/) | Sandline | Tactical round-based FPS |
@@ -46,6 +47,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 - **Battle Drones** (`BattleDrones`): a single-player RTS vendored from simonw/battledrones. Skirmish, survival, and operations stay. Online duels, the audio link, and the relay are removed. It keeps its own folder beside the three shooters.
 - **Pocket Adventure** (`pocket`): first-person cartoon opening in Pallet Town; choose a starter and meet wild creatures in the grass.
 - **Gold City Chronicle** (`richera`): a 3D street market. One die, land, buildings, tools, and visiting gods. Original names; a nod to classic richman boards, not a commercial copy.
+- **Guangdong Mahjong 3D** (`majiang`): a 3D Guangdong table. Pung and kong are allowed. A win draws horse tiles. One human against three local AIs. Tile faces are procedural. Three.js loads from a CDN.
 - **Hulao Gate** (`Hulao_Gate`): a third-person battlefield. Guan Yu against the western army and Lu Bu. Procedural lamellar armor, the pass, and dusk light. Not a commercial musou copy.
 - **Broomfield · Highland Cup** (`broomfield-source`): two single-page highland flying-sport dioramas, listed in the hub Sports section. The Kimi page is a paper-styled pitch; the Sonnet page is a separate camera and control set. The match plays itself, and wind and the golden ball can be changed by hand. Not a commercial Quidditch product.
 - **Hong Kong Roam** (`hongkong`): adapted from [Slop New York](https://github.com/mrdoob/slop-newyork). Walk, drive a red taxi, cycle, or fly. Lighting, traffic, and rendering stay with the original simulation; place names, signs, the map, and the taxi are Hong Kong.
@@ -142,6 +144,7 @@ If Pages still serves the `main` root directly, the Vite build output for Street
 | [games/BattleDrones/README.md](./games/BattleDrones/README.md) | Battle Drones |
 | [games/pocket/README.md](./games/pocket/README.md) | Pocket Adventure |
 | [games/richera/README.md](./games/richera/README.md) | Gold City Chronicle |
+| [games/majiang/README.md](./games/majiang/README.md) | Guangdong Mahjong |
 | [games/redcap/README.md](./games/redcap/README.md) | Red Cap Quest |
 | [games/Hulao_Gate/README.md](./games/Hulao_Gate/README.md) | Hulao Gate |
 | [games/hongkong/README.md](./games/hongkong/README.md) | Hong Kong Roam |
@@ -157,7 +160,7 @@ Copyright (C) 2026 Kwan Wai-Pang.
 
 Kwan Wai-Pang owns the copyright in the hub and in the original games. Open source means he grants the MIT License in [LICENSE](./LICENSE): others may use, copy, modify, and share that code if they keep this copyright notice and the MIT text. The copyright stays with him.
 
-That grant covers the hub (`index.html`, `css/`, `js/hub-lobby.js`) and these games: Go, Gomoku, Junqi, Tactical Assault, Red Cap Quest, Wizard Chess, Wizard Chess 2, Chinese Chess 3D, Gold City Chronicle, and Hulao Gate. Hulao Gate is listed in the hub Action section.
+That grant covers the hub (`index.html`, `css/`, `js/hub-lobby.js`) and these games: Go, Gomoku, Junqi, Tactical Assault, Red Cap Quest, Wizard Chess, Wizard Chess 2, Chinese Chess 3D, Gold City Chronicle, Guangdong Mahjong, and Hulao Gate. Hulao Gate is listed in the hub Action section.
 
 Games written by other people stay under their copyright. The root MIT text does not replace their licenses:
 

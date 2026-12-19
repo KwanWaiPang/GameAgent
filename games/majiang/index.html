@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D 广东麻将 - 经典推倒胡</title>
+    <title>广东麻将 · 3D · 游戏馆</title>
+    <meta name="description" content="游戏馆里的 3D 广东麻将：推倒胡、碰杠胡、买马，一人对三家本地 AI。" />
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__THREE_LOAD_FAILED=true"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;800&family=Inter:wght@400;600;700&display=swap');
 
@@ -150,6 +151,9 @@
 
         <!-- 右侧：功能控制按钮 -->
         <div class="flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+            <a href="../../" title="返回游戏馆" class="glass-panel hover:bg-emerald-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition no-underline">
+                <span>‹</span><span class="hidden sm:inline">游戏馆</span>
+            </a>
             <button id="btn-camera" title="切换视角" class="glass-panel hover:bg-emerald-900/80 text-amber-100 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
                 <span>🎥</span><span class="hidden sm:inline" id="btn-camera-text">高空视角</span>
             </button>
@@ -308,7 +312,16 @@
                 </ul>
                 <p><strong class="text-amber-300">4. 经典「买马」：</strong>胡牌后自动从牌墙翻开 4 张马牌。翻出 <strong class="text-yellow-300">一/五/九（万筒条）、东风、红中</strong> 即为中马！每中 1 马，胡牌得分翻倍叠加（中 N 马 = 基础分 × (1 + N)）。</p>
                 <p><strong class="text-amber-300">5. 3D 操作指南：</strong>鼠标悬停手牌浮起，单击选中并查看「听牌提示」，再次单击或双击打出；按住桌面空白处拖拽可微调视角。</p>
+                <p><a href="../../" class="text-amber-300 underline">返回游戏馆</a></p>
             </div>
+        </div>
+    </div>
+
+    <div id="boot-error" class="fixed inset-0 z-[60] hidden items-center justify-center p-6 bg-black/80">
+        <div class="glass-panel-dark rounded-2xl max-w-md w-full p-6 text-center border border-amber-400/50">
+            <h2 class="font-serif-cn text-xl font-bold text-amber-300 mb-3">无法启动 3D 牌桌</h2>
+            <p class="text-sm text-emerald-100/90 leading-relaxed mb-4">当前浏览器不支持 WebGL，或 Three.js 未能加载。请使用较新的 Chrome / Edge / Firefox，并确认可以访问网络。</p>
+            <a href="../../" class="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-amber-500 text-emerald-950 font-bold text-sm no-underline">返回游戏馆</a>
         </div>
     </div>
 
@@ -1953,10 +1966,26 @@
         }
     }
 
+    function showBootError() {
+        const box = document.getElementById('boot-error');
+        if (!box) return;
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+    }
+
     // 页面加载完成后启动 3D 渲染循环与麻将游戏
     window.onload = function () {
-        const game = new GameController();
-        game.scene3D.animate();
+        if (window.__THREE_LOAD_FAILED || typeof THREE === 'undefined') {
+            showBootError();
+            return;
+        }
+        try {
+            const game = new GameController();
+            game.scene3D.animate();
+        } catch (err) {
+            console.error(err);
+            showBootError();
+        }
     };
     </script>
 </body>

@@ -268,6 +268,18 @@
     #141a28;
 }
 
+.preview-majiang {
+  background:
+    linear-gradient(#c81e1e, #c81e1e) 28% 52% / 5% 8% no-repeat,
+    linear-gradient(#1d4ed8, #1d4ed8) 46% 48% / 5% 8% no-repeat,
+    linear-gradient(#15803d, #15803d) 64% 52% / 5% 8% no-repeat,
+    linear-gradient(#f4efe4, #f4efe4) 28% 58% / 12% 28% no-repeat,
+    linear-gradient(#f4efe4, #f4efe4) 46% 54% / 12% 28% no-repeat,
+    linear-gradient(#f4efe4, #f4efe4) 64% 58% / 12% 28% no-repeat,
+    linear-gradient(#0f6a42, #0f6a42) 78% 70% / 11% 22% no-repeat,
+    linear-gradient(#1d6a45, #0f3d28);
+}
+
 .preview-fps {
   background:
     linear-gradient(90deg, #8b2a2a 0 42%, #1e88e5 42% 100%),

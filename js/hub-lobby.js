@@ -17,6 +17,7 @@ const KIND = {
   xiangqi3d: { felt: 0x6e3428, glow: 0xe7c27a, plaque: "#2a1814", ink: "#f6e6d0" },
   mono: { felt: 0x2f8f62, glow: 0x8ee0b0, plaque: "#163028", ink: "#e7fff2" },
   richera: { felt: 0x6e2430, glow: 0xe2b56a, plaque: "#2a1614", ink: "#f8e7cf" },
+  majiang: { felt: 0x1d6a45, glow: 0xe2c56a, plaque: "#143024", ink: "#f6edd4" },
   battledrones: { felt: 0x18374f, glow: 0x53c7e8, plaque: "#0b1d2c", ink: "#e7faff" },
   fps: { felt: 0x3e4650, glow: 0x9eb0c4, plaque: "#1a1e24", ink: "#e6eef6" },
   street: { felt: 0x8a6844, glow: 0xf0c48a, plaque: "#2a2118", ink: "#f8e6cc" },
@@ -594,6 +595,20 @@ function buildDiorama(kind, dio, ped) {
       put(box, color, x, 0.05, z, 0.16, 0.06, 0.12);
     });
     put(box, 0xf4efe4, 0, 0.1, 0, 0.08, 0.08, 0.08);
+  } else if (kind === "majiang") {
+    put(box, 0x1a5a3a, 0, 0.03, 0, 0.64, 0.04, 0.64);
+    const tiles = [
+      put(box, 0xf4efe4, -0.16, 0.12, 0.1, 0.1, 0.16, 0.07),
+      put(box, 0xf4efe4, -0.02, 0.12, 0.1, 0.1, 0.16, 0.07),
+      put(box, 0xf4efe4, 0.12, 0.12, 0.1, 0.1, 0.16, 0.07),
+      put(box, 0x0f6a42, 0.16, 0.1, -0.12, 0.1, 0.14, 0.07),
+    ];
+    put(box, 0xc81e1e, -0.16, 0.16, 0.135, 0.04, 0.05, 0.01);
+    put(box, 0x1d4ed8, -0.02, 0.16, 0.135, 0.04, 0.05, 0.01);
+    put(box, 0x15803d, 0.12, 0.16, 0.135, 0.04, 0.05, 0.01);
+    ped.userData.tick = (t) => {
+      tiles[1].position.y = 0.12 + Math.sin(t * 2.2) * 0.012;
+    };
   } else if (kind === "richera") {
     put(box, 0x6e2430, 0, 0.04, 0, 0.62, 0.05, 0.62);
     put(box, 0xd3544a, -0.16, 0.16, 0.16, 0.12, 0.18, 0.12);

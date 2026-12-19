@@ -120,6 +120,15 @@
 - 许可证：MIT（仓库根目录 [`LICENSE`](./LICENSE)）
 - 说明：网页平台跳跃。角色「阿砖」、关卡与全部像素图、音效均为程序生成的原创素材。玩法向超级马里奥系列致敬，不是任天堂产品，未使用任天堂精灵、音乐或关卡拷贝
 
+## 广东麻将 · 3D（`games/majiang/`）
+
+- 来源：本目录原创规则、程序化牌面与立体牌桌
+- 许可证：MIT（仓库根目录 [`LICENSE`](./LICENSE)）
+- 版权：Kwan Wai-Pang
+- 渲染库：[Three.js](https://github.com/mrdoob/three.js) r128（MIT），运行时经 cdnjs 加载
+- 界面：[Tailwind CSS](https://tailwindcss.com/)（MIT），运行时经官方 CDN 加载
+- 说明：已接入大厅「桌游」分类。返回游戏馆的链接是馆内适配。广东推倒胡规则，含碰杠、胡牌与买马
+
 ## 五子棋（`games/gomoku/`）与军棋（`games/junqi/`）
 
 - 来源：本仓库原创

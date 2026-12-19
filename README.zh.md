@@ -3,7 +3,7 @@
 
 # 游戏馆
 
-中文网页游戏集合：棋类、巫师棋、大富翁、虎牢关、扫帚田高地杯、香港漫游、无人机即时战略、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。统一大厅入口，纯前端运行，可部署到 GitHub Pages。
+中文网页游戏集合：棋类、巫师棋、大富翁、广东麻将、虎牢关、扫帚田高地杯、香港漫游、无人机即时战略、三款 3D 射击、口袋冒险、红帽奇遇与龙珠同人冒险。统一大厅入口，纯前端运行，可部署到 GitHub Pages。
 
 **在线地址：** https://kwanwaipang.github.io/GameAgent/
 
@@ -25,6 +25,7 @@
 | [`games/wizard-chess-sanctum/`](./games/wizard-chess-sanctum/) | 巫师棋 2 | 3D 棋类（圣殿） |
 | [`games/monopoly/`](./games/monopoly/) | 大富翁 · 世界之旅 | 桌游 |
 | [`games/richera/`](./games/richera/) | 金城纪 | 桌游（3D 街市沙盘） |
+| [`games/majiang/`](./games/majiang/) | 广东麻将 · 3D | 桌游（3D 推倒胡） |
 | [`games/fps/`](./games/fps/) | 战术突击 · 3D | 3D FPS（红蓝对抗） |
 | [`games/street-duty/`](./games/street-duty/) | 街战突击 | 3D FPS（全程序化街战） |
 | [`games/sandline/`](./games/sandline/) | 沙线行动 | 3D FPS（战术回合） |
@@ -46,6 +47,7 @@
 - **无人机战争**（`BattleDrones`）：引自 simonw/battledrones 的单机即时战略。遭遇战、生存和战役都保留。在线对战、声波链路和中继已去掉。它单独成目录，和三款射击并列。
 - **口袋冒险**（`pocket`）：第一人称 3D 卡通真新镇开局；选御三家、高草遇敌。
 - **金城纪**（`richera`）：三维街市沙盘。单骰买地盖楼、道具和神仙。原创地名，致敬富翁类棋，不是商业作品复刻。
+- **广东麻将 · 3D**（`majiang`）：立体推倒胡牌桌。可碰可杠，胡牌后买马。一人对三家本地 AI。牌面程序生成，运行时从 CDN 加载 Three.js。
 - **虎牢关**（`Hulao_Gate`）：第三人称动作战场。关羽对西凉军与吕布。程序化甲片、关城和暮色光照，不是商业无双的复刻。
 - **扫帚田 · 高地杯**（`broomfield-source`）：两份单页高地飞行球赛，挂在大厅「运动」分类。Kimi 页是纸感沙盘，Sonnet 页是另一套镜头和操作。比赛自行进行，可调风向并干预金飞球。不是商业魁地奇产品。
 - **香港漫游**（`hongkong`）：由 [Slop New York](https://github.com/mrdoob/slop-newyork) 改编。步行、红色的士、单车或直升机。灯光、车流和画面保持原模拟；地名、路牌、地图和的士改为香港。
@@ -79,7 +81,7 @@ games/<name>/              # 各游戏独立目录
 
 ## 本地预览
 
-### 静态馆（棋类 / 巫师棋 / 大富翁 / 战术突击 / 红帽奇遇）
+### 静态馆（棋类 / 巫师棋 / 大富翁 / 广东麻将 / 战术突击 / 红帽奇遇）
 
 ```bash
 python -m http.server 8080
@@ -143,6 +145,7 @@ cd games/BattleDrones && npm run build          # 写出 dist/
 | [games/BattleDrones/README.zh.md](./games/BattleDrones/README.zh.md) | 无人机战争说明 |
 | [games/pocket/README.zh.md](./games/pocket/README.zh.md) | 口袋冒险说明 |
 | [games/richera/README.zh.md](./games/richera/README.zh.md) | 金城纪说明 |
+| [games/majiang/README.zh.md](./games/majiang/README.zh.md) | 广东麻将说明 |
 | [games/redcap/README.zh.md](./games/redcap/README.zh.md) | 红帽奇遇说明 |
 | [games/Hulao_Gate/README.zh.md](./games/Hulao_Gate/README.zh.md) | 虎牢关说明 |
 | [games/hongkong/README.zh.md](./games/hongkong/README.zh.md) | 香港漫游说明 |
@@ -158,7 +161,7 @@ cd games/BattleDrones && npm run build          # 写出 dist/
 
 大厅和原创游戏的版权归 Kwan Wai-Pang。开源是他给出的使用许可，不是把版权让出去。根目录 [LICENSE](./LICENSE) 的 MIT 许可允许他人使用、复制、修改和再分发这些代码，但必须保留版权声明和 MIT 文本。
 
-这份许可覆盖大厅（`index.html`、`css/`、`js/hub-lobby.js`），以及围棋、五子棋、军棋、战术突击、红帽奇遇、巫师棋、巫师棋 2、中国象棋 · 3D、金城纪、虎牢关。虎牢关挂在大厅「动作」分类。
+这份许可覆盖大厅（`index.html`、`css/`、`js/hub-lobby.js`），以及围棋、五子棋、军棋、战术突击、红帽奇遇、巫师棋、巫师棋 2、中国象棋 · 3D、金城纪、广东麻将、虎牢关。虎牢关挂在大厅「动作」分类。
 
 别人写的游戏，版权仍归原作者。根目录的 MIT 文本不能改掉他们的许可证：
 
