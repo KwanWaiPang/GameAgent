@@ -101,9 +101,10 @@ void owSurface(vec2 uv, out vec3 alb, out float h, out float rough, out float me
   rough += crack * 0.12;
 
   // ---- oil stains, dark and slightly glossy ----
-  float oil = smoothstep(0.68, 0.90, owFbm01(owWarp(p * 1.8 + 31.0, P * 1.8, 0.9, 3), P * 1.8, 4, 0.55));
-  c = mix(c, owSRGB(vec3(0.045, 0.043, 0.046)), oil * 0.6);
-  rough -= oil * 0.16;
+  float oil = smoothstep(0.62, 0.86, owFbm01(owWarp(p * 1.8 + 31.0, P * 1.8, 0.9, 3), P * 1.8, 4, 0.55));
+  c = mix(c, owSRGB(vec3(0.03, 0.03, 0.034)), oil * 0.72);
+  rough -= oil * 0.34;
+  metal = max(metal, oil * 0.08);
 
   // ---- dust settled in the low spots ----
   float dust = smoothstep(0.55, 0.30, h) * smoothstep(0.35, 0.75, macro);

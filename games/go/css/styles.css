@@ -832,11 +832,21 @@ button.danger:focus-visible {
   }
 }
 
-/* 棋谱：学习方式、揭示、批注放在最上面；选谱放在后面。 */
+/* 棋谱：选谱放在最上面，打开后不用先滚过打谱按钮。 */
 .kifu-study {
+  margin-top: 0.55rem;
   margin-bottom: 0.55rem;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px dashed rgba(15, 92, 76, 0.22);
+  padding-top: 0.45rem;
+  border-top: 1px dashed rgba(15, 92, 76, 0.22);
+}
+
+.kifu-teach-row {
+  grid-template-columns: 1fr;
+  margin-top: 0.35rem;
+}
+
+#btnKifuTeach {
+  white-space: nowrap;
 }
 
 .kifu-study .drill-source:empty {
@@ -849,9 +859,8 @@ button.danger:focus-visible {
 }
 
 .kifu-pick {
-  margin-top: 0.55rem;
-  padding-top: 0.45rem;
-  border-top: 1px dashed rgba(15, 92, 76, 0.22);
+  margin-top: 0.15rem;
+  margin-bottom: 0.2rem;
 }
 
 .kifu-pick-title {

@@ -88,6 +88,7 @@ function makeMat(color, roughness = 0.9, metalness = 0.05, map = null) {
     roughness,
     metalness,
     map: map || null,
+    envMapIntensity: metalness > 0.35 ? 1.05 : 0.42,
   });
   if (map) m.map.colorSpace = THREE.SRGBColorSpace;
   return m;
@@ -1009,7 +1010,18 @@ export function createWorld(scene, sizeOrOpts = 170) {
   const asphaltMap = texAsphalt(assaultTheme).clone();
   asphaltMap.repeat.set(8, size / 8);
   asphaltMap.needsUpdate = true;
-  const roadMat = makeMat(assaultTheme ? 0x7a7e82 : 0x3a3e44, 0.97, 0.04, asphaltMap);
+  const roadMat = makeMat(assaultTheme ? 0x7a7e82 : 0x3a3e44, 0.92, 0.06, asphaltMap);
+  roadMat.customProgramCacheKey = () => "fps-road-sheen";
+  roadMat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <metalnessmap_fragment>",
+      `#include <metalnessmap_fragment>
+      float lane = abs(fract(vMapUv.x * 2.0) - 0.5);
+      float wet = smoothstep(0.28, 0.04, lane);
+      roughnessFactor = mix(roughnessFactor, 0.34, wet * 0.55);
+      metalnessFactor = mix(metalnessFactor, 0.16, wet * 0.45);`
+    );
+  };
   function addRoad(w, d, x, z, y = 0.03) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), roadMat);
     mesh.rotation.x = -Math.PI / 2;

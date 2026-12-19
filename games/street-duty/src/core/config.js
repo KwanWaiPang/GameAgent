@@ -48,6 +48,8 @@ export const QUALITY_PRESETS = {
     cascades: 2,
     shadowDistance: 50,
     taa: false,
+    // GTAO stays off at medium: on a weak GPU it stalls the first frames
+    // before the adaptive governor exists, so the street never reaches "click to enter".
     gtao: false,
     ssr: false,
     volumetrics: false,

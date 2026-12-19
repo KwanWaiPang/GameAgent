@@ -797,11 +797,12 @@ export class Enemy {
         toP.y = 0;
         const nearPlayer = toP.length();
         // 太近则侧移，减少挡在玩家准星前
-        if (nearPlayer < 3.2 && nearPlayer > 0.05) {
+        if (nearPlayer < 4.8 && nearPlayer > 0.05) {
           toP.normalize();
           _side.set(-toP.z, 0, toP.x).multiplyScalar(this.strafeSign);
-          this.position.addScaledVector(_side, this.speed * 1.1 * dt);
-          this.position.addScaledVector(toP, -0.35 * this.speed * dt);
+          const shove = nearPlayer < 2.2 ? 1.6 : 1.1;
+          this.position.addScaledVector(_side, this.speed * shove * dt);
+          this.position.addScaledVector(toP, -(nearPlayer < 2.2 ? 1.1 : 0.45) * this.speed * dt);
           this.mesh.lookAt(this.position.x + toP.x, this.position.y, this.position.z + toP.z);
           moving = true;
         } else if (this.holdZone) {
@@ -826,8 +827,9 @@ export class Enemy {
             fx /= len;
             fz /= len;
           }
-          this.patrolTarget.x += fx * 4 + (Math.random() - 0.5) * 4;
-          this.patrolTarget.z += fz * 4 + (Math.random() - 0.5) * 4;
+          const flank = this.strafeSign || 1;
+          this.patrolTarget.x += fx * 2.2 - fz * flank * 3.6;
+          this.patrolTarget.z += fz * 2.2 + fx * flank * 3.6;
         }
       }
       if (!moving) {

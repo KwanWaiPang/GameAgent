@@ -158,6 +158,35 @@ function testAutoMarkDeadAtari() {
   assert(g.deadMarks.has("1,1"), "atari white auto marked dead");
 }
 
+function testDeadStoneInsideLargeArea() {
+  const g = new GoEngine(9, 7.5);
+  for (let y = 0; y < 9; y++) {
+    g.board[y][4] = BLACK;
+    g.board[y][5] = WHITE;
+  }
+  g.board[2][2] = WHITE;
+  g.positionHistory = [g.serialize()];
+  g.pass();
+  g.pass();
+  assert(g.deadMarks.has("2,2"), "enclosed white stone in a large area is dead");
+  const preview = g.scorePreview();
+  assert(preview.territory[BLACK] === 36, `black should own the left side, got ${preview.territory[BLACK]}`);
+  assert(preview.blackScore === 45, `black stones plus territory, got ${preview.blackScore}`);
+  assert(preview.text.startsWith("黑胜"), preview.text);
+}
+
+function testSparseStonesStayUnmarked() {
+  const g = new GoEngine(9, 7.5);
+  g.board[0][2] = BLACK;
+  g.board[1][2] = WHITE;
+  g.board[2][2] = BLACK;
+  g.board[4][6] = WHITE;
+  g.positionHistory = [g.serialize()];
+  const marked = g.autoMarkDead();
+  assert(marked.ok, "mark ok");
+  assert(g.deadMarks.size === 0, `opening stones should stay unmarked, got ${[...g.deadMarks]}`);
+}
+
 function testAutoMarkDeadTwoEyesAlive() {
   const g = new GoEngine(9, 0);
   // 黑在角上两眼活形（简化）：(0,0)(1,0)(0,1) 围出眼位较复杂，改用完整小活棋
@@ -391,5 +420,7 @@ testCaptureWithSharedGroup();
 testResignUndo();
 testStarPoints();
 testAutoMarkDeadAtari();
+testDeadStoneInsideLargeArea();
+testSparseStonesStayUnmarked();
 testAutoMarkDeadTwoEyesAlive();
 console.log("All engine tests passed.");
