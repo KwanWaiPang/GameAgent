@@ -7,4 +7,5 @@ NOTE: no Three.js — a small purpose-built WebGL box renderer is used instead.
 Hub entries, from the game hall Sports section:
 - `index_kimik3.1pro.html` — Kimi page (embeds Three.js r160). Hall title: 扫帚田 · 高地杯 · Kimi
 - `index_sonnet5.5.html` — Sonnet page (purpose-built WebGL). Hall title: 扫帚田 · 高地杯 · Sonnet
-Both pages link back to the hall with `../../`.
+- `index_gpt6.html` — GPT page (embeds Three.js). Hall title: 扫帚田 · 高地杯 · GPT
+All three pages link back to the hall with `../../`.

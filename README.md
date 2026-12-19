@@ -3,7 +3,7 @@
 
 # Game Hub
 
-A web game collection — board games, wizard chess, a Monopoly-style journey, Guangdong mahjong, Hulao Gate, two Broomfield highland cups, a Hong Kong city roam, a drone RTS, three 3D shooters, a fan-style adventure, a Mario-like platformer, and a Dragon Ball fan adventure — served from one static hub for GitHub Pages.
+A web game collection — board games, wizard chess, a Monopoly-style journey, Guangdong mahjong, Hulao Gate, three Broomfield highland cups, a Hong Kong city roam, a drone RTS, three 3D shooters, a fan-style adventure, a Mario-like platformer, and a Dragon Ball fan adventure — served from one static hub for GitHub Pages.
 
 **Live:** https://kwanwaipang.github.io/GameAgent/
 
@@ -34,6 +34,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [`games/Hulao_Gate/`](./games/Hulao_Gate/) | Hulao Gate | Third-person action |
 | [`games/broomfield-source/index_kimik3.1pro.html`](./games/broomfield-source/index_kimik3.1pro.html) | Broomfield · Highland Cup · Kimi | Highland flying-sport diorama |
 | [`games/broomfield-source/index_sonnet5.5.html`](./games/broomfield-source/index_sonnet5.5.html) | Broomfield · Highland Cup · Sonnet | Highland flying-sport diorama |
+| [`games/broomfield-source/index_gpt6.html`](./games/broomfield-source/index_gpt6.html) | Broomfield · Highland Cup · GPT | Highland flying-sport diorama |
 | [`games/hongkong/`](./games/hongkong/) | Hong Kong Roam | City exploration |
 | [`games/redcap/`](./games/redcap/) | Red Cap Quest | Mario-like platformer |
 | [`games/Dragon_Ball/`](./games/Dragon_Ball/) | Dragon Ball · Seven-Star Quest | Third-person fan adventure |
@@ -49,7 +50,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 - **Gold City Chronicle** (`richera`): a 3D street market. One die, land, buildings, tools, and visiting gods. Original names; a nod to classic richman boards, not a commercial copy.
 - **Guangdong Mahjong 3D** (`majiang`): a 3D Guangdong table. Pung and kong are allowed. A win draws horse tiles. One human against three local AIs. Tile faces are procedural. Three.js loads from a CDN.
 - **Hulao Gate** (`Hulao_Gate`): a third-person battlefield. Guan Yu against the western army and Lu Bu. Procedural lamellar armor, the pass, and dusk light. Not a commercial musou copy.
-- **Broomfield · Highland Cup** (`broomfield-source`): two single-page highland flying-sport dioramas, listed in the hub Sports section. The Kimi page is a paper-styled pitch; the Sonnet page is a separate camera and control set. The match plays itself, and wind and the golden ball can be changed by hand. Not a commercial Quidditch product.
+- **Broomfield · Highland Cup** (`broomfield-source`): three single-page highland flying-sport dioramas, listed in the hub Sports section. The Kimi page is a paper-styled pitch; the Sonnet page is a separate camera and control set; the GPT page adds day, golden-hour, and night lighting plus a pixel-size slider. The match plays itself, and wind and the golden ball can be changed by hand. Not a commercial Quidditch product.
 - **Hong Kong Roam** (`hongkong`): adapted from [Slop New York](https://github.com/mrdoob/slop-newyork). Walk, drive a red taxi, cycle, or fly. Lighting, traffic, and rendering stay with the original simulation; place names, signs, the map, and the taxi are Hong Kong.
 - **Red Cap Quest** (`redcap`): eight original procedural stages. A Mario-like tribute, not a Nintendo product, and it does not use official assets or levels.
 - **Dragon Ball · Seven-Star Quest** (`Dragon_Ball`): a single-page third-person fan adventure. Play as Son Goku, follow the Dragon Radar, collect seven Dragon Balls, defeat Raditz, and summon Shenron. It is listed in the hub Adventure section. It is not a licensed Dragon Ball product, and it is not released under the root MIT text.

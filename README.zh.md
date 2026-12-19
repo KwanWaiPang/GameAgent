@@ -34,6 +34,7 @@
 | [`games/Hulao_Gate/`](./games/Hulao_Gate/) | 乱世无双 · 虎牢关 | 第三人称动作 |
 | [`games/broomfield-source/index_kimik3.1pro.html`](./games/broomfield-source/index_kimik3.1pro.html) | 扫帚田 · 高地杯 · Kimi | 高地飞行球赛沙盘 |
 | [`games/broomfield-source/index_sonnet5.5.html`](./games/broomfield-source/index_sonnet5.5.html) | 扫帚田 · 高地杯 · Sonnet | 高地飞行球赛沙盘 |
+| [`games/broomfield-source/index_gpt6.html`](./games/broomfield-source/index_gpt6.html) | 扫帚田 · 高地杯 · GPT | 高地飞行球赛沙盘 |
 | [`games/hongkong/`](./games/hongkong/) | 香港漫游 | 城市探索 |
 | [`games/redcap/`](./games/redcap/) | 红帽奇遇 | 网页平台跳跃（马里奥式致敬） |
 | [`games/Dragon_Ball/`](./games/Dragon_Ball/) | 龙珠 · 七星冒险 | 第三人称同人冒险 |
@@ -49,7 +50,7 @@
 - **金城纪**（`richera`）：三维街市沙盘。单骰买地盖楼、道具和神仙。原创地名，致敬富翁类棋，不是商业作品复刻。
 - **广东麻将 · 3D**（`majiang`）：立体推倒胡牌桌。可碰可杠，胡牌后买马。一人对三家本地 AI。牌面程序生成，运行时从 CDN 加载 Three.js。
 - **虎牢关**（`Hulao_Gate`）：第三人称动作战场。关羽对西凉军与吕布。程序化甲片、关城和暮色光照，不是商业无双的复刻。
-- **扫帚田 · 高地杯**（`broomfield-source`）：两份单页高地飞行球赛，挂在大厅「运动」分类。Kimi 页是纸感沙盘，Sonnet 页是另一套镜头和操作。比赛自行进行，可调风向并干预金飞球。不是商业魁地奇产品。
+- **扫帚田 · 高地杯**（`broomfield-source`）：三份单页高地飞行球赛，挂在大厅「运动」分类。Kimi 页是纸感沙盘，Sonnet 页是另一套镜头和操作，GPT 页可切日夜、像素大小和找球手加速。比赛自行进行，可调风向并干预金飞球。不是商业魁地奇产品。
 - **香港漫游**（`hongkong`）：由 [Slop New York](https://github.com/mrdoob/slop-newyork) 改编。步行、红色的士、单车或直升机。灯光、车流和画面保持原模拟；地名、路牌、地图和的士改为香港。
 - **红帽奇遇**（`redcap`）：八关原创程序像素。玩法向超级马里奥致敬，不是任天堂产品，未使用官方素材或关卡。
 - **龙珠 · 七星冒险**（`Dragon_Ball`）：单页第三人称同人冒险。扮演孙悟空，用龙珠雷达集齐七颗龙珠，打倒拉蒂兹，再召唤神龙。挂在大厅「冒险」分类。不是获授权的龙珠产品，也不按根目录 MIT 文本开放。

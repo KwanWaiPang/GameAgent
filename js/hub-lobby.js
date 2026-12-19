@@ -27,6 +27,7 @@ const KIND = {
   hulao: { felt: 0x3a2a22, glow: 0xc4a574, plaque: "#1c1410", ink: "#f3e6d0" },
   "broom-kimi": { felt: 0x3f5c48, glow: 0xe2b56a, plaque: "#1c2820", ink: "#f6edd4" },
   "broom-sonnet": { felt: 0x275e5c, glow: 0x8fd0c8, plaque: "#142422", ink: "#e7fff8" },
+  "broom-gpt6": { felt: 0xc4a05a, glow: 0xf0d56a, plaque: "#3a2e16", ink: "#fff6e0" },
   hongkong: { felt: 0x8e1d2a, glow: 0xf0c14a, plaque: "#2a1216", ink: "#ffe8ea" },
   dragon: { felt: 0x16325a, glow: 0xffb43a, plaque: "#102038", ink: "#ffe7b0" },
 };
@@ -671,7 +672,7 @@ function buildDiorama(kind, dio, ped) {
     const blade = put(box, 0xc5ccd0, 0.1, 0.2, 0.1, 0.018, 0.32, 0.06, { metalness: 0.82, roughness: 0.28 });
     blade.rotation.z = -0.55;
     ped.userData.tick = (t) => { banner.position.y = 0.22 + Math.sin(t * 1.6) * 0.008; };
-  } else if (kind === "broom-kimi" || kind === "broom-sonnet") {
+  } else if (kind === "broom-kimi" || kind === "broom-sonnet" || kind === "broom-gpt6") {
     const turf = put(new THREE.CircleGeometry(0.3, 28), 0x3f6b48, 0, 0.02, 0, 1, 1, 1);
     turf.rotation.x = -Math.PI / 2;
     turf.scale.z = 0.72;
@@ -688,7 +689,8 @@ function buildDiorama(kind, dio, ped) {
       emissiveIntensity: 0.9,
       metalness: 0.55,
     });
-    const stick = put(box, kind === "broom-sonnet" ? 0x277b78 : 0xa84e38, 0.06, 0.12, 0.06, 0.2, 0.012, 0.012);
+    const stickColor = kind === "broom-sonnet" ? 0x277b78 : kind === "broom-gpt6" ? 0xc99a3e : 0xa84e38;
+    const stick = put(box, stickColor, 0.06, 0.12, 0.06, 0.2, 0.012, 0.012);
     stick.rotation.z = -0.5;
     ped.userData.tick = (t) => {
       snitch.position.x = Math.sin(t * 1.7) * 0.14;
