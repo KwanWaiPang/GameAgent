@@ -161,6 +161,14 @@
   background: radial-gradient(circle, rgba(201, 154, 62, 0.26), transparent 65%);
 }
 
+.game-card-broom-neon .mark {
+  color: #1f6f78;
+}
+
+.game-card-broom-neon::before {
+  background: radial-gradient(circle, rgba(31, 111, 120, 0.26), transparent 65%);
+}
+
 .game-card-dragon .mark {
   color: #e07010;
 }
@@ -365,6 +373,15 @@
     radial-gradient(circle at 73% 58%, transparent 7px, #c9a65c 8px 10px, transparent 11px),
     radial-gradient(ellipse at 50% 78%, #4a6a48 0 46%, transparent 47%),
     linear-gradient(#e8dfc8 0 40%, #d5d0b8 40% 66%, #6a7a52 66%);
+}
+
+.preview-broom-gemini {
+  background:
+    radial-gradient(circle at 50% 40%, #7dffef 0 5px, transparent 6px),
+    radial-gradient(circle at 28% 58%, transparent 7px, #5ce1d6 8px 10px, transparent 11px),
+    radial-gradient(circle at 72% 58%, transparent 7px, #ff6ad5 8px 10px, transparent 11px),
+    radial-gradient(ellipse at 50% 78%, #1a3a48 0 46%, transparent 47%),
+    linear-gradient(#0b1220 0 42%, #163044 42% 68%, #12352c 68%);
 }
 
 .preview-dragon {

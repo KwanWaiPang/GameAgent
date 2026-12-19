@@ -187,6 +187,22 @@ function testSparseStonesStayUnmarked() {
   assert(g.deadMarks.size === 0, `opening stones should stay unmarked, got ${[...g.deadMarks]}`);
 }
 
+function testScatteredOpeningStonesStayAlive() {
+  const g = new GoEngine(9, 7.5);
+  // 黑 E5 / G7，白 C3。孤子仍通向全盘，不能因为对方子更多就标死。
+  g.board[4][4] = BLACK;
+  g.board[2][6] = WHITE;
+  g.board[6][2] = BLACK;
+  g.positionHistory = [g.serialize()];
+  g.pass();
+  g.pass();
+  assert(g.phase === "scoring", "scoring");
+  assert(g.deadMarks.size === 0, `scattered stones should stay alive, got ${[...g.deadMarks]}`);
+  const preview = g.scorePreview();
+  assert(preview.blackScore === 2, `black should only count two stones, got ${preview.blackScore}`);
+  assert(preview.whiteScore === 8.5, `white stone plus komi, got ${preview.whiteScore}`);
+}
+
 function testAutoMarkDeadTwoEyesAlive() {
   const g = new GoEngine(9, 0);
   // 黑在角上两眼活形（简化）：(0,0)(1,0)(0,1) 围出眼位较复杂，改用完整小活棋
@@ -422,5 +438,6 @@ testStarPoints();
 testAutoMarkDeadAtari();
 testDeadStoneInsideLargeArea();
 testSparseStonesStayUnmarked();
+testScatteredOpeningStonesStayAlive();
 testAutoMarkDeadTwoEyesAlive();
 console.log("All engine tests passed.");

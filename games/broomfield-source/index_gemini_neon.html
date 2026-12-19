@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Broomfield — The Highland Cup</title>
+  <title>高地杯 · Gemini · 游戏馆</title>
   <style>
 /* Restrained editorial UI styling for Broomfield — The Highland Cup */
 @font-face {
@@ -125,6 +125,25 @@ html, body {
   align-items: center;
   gap: 9px;
   padding: 6px 11px 6px 8px;
+}
+
+.hub-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text-main);
+  font: 700 20px/1 Georgia, serif;
+  background: var(--btn-bg);
+  border: 1px solid var(--border-panel);
+}
+
+.hub-back:hover {
+  background: var(--btn-hover);
 }
 
 .crest-svg {
@@ -572,12 +591,28 @@ body[data-theme="dark"] .editorial-heading {
 }
 
 /* 390px Phone Responsive Layout: zero horizontal scroll, unobstructed scene */
+@media (max-width: 980px) {
+  .crest-titles {
+    display: none;
+  }
+  .scoreboard {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+}
+
 @media (max-width: 720px) {
   .crest-box {
     top: 8px;
     left: 8px;
     padding: 4px 7px 4px 5px;
     gap: 6px;
+  }
+  .hub-back {
+    width: 24px;
+    height: 24px;
+    font-size: 18px;
   }
   .crest-svg {
     width: 22px;
@@ -698,6 +733,7 @@ body[data-theme="dark"] .editorial-heading {
   <div class="hud-layer">
     <!-- Top Left: Small Broomfield Crest -->
     <div class="crest-box panel hud-interactive" title="Broomfield — The Highland Cup">
+      <a class="hub-back" href="../../" aria-label="返回游戏馆" title="返回游戏馆">‹</a>
       <svg class="crest-svg" viewBox="0 0 32 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M3 4H29V18C29 26 16 33 16 33C16 33 3 26 3 18V4Z" fill="#2a231c" stroke="#e6b333" stroke-width="2"/>
         <path d="M5 6H16V30.2C11 27.4 5 22.8 5 18V6Z" fill="#b83025"/>

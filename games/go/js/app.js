@@ -124,6 +124,7 @@ let engine = new GoEngine(
   Number(document.getElementById("komiSelect").value) || 7.5
 );
 let ai = new GoAI(document.getElementById("difficultySelect").value || "medium");
+let lastEvenKomi = document.getElementById("komiSelect")?.value || "7.5";
 let hover = null;
 let dpr = Math.max(1, window.devicePixelRatio || 1);
 let aiThinking = false;
@@ -319,6 +320,9 @@ function syncHandicapOptions() {
   if (handicapCount() > max) els.handicapSelect.value = "0";
   const n = handicapCount();
   if (n >= 2 && els.komiSelect) els.komiSelect.value = "0";
+  else if (n < 2 && els.komiSelect && els.komiSelect.value === "0" && lastEvenKomi && lastEvenKomi !== "0") {
+    els.komiSelect.value = lastEvenKomi;
+  }
   if (els.handicapHint) {
     els.handicapHint.textContent =
       size === 9
@@ -1089,6 +1093,7 @@ function applySavedMatch() {
   els.modeSelect.value = snap.mode;
   els.sizeSelect.value = String(snap.size);
   els.komiSelect.value = String(snap.komi);
+  if (!(snap.handicap >= 2)) lastEvenKomi = String(snap.komi);
   if (els.handicapSelect) els.handicapSelect.value = String(snap.handicap >= 2 ? snap.handicap : 0);
   if (els.difficultySelect && snap.difficulty) els.difficultySelect.value = snap.difficulty;
   if (els.humanColorSelect && snap.humanColor) els.humanColorSelect.value = snap.humanColor;
@@ -1686,10 +1691,12 @@ function fillKifuSelect() {
     }
     const opt = document.createElement("option");
     opt.value = game.id;
-    const named = game.title.includes(game.blackName) || game.title.includes("对");
+    const named =
+      Boolean(game.blackName && game.title.includes(game.blackName)) &&
+      Boolean(game.whiteName && game.title.includes(game.whiteName));
     const players = named ? "" : ` · ${game.blackName} 对 ${game.whiteName}`;
     const mark = player ? game.era : game.level;
-    opt.textContent = `${mark || ""} · ${game.title}${players} · ${game.result}`.replace(/^ · /, "");
+    opt.textContent = `${mark || ""} · ${game.title}${players} · ${kifuResultText(game.result)}`.replace(/^ · /, "");
     els.kifuSelect.lastElementChild.appendChild(opt);
   }
   if (games.some((game) => game.id === current)) els.kifuSelect.value = current;
@@ -1701,7 +1708,7 @@ function kifuHeadline(game) {
   const rank = game.rankText ? `${game.rankText}。` : "";
   const level = game.level ? `${game.level}打谱。` : "";
   const era = game.era ? `${game.era}。` : "";
-  return `${level}${era}${rank}${game.blackName} 执黑 · ${game.whiteName} 执白 · ${game.date || "年代不详"} · ${game.result}。${seat}${game.summary}`;
+  return `${level}${era}${rank}${game.blackName} 执黑 · ${game.whiteName} 执白 · ${game.date || "年代不详"} · ${kifuResultText(game.result)}。${seat}${game.summary}`;
 }
 
 function startKifu() {
@@ -1757,14 +1764,21 @@ function kifuStatusLine() {
     const extra = kifu.mode === "guess" && nxt ? " 请继续猜下一手。" : "";
     return `${game.title} · ${at}。${just}${played.note}${extra}`;
   }
-  if (!nxt) return `${game.title} · ${at}。${just}谱已结束。${game.result}`;
+  if (!nxt) return `${game.title} · ${at}。${just}谱已结束。${kifuResultText(game.result)}`;
   if (kifu.mode === "guess") return `${game.title} · ${at}。${just}请猜${colorName(engine.toPlay)}的下一手。`;
   if (kifu.mode === "play") {
     return `${game.title} · ${at}。${just}你执${colorName(kifu.userSide)}。下在谱上就继续，下到别处则改由 AI 应手。`;
   }
   if (kifuPlaying) return `${game.title} · ${at}。${just || "连续打谱中。"}`;
+  if (!els.kifuNextToggle?.checked) return `${game.title} · ${at}。${just}`.trim();
   const where = nxt.pass ? "停着" : coordName(nxt.x, nxt.y, game.size);
   return `${game.title} · ${at}。${just}下一手 ${colorName(nxt.color)} ${where}。`;
+}
+
+function kifuResultText(result) {
+  const raw = String(result || "").trim();
+  if (!raw || /^unfinished$/i.test(raw)) return "结果未记";
+  return raw;
 }
 
 function syncKifuStudyNote() {
@@ -2624,8 +2638,16 @@ for (const el of [
     if (el === els.sizeSelect || el === els.handicapSelect) {
       syncHandicapOptions();
     }
-    if (el === els.handicapSelect && handicapCount() >= 2 && els.komiSelect) {
-      els.komiSelect.value = "0";
+    if (el === els.komiSelect && handicapCount() < 2) {
+      lastEvenKomi = els.komiSelect.value;
+    }
+    if (el === els.handicapSelect && els.komiSelect) {
+      if (handicapCount() >= 2) {
+        if (els.komiSelect.value !== "0") lastEvenKomi = els.komiSelect.value;
+        els.komiSelect.value = "0";
+      } else {
+        els.komiSelect.value = lastEvenKomi || "7.5";
+      }
     }
     if (isDrill() || isKifu()) {
       if (el === els.difficultySelect) {
@@ -2649,10 +2671,11 @@ for (const el of [
     applySelectedHandicap(engine);
     applyDifficulty();
     hover = null;
+    const startHint = "请点击「开始新对局」。";
     const tip =
       hc >= 2
-        ? `设置已同步：让${hc}子，白先，贴目 ${engine.komi}。人机对战请点击「开始新对局」。`
-        : "设置已同步。人机对战请点击「开始新对局」。";
+        ? `设置已同步：让${hc}子，白先，贴目 ${engine.komi}。${startHint}`
+        : `设置已同步。${startHint}`;
     refresh(tip, true);
     resizeCanvas();
   });
@@ -2758,7 +2781,7 @@ els.kifuNextToggle?.addEventListener("change", () => {
   } catch {
     /* private mode */
   }
-  if (isKifu()) draw();
+  if (isKifu()) refresh(kifuStatusLine(), true);
 });
 
 function syncTeachDefault() {

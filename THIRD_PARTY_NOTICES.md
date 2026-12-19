@@ -145,10 +145,11 @@ The Game Hub aggregates several open-source games under a shared shell. Use the 
 
 ## Broomfield (`games/broomfield-source/`)
 
-- Source: single-file pages in this folder. The hub Sports section links `index_kimik3.1pro.html`, `index_sonnet5.5.html`, and `index_gpt6.html`
+- Source: single-file pages in this folder. The hub Sports section links `index_kimik3.1pro.html`, `index_sonnet5.5.html`, `index_gpt6.html`, and `index_gemini_neon.html`
 - The Kimi page embeds [Three.js](https://github.com/mrdoob/three.js) r160 (MIT); that copyright notice stays in the file
 - The Sonnet page uses a purpose-built WebGL renderer and does not load Three.js
 - The GPT page embeds Three.js (MIT); that copyright notice stays in the file
+- The Gemini page embeds Three.js (MIT); that copyright notice stays in the file
 - Note: a highland flying-sport diorama, not a commercial Quidditch product. The link back to the hub is a local adaptation
 
 ## Hulao Gate (`games/Hulao_Gate/`)

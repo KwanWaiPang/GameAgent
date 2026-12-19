@@ -636,12 +636,31 @@ export class GoEngine {
         }
       }
       for (const point of seen) visitedLiberties.add(point);
+      // 空区接到四条边，说明这块棋还通向全盘，不是被围在对方空里。
+      if (this.regionTouchesAllEdges(seen)) return false;
       if (borders.has(color)) return false;
       if (!borders.has(opp)) continue;
       if (oppStones.size <= group.stones.length) return false;
       sawRegion = true;
     }
     return sawRegion;
+  }
+
+  regionTouchesAllEdges(points) {
+    let left = false;
+    let right = false;
+    let top = false;
+    let bottom = false;
+    const last = this.size - 1;
+    for (const key of points) {
+      const [x, y] = key.split(",").map(Number);
+      if (x === 0) left = true;
+      if (x === last) right = true;
+      if (y === 0) top = true;
+      if (y === last) bottom = true;
+      if (left && right && top && bottom) return true;
+    }
+    return false;
   }
 
   /** 进入点目。自动判断可关；已经在点目时只刷新预览，不抹掉手动标记。
