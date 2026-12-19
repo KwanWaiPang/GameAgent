@@ -23,6 +23,13 @@ import {
   stoneMoveIndex,
   stoneNumbers,
 } from "./kifu-play.js";
+import {
+  MATCH_SAVE_KEY,
+  matchToSgf,
+  matchWorthSaving,
+  restoreMatch,
+  snapshotMatch,
+} from "./match-save.js";
 
 const canvas = document.getElementById("board");
 const ctx = canvas.getContext("2d");
@@ -97,6 +104,7 @@ const els = {
   btnClearDead: document.getElementById("btnClearDead"),
   btnScore: document.getElementById("btnScore"),
   btnCoord: document.getElementById("btnCoord"),
+  btnExport: document.getElementById("btnExport"),
   coordInput: document.getElementById("coordInput"),
   autoDeadToggle: document.getElementById("autoDeadToggle"),
   aiEngineNote: document.getElementById("aiEngineNote"),
@@ -383,25 +391,32 @@ async function markDeadForScoring({ preferEnter = false, force = false } = {}) {
   };
 }
 
+function unfinishedScoreNote() {
+  if (engine.consecutivePasses >= 2) return "";
+  return "这局还没双方停着，自动判断可能不准，请看着色改完再确认。";
+}
+
 function scoringMarkMessage(res, { entered = false } = {}) {
   if (res?.canceled) return res.reason || "已取消模型估死子。";
   if (!res?.ok) return res?.reason || "标死子失败";
   const n = res.count || 0;
+  const early = entered ? unfinishedScoreNote() : "";
+  const prefix = early ? `${early} ` : "";
   if (res.method === "off") {
     return entered
-      ? "点目预览：没有自动标死子。点棋子自己标，再按「确认结果」。"
+      ? `${prefix}点目预览：没有自动标死子。点棋子自己标，再按「确认结果」。`
       : "未自动标死子。";
   }
   if (res.method === "katago") {
     return entered
-      ? `点目预览：模型标了 ${n} 个死子。看着色改完，再按「确认结果」。提子不另加。`
+      ? `${prefix}点目预览：模型标了 ${n} 个死子。看着色改完，再按「确认结果」。提子不另加。`
       : `模型重新标了 ${n} 个死子，可手动微调后确认点目。`;
   }
   if (res.method === "heuristic-fallback") {
-    return `模型估死子不可用，已改用启发式：标了 ${n} 个死子。可手动改后再确认。`;
+    return `${prefix}模型估死子不可用，已改用启发式：标了 ${n} 个死子。可手动改后再确认。`;
   }
   return entered
-    ? `点目预览：自动标了 ${n} 个死子。看着色改完，再按「确认结果」。提子不另加。`
+    ? `${prefix}点目预览：自动标了 ${n} 个死子。看着色改完，再按「确认结果」。提子不另加。`
     : `已重新自动标记 ${n} 个死子，可手动微调后确认点目。`;
 }
 
@@ -535,7 +550,9 @@ function updatePanel() {
   if (els.scorePreview) {
     if (engine.phase === "scoring" && scoreOverlay) {
       const area = scoreOverlay;
-      els.scorePreview.textContent = `预览：黑 ${area.blackScore.toFixed(1)} · 白 ${area.whiteScore.toFixed(1)}（含贴目 ${engine.komi}）。深色空点计黑，浅色空点计白，没着色的是单官或双活。半透明棋子是死子，点一下可以改，清除标记则全部撤销。提子不另加。`;
+      const noTerritory = area.territory[BLACK] + area.territory[WHITE] === 0;
+      const territoryNote = noTerritory ? "现在还没有围成的空，多数交叉点两边都不算。" : "深色空点计黑，浅色空点计白，没着色的是单官或双活。";
+      els.scorePreview.textContent = `预览：黑 ${area.blackScore.toFixed(1)} · 白 ${area.whiteScore.toFixed(1)}（含贴目 ${engine.komi}）。${territoryNote}半透明棋子是死子，点一下可以改，清除标记则全部撤销。提子不另加。`;
     } else {
       els.scorePreview.textContent = "";
     }
@@ -1033,6 +1050,76 @@ function refresh(msg, info = false) {
   updatePanel();
   draw();
   if (msg !== undefined) showMessage(msg, info);
+  saveCurrentMatch();
+}
+
+function currentMatchMode() {
+  if (isDrill() || isKifu() || drillSelected() || kifuSelected()) return null;
+  if (isRecordMode()) return "record";
+  if (isAiMode()) return "ai";
+  return "human";
+}
+
+function saveCurrentMatch() {
+  const mode = currentMatchMode();
+  if (!mode) return;
+  const snap = snapshotMatch(engine, {
+    mode,
+    difficulty: els.difficultySelect?.value || "k6",
+    humanColor: els.humanColorSelect?.value || "black",
+  });
+  try {
+    if (!matchWorthSaving(snap)) localStorage.removeItem(MATCH_SAVE_KEY);
+    else localStorage.setItem(MATCH_SAVE_KEY, JSON.stringify(snap));
+  } catch {
+    /* private mode */
+  }
+}
+
+function applySavedMatch() {
+  let snap = null;
+  try {
+    snap = JSON.parse(localStorage.getItem(MATCH_SAVE_KEY) || "null");
+  } catch {
+    snap = null;
+  }
+  const restored = restoreMatch(snap);
+  if (!restored) return false;
+  uiLock += 1;
+  els.modeSelect.value = snap.mode;
+  els.sizeSelect.value = String(snap.size);
+  els.komiSelect.value = String(snap.komi);
+  if (els.handicapSelect) els.handicapSelect.value = String(snap.handicap >= 2 ? snap.handicap : 0);
+  if (els.difficultySelect && snap.difficulty) els.difficultySelect.value = snap.difficulty;
+  if (els.humanColorSelect && snap.humanColor) els.humanColorSelect.value = snap.humanColor;
+  uiLock -= 1;
+  engine = restored;
+  engine.autoDead = !els.autoDeadToggle || els.autoDeadToggle.checked;
+  syncHandicapOptions();
+  syncAiOptionVisibility();
+  syncEngineNote();
+  applyDifficulty();
+  syncTeachDefault();
+  return true;
+}
+
+function exportCurrentMatch() {
+  if (!currentMatchMode()) {
+    showMessage("练习和经典棋谱请直接在当前模式里看，这里导出的是正在下的对局。");
+    return;
+  }
+  const sgf = matchToSgf(engine, {
+    blackName: isAiMode() && els.humanColorSelect?.value === "white" ? "AI" : "黑",
+    whiteName: isAiMode() && els.humanColorSelect?.value !== "white" ? "AI" : "白",
+  });
+  const blob = new Blob([sgf], { type: "application/x-go-sgf" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `go-${engine.size}-${engine.moveHistory.length}.sgf`;
+  link.click();
+  URL.revokeObjectURL(url);
+  refresh("已导出棋谱。", true);
 }
 
 function abortKataSearch() {
@@ -2273,6 +2360,7 @@ function submitCoord() {
 }
 
 els.btnCoord?.addEventListener("click", () => submitCoord());
+els.btnExport?.addEventListener("click", () => exportCurrentMatch());
 els.coordInput?.addEventListener("keydown", (e) => {
   if (e.key === "Enter") {
     e.preventDefault();
@@ -2529,6 +2617,7 @@ for (const el of [
     if (el === els.difficultySelect) {
       rememberDifficulty();
       syncEngineNote();
+      syncTeachDefault();
       if (!danSelected()) teachArmed = null;
       else armTeach();
     }
@@ -2672,15 +2761,22 @@ els.kifuNextToggle?.addEventListener("change", () => {
   if (isKifu()) draw();
 });
 
-try {
-  const savedTeach = localStorage.getItem("go-hub-teach");
-  if (els.teachToggle) {
-    const dan = /^d[1-9]$/.test(els.difficultySelect.value);
-    els.teachToggle.checked = savedTeach === "1" || (savedTeach !== "0" && dan);
+function syncTeachDefault() {
+  if (!els.teachToggle) return;
+  let savedTeach = null;
+  try {
+    savedTeach = localStorage.getItem("go-hub-teach");
+  } catch {
+    savedTeach = null;
   }
-} catch {
-  /* private mode */
+  if (savedTeach === "0" || savedTeach === "1") {
+    els.teachToggle.checked = savedTeach === "1";
+    return;
+  }
+  els.teachToggle.checked = danSelected();
 }
+
+syncTeachDefault();
 els.teachToggle?.addEventListener("change", () => {
   try {
     localStorage.setItem("go-hub-teach", els.teachToggle.checked ? "1" : "0");
@@ -2721,8 +2817,14 @@ els.autoDeadToggle?.addEventListener("change", () => {
 });
 
 initDifficultyDefault();
+syncTeachDefault();
 syncHandicapOptions();
 syncEngineNote();
 syncAiOptionVisibility();
 resizeCanvas();
-refresh("可选「人机对战」与 AI 下棋 · 中国规则。提子只作记录。", true);
+if (applySavedMatch()) {
+  refresh("已恢复上一局。可以接着下，也可以导出棋谱。", true);
+  void maybeAiMove().finally(() => armTeach());
+} else {
+  refresh("可选「人机对战」与 AI 下棋 · 中国规则。提子只作记录。", true);
+}
