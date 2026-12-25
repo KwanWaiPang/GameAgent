@@ -145,11 +145,12 @@
 
 ## 高地杯（`games/broomfield-source/`）
 
-- 来源：本目录的单页实现。大厅「运动」分类接入 `index_kimik3.1pro.html`、`index_sonnet5.5.html`、`index_gpt6.html` 与 `index_gemini_neon.html`
+- 来源：本目录的单页实现。大厅「运动」分类接入 `index_kimik3.1pro.html`、`index_sonnet5.5.html`、`index_gpt6.html`、`index_gemini_neon.html` 与 `index_gemini_Carbon.html`
 - Kimi 页内嵌 [Three.js](https://github.com/mrdoob/three.js) r160（MIT），版权声明保留在该文件内
 - Sonnet 页使用自写 WebGL，不加载 Three.js
 - GPT 页内嵌 Three.js（MIT），版权声明保留在该文件内
 - Gemini 页内嵌 Three.js（MIT），版权声明保留在该文件内
+- Carbon 页内嵌 Three.js r180（MIT），版权声明保留在该文件内
 - 说明：高地飞行球赛沙盘，不是商业魁地奇产品。返回游戏馆的链接是馆内适配
 
 ## 虎牢关（`games/Hulao_Gate/`）

@@ -142,13 +142,34 @@ html, body {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   padding: 6px 11px 6px 7px;
   background: var(--surface);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: var(--shadow);
+}
+
+.hub-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--btn-bg);
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  transition: background 0.14s;
+}
+
+.hub-back:hover {
+  background: var(--btn-hover);
 }
 
 .crest-mark {
@@ -826,8 +847,15 @@ body[data-theme="night"] .ember-btn {
   }
 
   .brand-crest {
-    padding: 4px;
+    padding: 4px 5px;
+    gap: 4px;
     border-radius: 8px;
+  }
+
+  .hub-back {
+    width: 22px;
+    height: 22px;
+    font-size: 16px;
   }
 
   .brand-crest svg {
@@ -958,6 +986,7 @@ body[data-theme="night"] .ember-btn {
     <!-- Top Bar: Broomfield Crest (top-left), Live Scoreboard (top-centre), Quick Help/Stats (top-right) -->
     <header class="hud-top">
       <div class="brand-crest" id="brand-crest">
+        <a class="hub-back" href="../../" aria-label="返回游戏馆" title="返回游戏馆">‹</a>
         <div class="crest-mark" id="crest-svg-slot"></div>
         <div class="brand-copy">
           <span class="brand-kicker">Broomfield</span>
