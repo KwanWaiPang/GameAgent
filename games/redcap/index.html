@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <title>平台跳跃 · 游戏馆</title>
+    <title>红帽阿砖 · 平台跳跃 · 游戏馆</title>
     <meta
       name="description"
-      content="平台跳跃：网页平台跳跃。原创像素关卡，致敬超级马里奥式跑跳顶砖，非任天堂产品。"
+      content="红帽阿砖：原创八大世界像素平台跳跃游戏。变速跑跳、踩怪连击、旋转火链、熔岩领主，致敬经典 FC 手感。"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,27 +19,53 @@
     <link rel="stylesheet" href="./css/styles.css" />
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%235c94fc'/%3E%3Ccircle cx='32' cy='22' r='10' fill='%23e52521'/%3E%3Crect x='22' y='30' width='20' height='18' rx='4' fill='%233d73c8'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%234a86f8'/%3E%3Crect x='14' y='12' width='36' height='16' rx='6' fill='%23e83028'/%3E%3Crect x='20' y='26' width='24' height='14' rx='4' fill='%23ffd0a0'/%3E%3Crect x='18' y='38' width='28' height='16' rx='4' fill='%233a72d4'/%3E%3C/svg%3E"
     />
   </head>
   <body class="theme-yi game-page redcap-page">
     <div class="app">
       <header class="topbar">
         <div class="brand">
-          <a href="../../"><h1>平台跳跃</h1></a>
-          <p>网页平台跳跃 · 向 NES 超级马里奥手感致敬 · 非任天堂产品</p>
+          <a href="../../"><h1>红帽阿砖</h1></a>
+          <p>原创像素平台跳跃 · 八大世界冒险 · 致敬经典 FC 手感</p>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="btn secondary redcap-ctl" id="btn-audio" aria-label="切换声音">
+            🔊 全开
+          </button>
+          <button type="button" class="btn secondary redcap-ctl" id="btn-pause" aria-label="暂停游戏">
+            ⏸ 暂停
+          </button>
           <a class="btn secondary" href="../../">返回游戏馆</a>
         </div>
       </header>
       <main>
-        <div class="canvas-wrap">
-          <canvas id="game" width="256" height="240"></canvas>
+        <div class="stage-shell">
+          <div class="canvas-wrap">
+            <canvas id="game" width="512" height="480" aria-label="红帽阿砖游戏画面"></canvas>
+          </div>
+
+          <div class="touch-controls" id="touch-controls" aria-label="虚拟手柄控制区">
+            <div class="dpad-cluster" id="dpad-cluster">
+              <button type="button" class="pad-btn pad-dir" data-act="left" aria-label="向左">◀</button>
+              <button type="button" class="pad-btn pad-dir pad-down" data-act="down" aria-label="下蹲">▼</button>
+              <button type="button" class="pad-btn pad-dir" data-act="right" aria-label="向右">▶</button>
+            </div>
+            <div class="action-cluster">
+              <button type="button" class="pad-btn pad-b" data-act="run" aria-label="冲刺或喷火">
+                <span class="pad-key">B</span>
+                <span class="pad-sub">冲/火</span>
+              </button>
+              <button type="button" class="pad-btn pad-a" data-act="jump" aria-label="跳跃或游泳">
+                <span class="pad-key">A</span>
+                <span class="pad-sub">跳跃</span>
+              </button>
+            </div>
+          </div>
         </div>
+
         <p class="help redcap-help">
-          方向 / WASD 移动 · 空格 / Z / K 跳跃（按住跳得更高）· X / Shift 冲刺（喷火帽可喷火）· 下蹲。<br />
-          顶问号砖、踩怪连击、踢龟壳、蘑菇变大、火花喷火、旗杆高度计分。镜头只向右滚，和早期超级马里奥一样。原创像素，非官方作品。
+          方向 / WASD 移动与下蹲 · 空格 / Z / K / ↑ 跳跃（长按跳更高 · 水中连按游泳）· X / J / Shift 冲刺与喷火 · P / Esc 暂停 · M 切换声音
         </p>
       </main>
     </div>
