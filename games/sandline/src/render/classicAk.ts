@@ -5,6 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {WEAPONS} from '../game/simulation';
 import type {Actor} from '../game/types';
+import {externalAssetsEnabled} from '../game/externalAssets';
 
 // The source view geometry uses GoldSrc-style units and +Z forward. Keep the
 // original hand proportions; the display scale below is fitted to the reference.
@@ -19,6 +20,7 @@ const vec=(x:number,y:number,z:number)=>new THREE.Vector3(x,y,z);
 function canonical(v:THREE.Vector3){return v.sub(ORIGIN).multiply(vec(UNIT,UNIT,-UNIT));}
 
 export function loadClassicAkAssets(anisotropy=1):Promise<void>{
+  if(!externalAssetsEnabled())return Promise.resolve();
   return loading??=(async()=>{
     const base=`${import.meta.env?.BASE_URL??'/'}assets/runtime/`;
     const [gun,arms]=await Promise.all(['cs16-ak47.glb','cs16-arms-rigged.glb'].map(file=>new GLTFLoader().loadAsync(base+file)));

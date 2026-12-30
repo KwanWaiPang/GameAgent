@@ -3,6 +3,7 @@ import { createWorld } from "./world.js";
 import { Player } from "./player.js";
 import { Sfx } from "./audio.js";
 import { createHud } from "./hud.js";
+import { createFxSystem } from "./fx.js";
 import {
   createArsenal,
   tryReload,
@@ -17,27 +18,55 @@ import {
   zoneMultiplier,
 } from "./weapons.js";
 import { createAssaultMode, createRoyaleMode } from "./modes.js";
-import { createAK47ViewModel, createPistolViewModel, createM4ViewModel, createShotgunViewModel, createSniperViewModel } from "./viewmodel.js";
+import {
+  createAK47ViewModel,
+  createPistolViewModel,
+  createM4ViewModel,
+  createShotgunViewModel,
+  createSniperViewModel,
+} from "./viewmodel.js";
 import { isTouchPlay, mountTouchControls } from "./touch.js";
 import { installLook, createStreak, orientStreak } from "./look.js";
 
+const _ejectPos = new THREE.Vector3();
+const _camRight = new THREE.Vector3();
+const _camFwd = new THREE.Vector3();
+const _blastDir = new THREE.Vector3();
+const _savedQuat = new THREE.Quaternion();
+const _shakeEuler = new THREE.Euler(0, 0, 0, "YXZ");
+
 export class Game {
-  constructor({ mode, onEnd, onQuit }) {
+  constructor({
+    mode,
+    mapId = null,
+    difficulty = "normal",
+    sensitivity = 1.0,
+    volume = 0.75,
+    onEnd,
+    onQuit,
+  }) {
     this.modeName = mode;
+    this.difficulty = difficulty;
     this.onEnd = onEnd;
     this.onQuit = onQuit;
     this.running = false;
     this.paused = false;
     this.clock = new THREE.Clock();
     this.sfx = new Sfx();
+    this.sfx.setVolume(volume);
     this.hud = createHud();
     this.enemies = [];
     this.loot = [];
     this.shooting = false;
     this.aiming = false;
     this.baseFov = 75;
-    this.adsFov = 38;
+    this.adsFov = 48;
     this._disposed = false;
+
+    this._swayX = 0;
+    this._swayY = 0;
+    this.multiKillCount = 0;
+    this.lastKillAt = 0;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(
@@ -46,11 +75,11 @@ export class Game {
       0.08,
       420
     );
-    // PointerLock 与后坐共用 YXZ；禁止出现 roll（侧身）
     this.camera.rotation.order = "YXZ";
     this._lookEuler = new THREE.Euler(0, 0, 0, "YXZ");
+
     try {
-      this.renderer = new THREE.WebGLRenderer({ antialias: true });
+      this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     } catch (e) {
       throw new Error("WEBGL");
     }
@@ -60,25 +89,31 @@ export class Game {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = mode === "royale" ? 1.05 : 1.45;
+    this.renderer.toneMappingExposure = mode === "royale" ? 1.08 : 1.38;
     document.body.appendChild(this.renderer.domElement);
 
-    const preferMap =
+    const urlMap =
       typeof location !== "undefined"
         ? new URLSearchParams(location.search).get("map")
         : null;
+    const preferMap = urlMap || (mapId && mapId !== "random" ? mapId : null);
+
     this.world = createWorld(this.scene, {
       size: mode === "royale" ? 210 : 170,
       mapId: preferMap || undefined,
     });
-    installLook(this.renderer, this.scene, {
+    this.lookAssets = installLook(this.renderer, this.scene, {
       assault: mode !== "royale",
       fog: this.scene.fog?.color || null,
     });
+    this.fx = createFxSystem(this.scene, this.world);
+
     this.player = new Player(this.camera, this.renderer.domElement, this.world);
+    this.player.setSensitivity(sensitivity);
+    this.player.onStep = (sprinting) => this.sfx.step(sprinting);
     this.arsenal = createArsenal("rifle");
 
-    // 第一人称武器（五枪）
+    // 第一人称武器（五款带战术手套与袖口）
     this.viewAk = createAK47ViewModel();
     this.viewM4 = createM4ViewModel();
     this.viewShotgun = createShotgunViewModel();
@@ -104,8 +139,7 @@ export class Game {
     this._enemyMeshCache = [];
     this._enemyMeshCacheAt = 0;
     this.switchUntil = 0;
-
-    this.hud.setMap?.(this.world.map);
+    this.switchDuration = 260;
 
     const ctx = {
       scene: this.scene,
@@ -113,9 +147,12 @@ export class Game {
       player: this.player,
       hud: this.hud,
       sfx: this.sfx,
+      fx: this.fx,
+      difficulty: this.difficulty,
       enemies: this.enemies,
       loot: this.loot,
       _game: this,
+      onBossThrowGrenade: (from, targetPos, boss) => this.handleBossGrenade(from, targetPos, boss),
     };
     Object.defineProperty(ctx, "arsenal", {
       get: () => this.arsenal,
@@ -128,7 +165,6 @@ export class Game {
     Object.defineProperty(ctx, "loadout", {
       get: () => this.loadout,
       set: (v) => {
-        // 兼容旧赋值：写入武器库并设为当前
         if (v?.def?.id) {
           this.arsenal.owned[v.def.id] = v;
           this.arsenal.activeId = v.def.id;
@@ -146,7 +182,6 @@ export class Game {
     this._onResize = () => this.onResize();
     this._onMouseDown = (e) => {
       if (e.button === 0) this.shooting = true;
-      // 右键开镜瞄准
       if (e.button === 2) {
         e.preventDefault();
         this.aiming = true;
@@ -156,6 +191,11 @@ export class Game {
       if (e.button === 0) this.shooting = false;
       if (e.button === 2) this.aiming = false;
     };
+    this._onMouseMove = (e) => {
+      if (!this.running || this.paused || !this.player.controls.isLocked) return;
+      this._swayX = THREE.MathUtils.clamp(this._swayX + (e.movementX || 0) * 0.015, -1, 1);
+      this._swayY = THREE.MathUtils.clamp(this._swayY + (e.movementY || 0) * 0.015, -1, 1);
+    };
     this._onContextMenu = (e) => {
       if (this.player?.controls?.isLocked || this.touchPlay) e.preventDefault();
     };
@@ -163,13 +203,7 @@ export class Game {
       if (!this.running || this.paused || this._ended) return;
       if (!this.player.controls.isLocked && !this.touchPlay) return;
       e.preventDefault();
-      const dir = e.deltaY > 0 ? 1 : -1;
-      if (cycleWeapon(this.arsenal, dir)) {
-        this.switchUntil = performance.now() + 280;
-        this.syncViewModel();
-        this.hud.setArsenal?.(this.arsenal);
-        // 滚轮不弹 toast，避免刷屏
-      }
+      this.cycleOwnedWeapon(e.deltaY > 0 ? 1 : -1, { toast: false });
     };
     this._onLock = () => this.onLock();
     this._onUnlock = () => this.onUnlock();
@@ -177,6 +211,7 @@ export class Game {
     window.addEventListener("resize", this._onResize);
     document.addEventListener("mousedown", this._onMouseDown);
     document.addEventListener("mouseup", this._onMouseUp);
+    document.addEventListener("mousemove", this._onMouseMove);
     document.addEventListener("contextmenu", this._onContextMenu);
     document.addEventListener("wheel", this._onWheel, { passive: false });
     this.player.controls.addEventListener("lock", this._onLock);
@@ -202,6 +237,26 @@ export class Game {
     return this.arsenal.active;
   }
 
+  setSensitivity(v) {
+    this.player?.setSensitivity(v);
+  }
+
+  setVolume(v) {
+    this.sfx?.setVolume(v);
+  }
+
+  cycleOwnedWeapon(dir = 1, opts = {}) {
+    if (cycleWeapon(this.arsenal, dir)) {
+      this.aiming = false;
+      this.switchUntil = performance.now() + this.switchDuration;
+      this.syncViewModel();
+      this.hud.setArsenal?.(this.arsenal);
+      if (opts.toast !== false) this.hud.toast?.(`切换 ${this.loadout.def.name}`);
+      return true;
+    }
+    return false;
+  }
+
   trySelectWeapon(id, opts = {}) {
     if (!this.arsenal.owned[id]) {
       const name = WEAPONS[id]?.name || id;
@@ -210,7 +265,8 @@ export class Game {
       return false;
     }
     if (!selectWeapon(this.arsenal, id)) return false;
-    this.switchUntil = performance.now() + 280;
+    this.aiming = false;
+    this.switchUntil = performance.now() + this.switchDuration;
     this.syncViewModel();
     this.hud.setArsenal?.(this.arsenal);
     if (opts.toast !== false) this.hud.toast?.(`切换 ${this.loadout.def.name}`);
@@ -223,12 +279,11 @@ export class Game {
     if (!this._hintShown) {
       this._hintShown = true;
       if (this.touchPlay) {
-        this.hud.toast?.("左摇杆移动 · 右半屏瞄准 · 射/镜/跳/蹲");
+        this.hud.toast?.("左摇杆移动 · 右半屏瞄准 · 射/镜/雷/枪");
       } else {
         const hint = document.getElementById("controlHint");
         hint?.classList.add("show");
-        this.hud.toast?.("R 换弹 · 右键开镜 · H 支援 · F 急救 · 1–5 切枪");
-        window.setTimeout(() => hint?.classList.remove("show"), 7000);
+        window.setTimeout(() => hint?.classList.remove("show"), 7500);
       }
     }
   }
@@ -236,6 +291,8 @@ export class Game {
   onUnlock() {
     this.aiming = false;
     this.shooting = false;
+    this.player?.clearKeys?.();
+    this.hud.setScope?.(false);
     if (this.touchPlay) return;
     if (!this.running || this._ended) return;
     this.paused = true;
@@ -246,6 +303,7 @@ export class Game {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.fx?.onResize?.();
   }
 
   resume() {
@@ -293,7 +351,7 @@ export class Game {
       if (!e.alive || e.gone || e.team !== "blue") continue;
       e.mesh.updateMatrixWorld(true);
       e.mesh.traverse((o) => {
-        if (o.isMesh) this._enemyMeshCache.push(o);
+        if (o.isMesh && !o.isSprite) this._enemyMeshCache.push(o);
       });
     }
     this._enemyMeshCacheAt = now;
@@ -313,9 +371,6 @@ export class Game {
     return { enemy, hitZone };
   }
 
-  /**
-   * 用 YXZ 欧拉读写视角。探头时保留少量 roll；其余时候清掉漂移侧倾。
-   */
   stabilizeLook() {
     const cam = this.camera;
     const e = this._lookEuler;
@@ -328,13 +383,11 @@ export class Game {
     cam.rotation.set(e.x, e.y, e.z, "YXZ");
   }
 
-  /** 后坐/回落：只改俯仰，保留当前探头侧倾 */
   applyLookPitch(delta) {
     const cam = this.camera;
     const e = this._lookEuler;
     e.setFromQuaternion(cam.quaternion, "YXZ");
-    const leanRoll = (this.player?.leanAmount || 0) * 0.16;
-    e.z = leanRoll;
+    e.z = (this.player?.leanAmount || 0) * 0.16;
     e.x += delta;
     const lim = Math.PI / 2 - 0.05;
     e.x = THREE.MathUtils.clamp(e.x, -lim, lim);
@@ -342,7 +395,6 @@ export class Game {
     cam.rotation.set(e.x, e.y, e.z, "YXZ");
   }
 
-  /** 触控拖视：与 PointerLock 相同的 YXZ，强制清掉 roll。 */
   applyLookDelta(dx, dy) {
     const cam = this.camera;
     const e = this._lookEuler;
@@ -354,22 +406,31 @@ export class Game {
     e.x = THREE.MathUtils.clamp(e.x, -lim, lim);
     cam.quaternion.setFromEuler(e);
     cam.rotation.set(e.x, e.y, e.z, "YXZ");
+    this._swayX = THREE.MathUtils.clamp(this._swayX + dx * 10, -1, 1);
+    this._swayY = THREE.MathUtils.clamp(this._swayY + dy * 10, -1, 1);
   }
 
-  /** H：吹号求助，红方队友清掩体、向玩家靠拢并优先攻击附近蓝方 */
+  /** H：吹号求助（含 12 秒冷却） */
   callForHelp() {
     const now = performance.now();
+    if (now < (this.player.helpCdUntil || 0)) {
+      const left = Math.ceil((this.player.helpCdUntil - now) / 1000);
+      this.hud.toast?.(`支援号角冷却中（${left}s）`);
+      return;
+    }
+    this.player.helpCdUntil = now + 12000;
     this._helpUntil = now + 14000;
     this.sfx.horn?.();
-    this.hud.toast?.("呼叫支援！队友正在赶来");
+    this.hud.toast?.("吹响支援号角！红方队友正在集结冲锋");
     const player = this.player;
     let focus = null;
-    let focusDist = 42;
+    let focusDist = 46;
     for (const e of this.enemies) {
       if (!e.alive || e.gone || e.team !== "blue") continue;
       const d = e.position.distanceTo(player.position);
-      if (d < focusDist) {
-        focusDist = d;
+      const score = e.isBoss ? d * 0.65 : d;
+      if (score < focusDist) {
+        focusDist = score;
         focus = e;
       }
     }
@@ -377,6 +438,127 @@ export class Game {
       if (!e.alive || e.gone || e.team !== "red") continue;
       e.respondToHelp?.(player, focus, now + 14000);
     }
+  }
+
+  /** G：玩家投掷战术破片手雷 */
+  throwPlayerGrenade(now) {
+    if (!this.player.alive) return;
+    if (this.player.grenades <= 0) {
+      this.hud.toast?.("没有破片手雷 · 可从弹药箱/手雷箱补充");
+      return;
+    }
+    if (now < this.player.grenadeCdUntil) return;
+    this.player.grenades -= 1;
+    this.player.grenadeCdUntil = now + 950;
+    this.sfx.grenadeThrow();
+
+    const origin = this.camera.getWorldPosition(new THREE.Vector3());
+    const dir = new THREE.Vector3();
+    this.camera.getWorldDirection(dir);
+    origin.addScaledVector(dir, 0.55);
+    origin.y -= 0.12;
+
+    this.fx.throwGrenade(origin, dir, {
+      team: "red",
+      speed: 18.5,
+      upBoost: 3.6,
+      fuse: 1.85,
+      radius: 8.2,
+      onBounce: (pos) => {
+        this.sfx.grenadeBounce(pos.distanceTo(this.player.position));
+      },
+      onExplode: (pos, radius) => {
+        this.sfx.explosion(pos.distanceTo(this.player.position));
+        for (const e of this.enemies) {
+          if (!e.alive || e.team !== "blue") continue;
+          const d = Math.hypot(e.position.x - pos.x, e.position.z - pos.z);
+          if (d > radius) continue;
+          // 墙体遮挡衰减
+          const eye = new THREE.Vector3(pos.x, 0.8, pos.z);
+          _blastDir.set(e.position.x - pos.x, 0.4, e.position.z - pos.z);
+          const len = _blastDir.length() || 1;
+          _blastDir.multiplyScalar(1 / len);
+          const wall = this.world.raycastSolid(eye, _blastDir, len);
+          const occluded = Number.isFinite(wall) && wall + 0.25 < len;
+          const falloff = 1 - (d / radius) * 0.72;
+          const dmg = Math.round(145 * falloff * (occluded ? 0.35 : 1));
+          if (dmg <= 2) continue;
+          const killed = e.damageBy(dmg, {
+            hitZone: "body",
+            armorPen: 0.92,
+            from: pos,
+          });
+          this.player.stats.damageDealt += Math.round(e.lastHitInfo?.dmgApplied ?? dmg);
+          this.hud.flashHit(false, e.lastHitInfo?.armored);
+          if (killed) {
+            this.player.stats.grenadeKills += 1;
+            this.registerPlayerKill(e, false);
+          }
+        }
+        // 贴脸自伤提示（低倍率保护）
+        const selfD = this.player.position.distanceTo(pos);
+        if (selfD < 3.6 && this.player.alive) {
+          this.player.damage(Math.round((1 - selfD / 3.6) * 26), pos);
+          this.hud.flashDamage(pos, this.player.controls.getObject().rotation.y, this.player.position);
+        }
+      },
+    });
+  }
+
+  /** Boss 投掷战术迫击雷（地面显示脉冲红圈预警，提供走位反制乐趣） */
+  handleBossGrenade(from, targetPos) {
+    if (!this.running || this._ended) return;
+    this.sfx.grenadeThrow();
+    this.hud.toast?.("⚠ 小心！蓝方指挥官投掷了高爆破片雷！");
+    const dir = targetPos.clone().sub(from);
+    const flatDist = Math.hypot(dir.x, dir.z) || 10;
+    dir.y = 0;
+    dir.normalize();
+
+    this.fx.throwGrenade(from, dir, {
+      team: "blue",
+      speed: Math.min(18, Math.max(9, flatDist * 0.72)),
+      upBoost: 5.5,
+      fuse: 2.25,
+      radius: 6.8,
+      onBounce: (pos) => this.sfx.grenadeBounce(pos.distanceTo(this.player.position)),
+      onExplode: (pos, radius) => {
+        this.sfx.explosion(pos.distanceTo(this.player.position));
+        if (this.player.alive) {
+          const pd = Math.hypot(this.player.position.x - pos.x, this.player.position.z - pos.z);
+          if (pd <= radius) {
+            const dmg = Math.round(46 * (1 - (pd / radius) * 0.7));
+            this.player.damage(dmg, pos);
+            this.sfx.hurt();
+            this.hud.flashDamage(pos, this.player.controls.getObject().rotation.y, this.player.position);
+          }
+        }
+        for (const ally of this.enemies) {
+          if (!ally.alive || ally.team !== "red") continue;
+          const ad = Math.hypot(ally.position.x - pos.x, ally.position.z - pos.z);
+          if (ad <= radius) {
+            ally.damageBy(Math.round(42 * (1 - (ad / radius) * 0.7)), { hitZone: "body", from: pos });
+          }
+        }
+      },
+    });
+  }
+
+  registerPlayerKill(enemy, headshot) {
+    const now = performance.now();
+    if (now - this.lastKillAt <= 4500) {
+      this.multiKillCount += 1;
+    } else {
+      this.multiKillCount = 1;
+    }
+    this.lastKillAt = now;
+    if (headshot) this.player.stats.headshots += 1;
+
+    this.sfx.kill?.(headshot, this.multiKillCount);
+    this.hud.flashKill?.(headshot, this.multiKillCount);
+    this.fovPunch = Math.min(10, this.fovPunch + (headshot ? 5.2 : 3.5));
+    this.fx?.addShake(headshot ? 0.24 : 0.16);
+    this.mode.onKill?.(enemy);
   }
 
   fireRay(origin, baseDir, spread, range, damage) {
@@ -391,7 +573,8 @@ export class Game {
     const targets = this.refreshEnemyMeshCache();
     const hitsEnemy = this.raycaster.intersectObjects(targets, false);
     const enemyHit = hitsEnemy[0];
-    const wallDist = this.world.raycastSolid(origin, dir, range);
+    const wallHit = this.world.raycastSolidDetail(origin, dir, range);
+    const wallDist = wallHit ? wallHit.dist : Infinity;
     const blocked =
       Number.isFinite(wallDist) &&
       (!enemyHit || wallDist + 0.05 < enemyHit.distance);
@@ -407,24 +590,37 @@ export class Game {
           hitZone,
           zoneMul,
           headshot,
+          armorPen: this.loadout.def.armorPen ?? 0.75,
           from: this.player.position,
         });
+        const hitInfo = enemy.lastHitInfo;
         hitSomething = true;
+        this.player.stats.damageDealt += Math.round(hitInfo?.dmgApplied ?? damage);
+
+        this.fx?.spawnEnemyHit(enemyHit.point, dir, {
+          headshot,
+          armored: !!hitInfo?.armored,
+          killed,
+        });
+
         if (headshot) this.sfx.headshot();
+        else if (hitInfo?.armored) this.sfx.armorHit();
         else this.sfx.hit();
-        this.hud.flashHit(headshot);
+
+        this.hud.flashHit(headshot, hitInfo?.armored);
+        if (hitInfo?.armorBroken) {
+          this.hud.toast?.(`击碎 ${enemy.archetypeLabel} 防弹护甲！`);
+        }
+
         if (killed) {
-          this.sfx.kill?.(headshot);
-          this.hud.flashKill?.(headshot);
-          this.fovPunch = Math.min(10, this.fovPunch + (headshot ? 5.5 : 3.8));
-          this.mode.onKill?.();
+          this.registerPlayerKill(enemy, headshot);
         }
       }
+    } else if (blocked && wallHit) {
+      this.fx?.spawnWallImpact(wallHit.point, wallHit.normal, wallHit.surface);
     }
 
-    const traceDist = blocked
-      ? wallDist
-      : enemyHit?.distance ?? range;
+    const traceDist = blocked ? wallDist : enemyHit?.distance ?? range;
     this.spawnTracer(origin, dir, traceDist, { team: "player" });
     this.muzzleLight.intensity = 7;
     return hitSomething;
@@ -447,45 +643,56 @@ export class Game {
     this.activeView?.kick();
     this.hud.flashFire();
 
+    // 抛射黄铜弹壳
+    if (this.activeView?.getEjectWorldPos) {
+      this.activeView.getEjectWorldPos(_ejectPos);
+      _camRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
+      _camFwd.set(0, 0, -1).applyQuaternion(this.camera.quaternion);
+      this.fx?.spawnCasing(_ejectPos, _camRight, _camFwd);
+    }
+
     const ads = this.aiming && !this.loadout.reloading;
     const kick = (def.kick ?? 0.024) * (ads ? 0.55 : 1);
-    // 更强枪口上扬 + FOV 冲击，回收稍慢以保留「枪感」
-    this.applyLookPitch(-kick * 1.08);
+    this.applyLookPitch(-kick * 1.05);
     this.kickRecover += kick * 0.78;
-    this.fovPunch = Math.min(9, this.fovPunch + kick * 95);
+    this.fovPunch = Math.min(8.5, this.fovPunch + kick * 85);
+    this.fx?.addShake(Math.min(0.22, kick * 2.2));
 
     const origin = this.camera.getWorldPosition(new THREE.Vector3());
     const baseDir = new THREE.Vector3();
     this.camera.getWorldDirection(baseDir);
 
     let spread = def.spread;
-    if (ads) spread *= def.adsSpreadMul ?? 0.28;
+    if (ads) spread *= def.adsSpreadMul ?? 0.25;
     else spread *= def.hipSpreadMul ?? 1;
 
     const moving = this._isMoving();
-    if ((this.player.keys.sprint || this.player.touchSprint) && moving) spread *= 1.55;
+    if (this.player.sprinting && moving) spread *= 1.55;
     else if (moving) spread *= 1.22;
-    if (this.player.crouching) spread *= 0.72;
+    if (this.player.crouching) spread *= 0.7;
 
     this.hud.setSpread?.(spread, ads);
 
     const pellets = def.pellets || 1;
     const range = def.range;
+    this.player.stats.shotsFired += 1;
+    let anyHit = false;
     for (let i = 0; i < pellets; i++) {
-      this.fireRay(origin, baseDir, spread, range, def.damage);
+      if (this.fireRay(origin, baseDir, spread, range, def.damage)) {
+        anyHit = true;
+      }
     }
+    if (anyHit) this.player.stats.shotsHit += 1;
   }
 
-  /** 多条弹道可并存：玩家黄、我方红、敌方蓝；对象池复用 */
   spawnTracer(origin, dir, dist, opts = {}) {
     const team = opts.team || (opts.enemy ? "blue" : "player");
-    // 弹道可视长度跟真实射程走，避免 AK 远射「打到了但曳光提前断」的错觉
-    const weaponRange = this.loadout?.def?.range ?? 85;
-    const cap = team === "player" ? Math.max(90, weaponRange) : 90;
+    const weaponRange = this.loadout?.def?.range ?? 95;
+    const cap = team === "player" ? Math.max(95, weaponRange) : 95;
     const len = Math.min(Math.max(dist, 0.05), cap);
     const end = origin.clone().addScaledVector(dir, len);
-    const color = team === "blue" ? 0x4fc3f7 : team === "red" ? 0xff6655 : 0xe8d48a;
-    const opacity = team === "player" ? 0.85 : 0.95;
+    const color = team === "blue" ? 0x4fc3f7 : team === "red" ? 0xff6e5a : 0xffe49e;
+    const opacity = team === "player" ? 0.88 : 0.94;
 
     let entry = this.tracerPool.pop();
     if (!entry) {
@@ -495,13 +702,17 @@ export class Game {
     entry.mat.uniforms.uColor.value.setHex(color);
     entry.mat.uniforms.uOpacity.value = opacity;
     entry.line.visible = true;
-    const width = team === "player" ? 0.045 : 0.028;
+    const width = team === "player" ? 0.045 : 0.03;
     orientStreak(entry.line, origin.x, origin.y, origin.z, end.x, end.y, end.z, this.camera, width);
     this.scene.add(entry.line);
     this.tracers.push({
       ...entry,
-      ax: origin.x, ay: origin.y, az: origin.z,
-      bx: end.x, by: end.y, bz: end.z,
+      ax: origin.x,
+      ay: origin.y,
+      az: origin.z,
+      bx: end.x,
+      by: end.y,
+      bz: end.z,
       width,
       life: team === "player" ? 0.09 : 0.16,
       maxLife: team === "player" ? 0.09 : 0.16,
@@ -514,9 +725,14 @@ export class Game {
       const t = this.tracers[i];
       t.life -= dt;
       if (t.mat?.uniforms?.uOpacity) {
-        t.mat.uniforms.uOpacity.value = Math.max(0, t.fade * (t.life > 0 ? t.life / (t.maxLife || 0.09) : 0));
-        if (t.life > 0) orientStreak(t.line, t.ax, t.ay, t.az, t.bx, t.by, t.bz, this.camera, t.width);
-      } else if (t.mat) t.mat.opacity = Math.max(0, t.fade * (t.life > 0 ? 1 : 0));
+        t.mat.uniforms.uOpacity.value = Math.max(
+          0,
+          t.fade * (t.life > 0 ? t.life / (t.maxLife || 0.09) : 0)
+        );
+        if (t.life > 0) {
+          orientStreak(t.line, t.ax, t.ay, t.az, t.bx, t.by, t.bz, this.camera, t.width);
+        }
+      }
       if (t.life <= 0) {
         this.scene.remove(t.line);
         t.line.visible = false;
@@ -547,85 +763,122 @@ export class Game {
       if (this.player.consumeHelpRequest?.()) {
         this.callForHelp();
       }
-      if (this.player.consumeMedkitRequest?.()) {
-        const used = this.player.tryUseMedkit?.(40);
-        if (used === "used") this.hud.toast?.("使用急救包");
-        else if (used === "full") this.hud.toast?.("生命已满");
-        else this.hud.toast?.("没有急救包");
+      if (this.player.consumeGrenadeRequest?.()) {
+        this.throwPlayerGrenade(now);
       }
-      // 空仓自动换弹
+      if (this.player.consumeMedkitRequest?.()) {
+        const used = this.player.tryUseMedkit?.(45);
+        if (used === "used") {
+          this.sfx.pickup();
+          this.hud.toast?.("使用急救包 +45 生命");
+        } else if (used === "full") {
+          this.hud.toast?.("生命值已满");
+        } else {
+          this.hud.toast?.("没有急救包 · 可拾取绿色医疗箱");
+        }
+      }
+
       if (!this.loadout.reloading && this.loadout.mag <= 0 && this.loadout.reserve > 0) {
         tryReload(this.loadout, now, this.sfx);
       }
       this.player.update(dt);
 
+      const isAds =
+        this.aiming &&
+        !this.loadout.reloading &&
+        !(this.loadout.chamberUntil && now < this.loadout.chamberUntil);
+      const isScoped = !!(isAds && this.loadout?.def?.scoped);
+      this.hud.setScope?.(isScoped);
+
       const adsFov = this.loadout?.def?.adsFov ?? this.adsFov;
-      const wantFov =
-        (this.aiming && !this.loadout.reloading ? adsFov : this.baseFov) +
-        this.fovPunch;
+      const sprintFovBoost = this.player.sprinting && this._isMoving() && !isAds ? 3.5 : 0;
+      const wantFov = (isAds ? adsFov : this.baseFov + sprintFovBoost) + this.fovPunch;
       this.camera.fov = THREE.MathUtils.lerp(
         this.camera.fov,
         wantFov,
-        1 - Math.pow(0.0008, dt)
+        1 - Math.pow(0.0006, dt)
       );
       this.camera.updateProjectionMatrix();
-      if (this.fovPunch > 0.01) {
-        this.fovPunch = Math.max(0, this.fovPunch - dt * 26);
-      } else {
-        this.fovPunch = 0;
-      }
+      this.fovPunch = this.fovPunch > 0.01 ? Math.max(0, this.fovPunch - dt * 26) : 0;
 
-      // 待机准星随姿态收放
       {
         const def = this.loadout.def;
-        let sp = def.spread * (this.aiming && !this.loadout.reloading ? def.adsSpreadMul ?? 0.28 : def.hipSpreadMul ?? 1);
+        let sp = def.spread * (isAds ? def.adsSpreadMul ?? 0.25 : def.hipSpreadMul ?? 1);
         const moving = this._isMoving();
-        if ((this.player.keys.sprint || this.player.touchSprint) && moving) sp *= 1.55;
+        if (this.player.sprinting && moving) sp *= 1.55;
         else if (moving) sp *= 1.22;
-        if (this.player.crouching) sp *= 0.72;
-        this.hud.setSpread?.(sp, this.aiming && !this.loadout.reloading);
+        if (this.player.crouching) sp *= 0.7;
+        this.hud.setSpread?.(sp, isAds);
       }
 
       if (this.kickRecover > 0.0001) {
-        const step = Math.min(this.kickRecover, this.kickRecover * 7.2 * dt + 0.0015);
+        const step = Math.min(this.kickRecover, this.kickRecover * 7.5 * dt + 0.0015);
         this.applyLookPitch(step);
         this.kickRecover -= step;
       } else {
         this.kickRecover = 0;
       }
 
-      // 每帧清 roll，避免鼠标+后坐欧拉漂移成侧身
       this.stabilizeLook();
 
       if (this.shooting) this.shoot(now);
 
       const moving = this._isMoving();
+      this._swayX = THREE.MathUtils.lerp(this._swayX, 0, 1 - Math.pow(0.001, dt));
+      this._swayY = THREE.MathUtils.lerp(this._swayY, 0, 1 - Math.pow(0.001, dt));
+
+      const switchAlpha =
+        now < this.switchUntil
+          ? 1 - (this.switchUntil - now) / this.switchDuration
+          : 1;
+      const chamberAlpha =
+        this.loadout.chamberUntil && now < this.loadout.chamberUntil
+          ? 1 - (this.loadout.chamberUntil - now) / (this.loadout.def.chamberMs || 1250)
+          : 0;
+
       this.syncViewModel();
       this.activeView?.update(dt, moving, this.loadout.reloading, {
-        aiming: this.aiming && !this.loadout.reloading,
+        aiming: isAds,
         crouching: this.player.crouching,
+        sprinting: this.player.sprinting,
+        swayX: this._swayX,
+        swayY: this._swayY,
+        switchAlpha,
+        chamberAlpha,
       });
 
       this.refreshEnemyMeshCache(true);
 
+      let activeBoss = null;
       for (const e of this.enemies) {
+        if (e.alive && e.isBoss && e.team === "blue") activeBoss = e;
         e._lootList = this.loot;
         e.update(dt, this.player, this.enemies, (shot) => {
           if (!shot) return;
-          this.sfx.enemyShoot(shot.dist);
+          this.sfx.enemyShoot(shot.dist, shot.weaponId);
           const wantDist = shot.traceDist ?? shot.dist ?? 40;
-          const wallDist = this.world.raycastSolid(shot.origin, shot.dir, wantDist + 1);
-          const blocked = Number.isFinite(wallDist) && wallDist + 0.08 < (shot.hit ? shot.traceDist : shot.dist);
+          const wallHit = this.world.raycastSolidDetail(shot.origin, shot.dir, wantDist + 1);
+          const wallDist = wallHit ? wallHit.dist : Infinity;
+          const blocked =
+            Number.isFinite(wallDist) &&
+            wallDist + 0.08 < (shot.hit ? shot.traceDist : shot.dist);
           const traceDist = blocked ? wallDist : wantDist;
           this.spawnTracer(shot.origin, shot.dir, traceDist, {
             team: shot.team || e.team,
           });
-          if (blocked || !shot.hit) return;
+          if (blocked) {
+            if (wallHit && shot.dist < 34 && Math.random() < 0.45) {
+              this.fx?.spawnWallImpact(wallHit.point, wallHit.normal, wallHit.surface);
+            }
+            return;
+          }
+          if (!shot.hit) return;
           if (shot.targetKind === "player") {
             if (shot.team === "blue" && this.player.alive) {
               const from = shot.origin || e.position;
               this.player.damage(shot.damage, from);
               this.sfx.hurt();
+              this.fx?.addShake(Math.min(0.32, shot.damage * 0.018));
               this.hud.flashDamage(
                 from,
                 this.player.controls.getObject().rotation.y,
@@ -643,32 +896,59 @@ export class Game {
             headshot: hitZone === "head",
             from: e.position,
           });
-          // 击杀统计只计玩家本人，队友击杀不计入
         });
       }
       for (let i = this.enemies.length - 1; i >= 0; i--) {
         if (this.enemies[i].gone) this.enemies.splice(i, 1);
       }
 
+      this.hud.setBoss?.(activeBoss);
+      this.fx?.update(dt, this.camera, this.player.position);
       this.updateTracers(dt);
       const result = this.mode.update(dt);
       this.hud.updatePlayer(this.player, this.loadout);
+      this.hud.updateRadar?.({
+        player: this.player,
+        yaw: this.player.controls.getObject().rotation.y,
+        world: this.world,
+        enemies: this.enemies,
+        loot: this.loot,
+        radarState: this.mode.getRadarState?.() || {},
+      });
       this.hud.tick(dt);
 
       if (result?.done) {
         this._ended = true;
         this.running = false;
+        this.hud.setScope?.(false);
         this.player.unlock();
         if (result.win) this.sfx.win();
         else this.sfx.lose();
-        this.onEnd?.(result);
+        this.onEnd?.({
+          ...result,
+          stats: { ...this.player.stats },
+        });
       }
     } else {
       this.hud.tick(dt);
     }
 
     this.touch?.setVisible(this.running && !this.paused && !this._ended);
-    this.renderer.render(this.scene, this.camera);
+
+    // 渲染前施加瞬时屏幕震动，渲染后立即还原，绝不污染玩家准星朝向
+    const shake = this.fx ? this.fx.sampleShake() : null;
+    if (shake && (shake.pitch || shake.yaw || shake.roll)) {
+      _savedQuat.copy(this.camera.quaternion);
+      _shakeEuler.setFromQuaternion(this.camera.quaternion, "YXZ");
+      _shakeEuler.x += shake.pitch;
+      _shakeEuler.y += shake.yaw;
+      _shakeEuler.z += shake.roll;
+      this.camera.quaternion.setFromEuler(_shakeEuler);
+      this.renderer.render(this.scene, this.camera);
+      this.camera.quaternion.copy(_savedQuat);
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
   }
 
   dispose() {
@@ -703,6 +983,10 @@ export class Game {
       t.mat?.dispose?.();
     }
     this.tracerPool.length = 0;
+    this.fx?.dispose?.();
+    this.lookAssets?.env?.dispose?.();
+    this.lookAssets?.dome?.geometry?.dispose?.();
+    this.lookAssets?.dome?.material?.dispose?.();
     this.world?.dispose?.();
     this.player.dispose();
     this.player.controls.removeEventListener("lock", this._onLock);
@@ -710,6 +994,7 @@ export class Game {
     window.removeEventListener("resize", this._onResize);
     document.removeEventListener("mousedown", this._onMouseDown);
     document.removeEventListener("mouseup", this._onMouseUp);
+    document.removeEventListener("mousemove", this._onMouseMove);
     document.removeEventListener("contextmenu", this._onContextMenu);
     document.removeEventListener("wheel", this._onWheel);
     this.hud.hide();

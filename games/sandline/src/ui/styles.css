@@ -387,3 +387,36 @@ body.map-art #game-ui,body.map-art #qa-panel{display:none!important}
 @media(max-height:470px) and (orientation:landscape){.supply-shop-overlay{padding:7px max(12px,env(safe-area-inset-right)) 7px max(12px,env(safe-area-inset-left))}.shop-header{padding:5px 12px;gap:10px}.shop-header h2{font-size:19px}.shop-wallet strong{font-size:22px}.shop-header .icon-button{height:44px;width:44px}.shop-status{padding:5px 12px;font-size:11px}.shop-scroll{padding:0 12px 9px}.shop-instructions{font-size:10px;margin:6px 0}.shop-product-art{height:52px}.shop-product{min-height:119px}.shop-product>strong{font-size:13px}.shop-product-detail{font-size:9px}.shop-product>small{font-size:9px}.shop-footer{padding:8px 12px}.shop-footer>span{display:none}.shop-equipment>small{margin-left:0}}
 @media(max-width:560px){.shop-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-header{padding-inline:12px}.shop-scroll{padding-inline:12px}.shop-status{padding-inline:12px}.shop-footer>span{display:none}}
 .hub-home{color:#e7c68b;text-decoration:none;margin-right:8px}.hub-home:hover{color:#fff4df}
+
+
+/* v0.5 Tactical Polish: 3-column deployment selector, hitmarkers, callouts, Boss HUD, Tab peek & legible controls */
+.menu-content{width:min(476px,45vw)}
+.deployment-options{grid-template-columns:1.05fr 1.28fr .78fr;gap:10px}
+.mode-choice label,.map-choice-label{font-size:11px;margin-bottom:7px;line-height:1.2;color:#d6ddcb}
+.mode-choice select,.map-select-wrap select{font-size:13px;padding:10px 10px}
+.map-select-wrap select{padding-right:34px}
+.map-select-wrap>svg{right:10px;width:16px;height:16px}
+@media(max-width:960px){
+ .deployment-options{grid-template-columns:1fr 1fr}
+ .difficulty-choice{grid-column:1/-1}
+}
+.desktop-controls{background:#0e1715bf;border:1px solid #cdb47f38;padding:4px 12px;border-radius:3px;backdrop-filter:blur(4px);color:#ecf0dc;text-shadow:0 1px 2px #000}
+.desktop-controls span{color:#c0cbb2}
+.aim-focus-vignette{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:radial-gradient(circle at 50% 50%,transparent 52%,#070e0d8c 100%)}
+.game-ui.is-aiming .aim-focus-vignette{opacity:1}
+.game-ui.is-aiming .crosshair{color:#ffe09b;--spread:3.5px!important}
+.crosshair.is-armor-hit .hitmark{background:linear-gradient(#8ee6ff,#8ee6ff) top left/8px 1.5px no-repeat,linear-gradient(#8ee6ff,#8ee6ff) top right/8px 1.5px no-repeat,linear-gradient(#8ee6ff,#8ee6ff) bottom left/8px 1.5px no-repeat,linear-gradient(#8ee6ff,#8ee6ff) bottom right/8px 1.5px no-repeat}
+.crosshair.is-headshot-hit .hitmark{left:-13px;top:-13px;width:27px;height:27px;background:linear-gradient(#ff6a4d,#ff6a4d) top left/9px 2px no-repeat,linear-gradient(#ff6a4d,#ff6a4d) top right/9px 2px no-repeat,linear-gradient(#ff6a4d,#ff6a4d) bottom left/9px 2px no-repeat,linear-gradient(#ff6a4d,#ff6a4d) bottom right/9px 2px no-repeat;filter:drop-shadow(0 0 4px #ff6a4daa)}
+.combat-callout{position:absolute;left:50%;top:35%;transform:translateX(-50%);padding:5px 16px;background:linear-gradient(90deg,transparent,#16211de6 18%,#16211de6 82%,transparent);border-top:1px solid #f0c97d88;border-bottom:1px solid #f0c97d55;color:#ffe19c;font-size:13px;font-weight:700;letter-spacing:2px;white-space:nowrap;pointer-events:none;text-shadow:0 2px 8px #000}
+.boss-status{margin-top:4px;padding-top:5px;border-top:1px solid #ff8c6644}
+.boss-status-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}
+.boss-status-head strong{font-size:12px;color:#ffb494;letter-spacing:.5px}
+.boss-status-head span{font-size:10px;color:#ffe4c4;font-variant-numeric:tabular-nums}
+.boss-track{height:5px;margin-top:4px;background:#3a1d17cc;border:1px solid #ff8b6655;overflow:hidden}
+.boss-track i{display:block;height:100%;background:linear-gradient(90deg,#d94832,#ff9d5c);transition:width .15s}
+.upgrade-options strong{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.upgrade-options strong b{font-size:10px;font-weight:600;padding:1px 6px;background:#19231a;border:1px solid #d5bc8355;color:#f3cf88}
+.result-panel{width:min(440px,100%)}
+.result-stats{flex-wrap:wrap;gap:14px 24px}
+.game-ui.is-tab-peek:not(.is-menu):not(.is-paused):not(.is-result):not(.is-shop) .ranking-overlay{display:flex;pointer-events:none;background:#0c151378;backdrop-filter:blur(3px)}
+.game-ui.is-tab-peek .ranking-panel>.primary-button,.game-ui.is-tab-peek .ranking-panel .panel-heading>.icon-button,.game-ui.is-tab-peek .ranking-panel>small{display:none}

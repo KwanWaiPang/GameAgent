@@ -3,25 +3,26 @@ import {Simulation} from './simulation';
 import {EMPTY_INPUT} from './types';
 import {LOADOUTS} from './loadouts';
 import {getActiveMap} from './map';
+import {mapPlayableModes} from './offlineModes';
 
 /** Deterministic range for inspecting the real round banner, carryover and shop.
  * Only positions/return fire are arranged; damage, rewards and transitions are real. */
 export function bountyRoundQA(sim:Simulation){
- if(getActiveMap().id!=='bloodstrike')throw new Error('Bloodstrike map required');
- sim.seed(42);sim.start();const s=sim.state,p=s.player,map=getActiveMap(),spawn=map.blueSpawns[0];
+ if(!mapPlayableModes().includes('bounty'))throw new Error('Bounty-capable map required');
+ sim.seed(42);sim.start('bounty');const s=sim.state,p=s.player,map=getActiveMap(),spawn=map.blueSpawns[0],sy=spawn.y??0;
  for(const a of s.actors)if(!a.player)for(const gun of Object.values(a.guns))gun.cooldown=Infinity;
  for(const target of s.actors.filter(a=>a.team==='red')){
   for(let frame=0;frame<600&&target.health>0;frame++){
    for(const other of s.actors)if(other!==p&&other!==target&&other.health>0){
-    const point=map.redSpawns[other.id%map.redSpawns.length];Object.assign(other,point,{groundY:point.y,verticalSpeed:0});
+    const point=map.redSpawns[other.id%map.redSpawns.length];Object.assign(other,point,{y:point.y??0,groundY:point.y??0,verticalSpeed:0});
    }
-   Object.assign(p,spawn,{groundY:spawn.y,verticalSpeed:0,yaw:0,pitch:Math.atan2(-.42,2),spread:0});
-   Object.assign(target,{x:spawn.x,z:spawn.z-2,y:spawn.y,groundY:spawn.y,verticalSpeed:0,crouched:false});
+   Object.assign(p,spawn,{y:sy,groundY:sy,verticalSpeed:0,yaw:0,pitch:Math.atan2(-.42,2),spread:0});
+   Object.assign(target,{x:spawn.x,z:spawn.z-2,y:sy,groundY:sy,verticalSpeed:0,crouched:false});
    sim.update(1/60,{...EMPTY_INPUT,fire:true});
   }
   if(target.health>0)throw new Error('Target did not fall to real hitscan');
  }
- return {test:'bloodstrike-first-round',phase:s.phase,kills:p.kills,money:p.money,score:[s.blueScore,s.redScore],passed:s.phase==='roundEnd'&&s.blueScore===1&&p.money===800+p.kills*600};
+ return {test:'bounty-first-round',map:map.id,phase:s.phase,kills:p.kills,money:p.money,score:[s.blueScore,s.redScore],passed:s.phase==='roundEnd'&&s.blueScore===1&&p.money===800+p.kills*600};
 }
 
 /** Authored debug-panel scenarios. Real fire/contact and public mode actions

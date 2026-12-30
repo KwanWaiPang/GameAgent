@@ -2,8 +2,10 @@ import {VOICE_ASSET_DIRECTORY} from './voiceAssetVersion';
 import {VOICE_IDS,VoiceQueue,voiceCues} from './voiceCues';
 import {isHandgun,type GameEvent,type GameSnapshot,type WeaponKind} from '../game/types';
 import {WEAPONS} from '../game/simulation';
+import {externalAssetsEnabled} from '../game/externalAssets';
+import {renderProceduralSound} from './proceduralAudio';
 
-const SOUND_LIBRARY = [
+export const SOUND_LIBRARY = [
   'rifle-shot', 'pistol-shot', 'smg-shot', 'shotgun-shot', 'shot-tail', 'weapon-mech',
   'grenade-explosion', 'grenade-distant', 'reload-out', 'reload-in', 'reload-bolt',
   'pistol-out', 'pistol-in', 'shotgun-pump', 'step-1', 'step-2', 'step-3', 'step-4',
@@ -193,11 +195,35 @@ export class GameAudio {
     }
   }
 
+  private synthesizeBuffer(ctx:AudioContext, id:Asset):AudioBuffer {
+    const pcm = renderProceduralSound(id, ctx.sampleRate);
+    const buffer = ctx.createBuffer(1, Math.max(1, pcm.length), ctx.sampleRate);
+    buffer.getChannelData(0).set(pcm);
+    return buffer;
+  }
+
   private loadAssets(force=false):Promise<void> {
     if (this.loading) return this.loading;
     if (!this.ctx || this.buffers.size === ASSETS.length || (!force && performance.now() < this.nextLoadAttemptAt)) return Promise.resolve();
     const ctx = this.ctx;
     this.nextLoadAttemptAt = performance.now() + 5000;
+
+    if (!externalAssetsEnabled()) {
+      for (const id of ASSETS) {
+        if (!this.buffers.has(id)) {
+          this.buffers.set(id, this.synthesizeBuffer(ctx, id));
+          this.errors.delete(id);
+        }
+      }
+      this.ensureScene();
+      const queued = this.pending; this.pending = [];
+      for (const item of queued) {
+        if (performance.now() - item.queuedAt < 200) this.play(item.event, item.distance, item.pan);
+        else this.skipped++;
+      }
+      return Promise.resolve();
+    }
+
     this.loading = Promise.all(ASSETS.filter(id => !this.buffers.has(id)).map(async id => {
       let stage:ErrorStage = 'fetch';
       const controller = new AbortController();
@@ -208,11 +234,12 @@ export class GameAudio {
         if (!response.ok) throw new Error(`HTTP ${response.status}: ${id}.wav`);
         const bytes = await response.arrayBuffer();
         clearTimeout(timeout); stage = 'decode';
-        // Callback form also works on older WebKit. Fetch and decode failures
-        // are identified separately instead of being reported as muted audio.
         const buffer = await new Promise<AudioBuffer>((resolve, reject) => ctx.decodeAudioData(bytes, resolve, reject));
         this.buffers.set(id, buffer); this.errors.delete(id);
-      } catch (error) { this.issue(id, stage, error); }
+      } catch {
+        this.buffers.set(id, this.synthesizeBuffer(ctx, id));
+        this.errors.delete(id);
+      }
       finally { clearTimeout(timeout); }
     })).then(() => {
       this.loading = null; this.ensureScene();

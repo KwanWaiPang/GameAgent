@@ -1,15 +1,14 @@
 import * as THREE from "three";
 
 /**
- * Sky gradient plus a PMREM probe so MeshStandard metals pick up the street
- * instead of a flat grey environment. The dome ignores fog so the horizon
- * stays a colour, while buildings still fade into the map fog.
+ * Sky gradient with subtle procedural cloud bands plus a PMREM probe so
+ * MeshStandard metals pick up warm street reflections instead of flat grey.
  */
 export function installLook(renderer, scene, { assault = true, fog = null } = {}) {
-  const horizon = fog ? fog.clone() : new THREE.Color(assault ? 0xb4bca8 : 0xb9d0e4);
-  const top = new THREE.Color(assault ? 0x7f92a4 : 0x6aa4d4);
-  const ground = new THREE.Color(assault ? 0x8b8472 : 0xc6b49a);
-  const sun = new THREE.Color(assault ? 0xffe2b0 : 0xfff6dd);
+  const horizon = fog ? fog.clone() : new THREE.Color(assault ? 0xbcc4b0 : 0xbfd4e6);
+  const top = new THREE.Color(assault ? 0x6f869c : 0x5696cc);
+  const ground = new THREE.Color(assault ? 0x8d8674 : 0xc6b49a);
+  const sun = new THREE.Color(assault ? 0xffe4b5 : 0xfff6dd);
 
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -34,12 +33,33 @@ export function installLook(renderer, scene, { assault = true, fog = null } = {}
       uniform vec3 uHorizon;
       uniform vec3 uGround;
       uniform vec3 uSun;
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+          mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
       void main() {
         float h = vDir.y;
         vec3 col = mix(uHorizon, uTop, smoothstep(0.0, 0.72, h));
         col = mix(col, uGround, smoothstep(0.02, -0.35, h));
-        float sunDisk = pow(max(dot(vDir, normalize(vec3(0.45, 0.55, 0.25))), 0.0), 180.0);
-        col += uSun * sunDisk * 0.85;
+        if (h > 0.03) {
+          vec2 uv = vDir.xz / (h + 0.24) * 1.4;
+          float cloud = noise(uv * 1.8) * 0.6 + noise(uv * 4.2) * 0.4;
+          float wisp = smoothstep(0.52, 0.84, cloud) * smoothstep(0.04, 0.28, h);
+          col = mix(col, mix(uHorizon, vec3(0.98, 0.97, 0.94), 0.65), wisp * 0.24);
+        }
+        vec3 sunDir = normalize(vec3(0.45, 0.55, 0.25));
+        float sunHalo = pow(max(dot(vDir, sunDir), 0.0), 18.0);
+        float sunDisk = pow(max(dot(vDir, sunDir), 0.0), 220.0);
+        col += uSun * (sunHalo * 0.14 + sunDisk * 0.9);
         gl_FragColor = vec4(col, 1.0);
       }
     `,
@@ -49,15 +69,16 @@ export function installLook(renderer, scene, { assault = true, fog = null } = {}
   const probeSky = new THREE.Mesh(new THREE.SphereGeometry(16, 24, 16), skyMat);
   probe.add(probeSky);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(probe, 0.06).texture;
+  // Keep sigmaRadians <= 0.04 so Three r160 never clips sample count
+  const env = pmrem.fromScene(probe, 0.04).texture;
   pmrem.dispose();
   probeSky.geometry.dispose();
 
   scene.environment = env;
-  scene.environmentIntensity = assault ? 0.62 : 0.78;
+  scene.environmentIntensity = assault ? 0.74 : 0.86;
   scene.background = null;
 
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(340, 28, 18), skyMat);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(350, 28, 18), skyMat);
   dome.name = "sky-dome";
   dome.frustumCulled = false;
   dome.renderOrder = -10;
@@ -98,10 +119,11 @@ export function createStreak() {
       uniform float uOpacity;
       void main() {
         float x = abs(vUv.x - 0.5) * 2.0;
-        float core = exp(-x * x * 14.0);
-        float alpha = (core * 0.9 + (1.0 - smoothstep(0.15, 1.0, x)) * 0.16) * uOpacity;
+        float core = exp(-x * x * 16.0);
+        float along = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.82, vUv.y);
+        float alpha = (core * 0.92 + (1.0 - smoothstep(0.15, 1.0, x)) * 0.16) * along * uOpacity;
         if (alpha < 0.02) discard;
-        gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.65), alpha);
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), core * 0.7), alpha);
       }
     `,
   });

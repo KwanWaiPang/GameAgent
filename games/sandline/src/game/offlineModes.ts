@@ -12,8 +12,17 @@ export const PLAYABLE_MODES = {
  bounty:{name:'自由交火 · 赏金回合',description:'3v3 / 5v5 / 8v8 / 10v10 · 首局手枪 · 赏金跨局买枪 · 全歼赢一局 · 先赢 3 回合'},
 } as const;
 export type PlayableMode=keyof typeof PLAYABLE_MODES;
-export function mapPlayableModes(mapId:MapId=getActiveMap().id):PlayableMode[]{return mapId==='bloodstrike'?['bounty']:mapId==='assault'?['hostageRescue']:mapId==='dust2'?['demolition']:['deathmatch','knifeOnly','pistolOnly','armsRace','defense'];}
-export function modeForMap(requested:GameMode,mapId:MapId=getActiveMap().id):GameMode{return mapId==='bloodstrike'?'bounty':mapId==='assault'?'hostageRescue':mapId==='dust2'?'demolition':requested==='bounty'||requested==='demolition'||requested==='hostageRescue'?'deathmatch':requested;}
+export function mapPlayableModes(mapId:MapId=getActiveMap().id):PlayableMode[]{
+ if(mapId==='bloodstrike')return ['bounty'];
+ if(mapId==='assault')return ['hostageRescue'];
+ if(mapId==='dust2')return ['demolition'];
+ if(mapId==='snow')return ['deathmatch','bounty','defense','armsRace','pistolOnly','knifeOnly'];
+ return ['deathmatch','bounty','demolition','defense','armsRace','pistolOnly','knifeOnly'];
+}
+export function modeForMap(requested:GameMode,mapId:MapId=getActiveMap().id):PlayableMode{
+ const allowed=mapPlayableModes(mapId);
+ return allowed.includes(requested as PlayableMode)?requested as PlayableMode:allowed[0];
+}
 export const BOUNTY_KILL_REWARD=600;
 export const MODE_STORAGE_KEY='sandline-mode-v1';
 export function parseMode(value:string|null):PlayableMode{return value&&Object.hasOwn(PLAYABLE_MODES,value)?value as PlayableMode:'deathmatch';}
@@ -32,7 +41,10 @@ export const DEFENSE_WAVE_SECONDS=210;
 export const DEFENSE_UPGRADES={
  reload:{name:'快速装填',description:'你的换弹时间 −10%，最多 −30%'},
  armor:{name:'加固护甲',description:'全队波间护甲 +15，最高 95'},
- heal:{name:'战斗急救',description:'你每次击杀恢复 6 生命，最高 18'},
+ heal:{name:'战斗急救',description:'你每次击杀恢复 8 生命，最高 24'},
+ damage:{name:'穿甲弹芯',description:'你的枪械与手雷伤害 +12%，最多 +36%'},
+ fortify:{name:'工事加固',description:'立即修复据点 25 耐久，受袭损耗 −15%'},
+ bounty:{name:'战术赏金',description:'立即获得 $600，击杀赏金 +35%'},
 } as const;
 export type DefenseUpgrade=keyof typeof DEFENSE_UPGRADES;
 export interface DefenseState {
@@ -43,10 +55,23 @@ export interface DefenseState {
 }
 export function createDefense():DefenseState{
  const point=getActiveMap().blueSpawns[0];
- return {wave:0,completed:0,total:DEFENSE_WAVES,health:100,maxHealth:100,site:{x:point.x,y:point.y??0,z:point.z,radius:3},enemiesTotal:0,remaining:0,attackers:0,timeLeft:DEFENSE_WAVE_SECONDS,upgradePending:false,upgrades:{reload:0,armor:0,heal:0},reason:''};
+ return {wave:0,completed:0,total:DEFENSE_WAVES,health:100,maxHealth:100,site:{x:point.x,y:point.y??0,z:point.z,radius:3},enemiesTotal:0,remaining:0,attackers:0,timeLeft:DEFENSE_WAVE_SECONDS,upgradePending:false,upgrades:{reload:0,armor:0,heal:0,damage:0,fortify:0,bounty:0},reason:''};
 }
-export function defenseWave(wave:number):{weapon:WeaponKind;armor:number}[]{
+export interface DefenseWaveSpec {
+ weapon:WeaponKind;
+ armor:number;
+ health?:number;
+ isBoss?:boolean;
+ name?:string;
+}
+export function defenseWave(wave:number):DefenseWaveSpec[]{
  const count=Math.min(10,3+wave);
  const weapons:WeaponKind[]=wave<=2?['pistol','smg','smg','rifle']:wave<=4?['smg','rifle','shotgun','m4']:wave<=6?['rifle','m4','shotgun','sniper','smg']:['m4','rifle','sniper','shotgun','smg'];
- return Array.from({length:count},(_,i)=>({weapon:weapons[i%weapons.length],armor:wave>=7?40:wave>=4?20:0}));
+ const list:DefenseWaveSpec[]=Array.from({length:count},(_,i)=>({weapon:weapons[i%weapons.length],armor:wave>=7?40:wave>=4?20:0}));
+ if(wave===4&&list.length>0){
+  list[0]={weapon:'m4',armor:90,health:260,isBoss:true,name:'★ 沙线突击队长'};
+ }else if(wave===8&&list.length>0){
+  list[0]={weapon:'rifle',armor:130,health:400,isBoss:true,name:'★ 沙线重装统帅'};
+ }
+ return list;
 }

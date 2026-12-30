@@ -1,4 +1,6 @@
 import { telemetry } from '../analytics/telemetry';
+import { externalAssetsEnabled } from '../game/externalAssets';
+import { getMapPreviewUrl } from './proceduralArt';
 /** Lightweight bootstrap remains available when the game bundle fails. */
 export class StartupStatus {
  private root = document.getElementById('startup-status')!;
@@ -25,7 +27,10 @@ export class StartupStatus {
   this.phase = name; this.label.textContent = name; this.count++;
   this.setProgress(this.bounds[Math.min(this.count,6)]);
   const image=document.getElementById('loading-art') as HTMLImageElement|null;
-  if(image&&this.count===3)image.src=new URL('assets/ui/snow-preview.jpg',document.baseURI).href;
+  if(image&&this.count===3){
+   image.src=externalAssetsEnabled()?new URL('assets/ui/snow-preview.jpg',document.baseURI).href:getMapPreviewUrl('desert');
+   image.hidden=false;
+  }
   telemetry.loadStage(name);
  }
  private setProgress(value:number){

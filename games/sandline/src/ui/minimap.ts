@@ -1,4 +1,5 @@
 import {getActiveMap, MAP_BOXES, MAP_SIZE} from '../game/map';
+import {areEnemies} from '../game/offlineModes';
 import type {GameSnapshot} from '../game/types';
 
 /** North-up tactical map: static geometry, objectives and living friendlies. */
@@ -37,7 +38,8 @@ export class Minimap {
       return;
     }
     const [left, top] = this.point(-MAP_SIZE.width / 2, -MAP_SIZE.depth / 2);
-    c.fillStyle = '#26343c';
+    const canyon = this.mapId === 'canyon';
+    c.fillStyle = canyon ? '#32241e' : '#26343c';
     c.fillRect(left, top, MAP_SIZE.width * this.scale, MAP_SIZE.depth * this.scale);
 
     // Restrained 5 m grid is cached along with the floor and cover.
@@ -57,9 +59,9 @@ export class Minimap {
     for (const box of MAP_BOXES) {
       const [x, y] = this.point(box.x - box.w / 2, box.z - box.d / 2);
       const width = box.w * this.scale, depth = box.d * this.scale;
-      c.fillStyle = box.kind === 'wall' ? (snow ? '#748993' : '#827f72') : '#baa785';
+      c.fillStyle = box.kind === 'wall' ? (snow ? '#748993' : canyon ? '#9d6448' : '#827f72') : (canyon ? '#625650' : '#baa785');
       c.fillRect(x, y, width, depth);
-      c.strokeStyle = box.kind === 'wall' ? (snow ? '#c4d6de80' : '#dfd4b480') : '#efdab47a';
+      c.strokeStyle = box.kind === 'wall' ? (snow ? '#c4d6de80' : canyon ? '#eebc9888' : '#dfd4b480') : (canyon ? '#d7beaa7a' : '#efdab47a');
       c.lineWidth = 1.3;
       c.strokeRect(x, y, width, depth);
       // Inset top/left edge gives large ice blocks a legible footprint.
@@ -133,7 +135,43 @@ export class Minimap {
       }
     }
     for (const actor of snapshot.actors) {
-      if (snapshot.mode==='armsRace' || actor.id === player.id || actor.team !== player.team || actor.health <= 0) continue;
+      if (actor.health <= 0 || actor.active === false) continue;
+      if (areEnemies(player, actor, snapshot.mode)) {
+        const shotAge = snapshot.time - actor.shotTime;
+        if (actor.isBoss) {
+          const [bx, by] = this.point(actor.x, actor.z);
+          c.fillStyle = '#ff6b4a';
+          c.strokeStyle = '#ffd27d';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.arc(bx, by, 7.5, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+          c.font = 'bold 10px Arial';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillStyle = '#fff5d6';
+          c.fillText('★', bx, by + 0.5);
+        } else if (actor.weapon !== 'knife' && shotAge >= 0 && shotAge < 1.35) {
+          const [ex, ey] = this.point(actor.x, actor.z);
+          const t = shotAge / 1.35;
+          const alpha = Math.max(0, 1 - t);
+          c.save();
+          c.globalAlpha = alpha * 0.85;
+          c.strokeStyle = '#ff8b6b';
+          c.lineWidth = 1.8;
+          c.beginPath();
+          c.arc(ex, ey, 5 + t * 9, 0, Math.PI * 2);
+          c.stroke();
+          c.fillStyle = '#ff7252';
+          c.beginPath();
+          c.arc(ex, ey, 3.6, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        continue;
+      }
+      if (snapshot.mode==='armsRace' || actor.id === player.id) continue;
       const [x, y] = this.point(actor.x, actor.z);
       c.fillStyle = player.team === 'blue' ? '#8ed6ed' : '#f2ab95';
       c.strokeStyle = '#102129'; c.lineWidth = 2.5;

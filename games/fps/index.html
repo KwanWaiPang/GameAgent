@@ -6,7 +6,7 @@
     <title>射击 · 红蓝对战 · 游戏馆</title>
     <meta
       name="description"
-      content="写实军事风 3D 射击：据点清剿与迷你大逃杀，本地 AI，无血腥表现。"
+      content="写实军事风 3D 射击：据点清剿与迷你大逃杀，五大兵种与指挥官 Boss，无血腥表现。"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -27,126 +27,236 @@
   <body class="fps-body">
     <div id="menu" class="overlay-panel">
       <header class="fps-brand">
-        <p class="eyebrow"><a href="../../">游戏馆</a> · 战术系列</p>
+        <p class="eyebrow"><a href="../../">游戏馆</a> · 战术射击系列</p>
         <h1>射击 · 红蓝对战</h1>
-        <p class="tagline">双模式深化 · 据点战 / 大逃杀 · 五武器 · 无血腥</p>
+        <p class="tagline">双模式深化 · 五大兵种与 Boss 决战 · 破片手雷 / 防弹插板 / 光学狙击镜 · 无血腥</p>
       </header>
 
+      <section class="deploy-config" aria-label="战前部署配置">
+        <div class="config-group">
+          <span class="config-label">战区选择</span>
+          <div class="pill-group" id="mapPickGroup">
+            <button type="button" class="tactical-opt active" data-map-pick="random">随机战区</button>
+            <button type="button" class="tactical-opt" data-map-pick="plaza">中央广场</button>
+            <button type="button" class="tactical-opt" data-map-pick="yards">工业院落</button>
+            <button type="button" class="tactical-opt" data-map-pick="docks">滨河码头</button>
+          </div>
+        </div>
+        <div class="config-group">
+          <span class="config-label">作战难度</span>
+          <div class="pill-group" id="diffPickGroup">
+            <button type="button" class="tactical-opt" data-diff-pick="rookie">新兵</button>
+            <button type="button" class="tactical-opt active" data-diff-pick="normal">标准</button>
+            <button type="button" class="tactical-opt" data-diff-pick="veteran">老兵</button>
+          </div>
+        </div>
+      </section>
+
       <section class="mode-pick">
-        <h2>选择行动</h2>
+        <h2>选择行动模式（点击立即部署）</h2>
         <div class="mode-grid">
           <button type="button" class="mode-card" data-mode="assault">
-            <span class="mode-code">ALPHA</span>
+            <div class="mode-card-head">
+              <span class="mode-code">ALPHA · TACTICAL DOMINATION</span>
+              <span class="mode-badge">5 波攻坚 + BOSS</span>
+            </div>
             <strong>据点清剿</strong>
-            <p>偏使命召唤节奏：3 残机重生、连杀支援（侦察 / 补给 / 压制）、多波次攻防，占领中央战术区获胜。</p>
+            <p>快节奏战术攻防：迎战突击兵、近战破门手、激光预警狙击手、重甲兵及终波<strong>蓝方战地指挥官</strong>；连杀可呼叫侦察、空投与迫击炮压制，占领中央据点获胜。</p>
           </button>
           <button type="button" class="mode-card" data-mode="royale">
-            <span class="mode-code">BRAVO</span>
+            <div class="mode-card-head">
+              <span class="mode-code">BRAVO · MINI BATTLE ROYALE</span>
+              <span class="mode-badge">缩圈生存 + 橙烟空投</span>
+            </div>
             <strong>迷你大逃杀</strong>
-            <p>偏绝地求生节奏：白圈预告、毒圈递增、阶段空投高级物资，清剿全部蓝方即胜（队友阵亡不判负）。</p>
+            <p>战术生存竞技：雷达白圈预告缩圈、伞降橙烟空投高级装备（AWM / 防弹甲 / 手雷），击败空投重装守卫并淘汰全部蓝方小队即可吃鸡。</p>
           </button>
         </div>
       </section>
 
       <section class="controls-help">
-        <h2>操作</h2>
-        <ul>
-          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</li>
-          <li><kbd>左键</kbd> 射击 · <kbd>右键</kbd> 开镜瞄准 · <kbd>R</kbd> 换弹（空弹自动，约 3 秒）</li>
-          <li><kbd>Q</kbd>/<kbd>E</kbd> 按住左右探头 · <kbd>Z</kbd> 按住下蹲 · <kbd>Shift</kbd> 冲刺 · <kbd>空格</kbd> 跳跃</li>
-          <li><kbd>H</kbd> 呼叫支援（队友赶来集火）· <kbd>F</kbd> 使用急救包</li>
-          <li><kbd>1</kbd>–<kbd>5</kbd> 切换已持有武器 · 滚轮循环 · 捡枪入库不自动换</li>
-          <li>手机：左侧摇杆移动、右侧滑动瞄准，射击 / 开镜 / 跳 / 蹲 / 换弹按钮</li>
-          <li><kbd>Esc</kbd> 释放鼠标 / 暂停</li>
-        </ul>
+        <h2>战术操作指南</h2>
+        <div class="controls-cols">
+          <ul>
+            <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 · <kbd>Shift</kbd> 冲刺 · <kbd>空格</kbd> 跳跃</li>
+            <li><kbd>左键</kbd> 射击 · <kbd>右键</kbd> 机瞄 / 狙击开镜 · <kbd>R</kbd> 换弹</li>
+            <li><kbd>Q</kbd>/<kbd>E</kbd> 左右探头 · <kbd>C</kbd>/<kbd>Ctrl</kbd>/<kbd>Z</kbd> 下蹲</li>
+          </ul>
+          <ul>
+            <li><kbd>G</kbd> 投掷破片手雷 · <kbd>F</kbd> 使用急救包 · <kbd>H</kbd> 吹号呼叫队友集火</li>
+            <li><kbd>1</kbd>–<kbd>5</kbd> 或 <kbd>滚轮</kbd> 切换已持有武器（开局自带 AK + 手枪）</li>
+            <li><kbd>Esc</kbd> 暂停 / 调节鼠标灵敏度与主音量</li>
+          </ul>
+        </div>
       </section>
 
-      <p class="menu-note">桌面用键鼠；手机可用虚拟摇杆。据点模式含残机与连杀支援；大逃杀含白圈预告与空投。每局随机地图变体（中央广场 / 工业院落 / 滨河码头）。开局短暂无敌；脱战约 4 秒后自动回血。红方为我方、蓝方为敌方（各约 5 人，AI 会找掩体 / 包抄 / 交替压制）。捡枪入库，按 1–5 / 滚轮自选切换。</p>
       <p class="back-link"><a href="../../">← 返回游戏馆</a></p>
     </div>
 
     <div id="hud" class="hud hidden" aria-hidden="true">
-      <div class="hud-top">
-        <div class="hud-chip" id="modeLabel">—</div>
-        <div class="hud-chip map hidden" id="mapChip"></div>
-        <div class="hud-chip" id="objective">—</div>
-        <div class="hud-chip streak hidden" id="streakChip"></div>
-        <div class="hud-chip lives hidden" id="livesChip"></div>
+      <!-- 高倍光学狙击镜遮罩 -->
+      <div id="sniperScope" class="sniper-scope hidden" aria-hidden="true">
+        <div class="scope-lens">
+          <div class="scope-line-h"></div>
+          <div class="scope-line-v"></div>
+          <div class="scope-ticks-h"></div>
+          <div class="scope-ticks-v"></div>
+          <div class="scope-dot"></div>
+          <span class="scope-tag">8× AWM MIL-DOT</span>
+        </div>
       </div>
+
+      <div class="hud-top">
+        <div class="hud-top-left">
+          <div class="hud-chip" id="modeLabel">—</div>
+          <div class="hud-chip map hidden" id="mapChip"></div>
+        </div>
+        <div class="hud-top-right">
+          <div class="hud-chip" id="objective">—</div>
+          <div class="hud-chip streak hidden" id="streakChip"></div>
+          <div class="hud-chip lives hidden" id="livesChip"></div>
+        </div>
+      </div>
+
+      <!-- 左上角 2D 战术雷达 -->
+      <div id="radarWrap" class="radar-wrap" aria-hidden="true">
+        <canvas id="radarCanvas" width="144" height="144"></canvas>
+        <div class="radar-footer">
+          <span id="radarCaption">战术雷达 65m</span>
+        </div>
+      </div>
+
+      <!-- 顶部中央：指引、据点占领与 Boss 血甲条 -->
+      <div class="hud-center-stack">
+        <div id="bossHud" class="boss-hud hidden" aria-live="polite">
+          <div class="boss-head">
+            <span id="bossName">★ 蓝方战地指挥官</span>
+            <b id="bossHpText">100%</b>
+          </div>
+          <div id="bossArmorTrack" class="boss-armor-track"><i id="bossArmorBar"></i></div>
+          <div class="boss-hp-track"><i id="bossHpBar"></i></div>
+        </div>
+
+        <div id="zoneHint" class="zone-hint hidden" aria-live="polite">
+          <span id="zoneArrow" class="zone-arrow" aria-hidden="true">▲</span>
+          <span id="zoneHintText">—</span>
+        </div>
+
+        <div id="captureHud" class="capture-hud hidden" aria-live="polite">
+          <span id="captureLabel">占领</span>
+          <div class="capture-track"><i id="captureBar"></i></div>
+          <b id="capturePct">0%</b>
+        </div>
+      </div>
+
       <div id="phaseBanner" class="phase-banner hidden" aria-live="polite"></div>
       <div id="killFeed" class="kill-feed hidden" aria-live="polite"></div>
-      <div id="zoneHint" class="zone-hint hidden" aria-live="polite">
-        <span id="zoneArrow" class="zone-arrow" aria-hidden="true">▲</span>
-        <span id="zoneHintText">—</span>
-      </div>
+
       <div class="crosshair" id="crosshair">
         <span></span><span></span><span></span><span></span>
+        <i class="ch-dot"></i>
       </div>
       <div class="hit-marker" id="hitMarker"></div>
       <div id="killConfirm" class="kill-confirm" aria-live="polite"></div>
       <div id="killFlash" class="kill-flash" aria-hidden="true"></div>
       <div class="damage-vignette" id="damageVignette"></div>
       <div id="hitDir" class="hit-dir hidden" aria-hidden="true">▲</div>
-      <div id="captureHud" class="capture-hud hidden" aria-live="polite">
-        <span id="captureLabel">占领</span>
-        <div class="capture-track"><i id="captureBar"></i></div>
-        <b id="capturePct">0%</b>
-      </div>
-      <div id="weaponStrip" class="weapon-strip" aria-label="持有武器">
-        <!-- 由 HUD 填充：1–5 槽 -->
-      </div>
+
       <div id="controlHint" class="control-hint" aria-hidden="true">
         <span>R 换弹</span>
         <span>右键 开镜</span>
-        <span>H 支援</span>
+        <span>G 手雷</span>
         <span>F 急救</span>
+        <span>H 支援</span>
         <span>1–5 切枪</span>
       </div>
+
+      <div id="weaponStrip" class="weapon-strip" aria-label="持有武器"></div>
+
       <div class="hud-bottom">
-        <div class="stat">
-          <label>生命</label>
-          <div class="bar"><i id="hpBar"></i></div>
-          <b id="hpText">100</b>
-          <small id="medkitText" class="medkit-text"></small>
+        <div class="stat vitals">
+          <div class="vital-row">
+            <label>生命</label>
+            <div class="bar hp-bar"><i id="hpBar"></i></div>
+            <b id="hpText">100</b>
+          </div>
+          <div class="vital-row armor-row">
+            <label>护甲</label>
+            <div class="bar armor-bar"><i id="armorBar"></i></div>
+            <b id="armorText">30</b>
+          </div>
+          <div class="gear-row">
+            <span id="medkitText" class="gear-pill">[F] 急救 ×0</span>
+            <span id="grenadeText" class="gear-pill">[G] 手雷 ×2</span>
+            <span id="helpText" class="gear-pill ready">[H] 支援 就绪</span>
+          </div>
         </div>
+
         <div class="stat ammo">
-          <label>弹药</label>
-          <b id="ammoText">30 / 200</b>
+          <label id="weaponRole">主武器</label>
+          <b id="ammoText">30 / 210</b>
           <div id="reloadTrack" class="reload-track hidden" aria-hidden="true">
             <i id="reloadBar"></i>
           </div>
-          <small id="weaponName">步枪</small>
+          <small id="weaponName">AK-47</small>
         </div>
+
         <div class="stat kills">
-          <label>击杀</label>
+          <label>战绩击杀</label>
           <b id="scoreText">0</b>
+          <small id="combatSubText" class="combat-sub">精准度 —</small>
         </div>
       </div>
+
       <div class="toast" id="toast"></div>
     </div>
 
     <div id="pause" class="overlay-panel hidden">
-      <h2>行动暂停</h2>
-      <p>点击继续或按 Esc 返回瞄准。</p>
-      <div class="pause-actions">
-        <button type="button" id="btnResume">继续</button>
-        <button type="button" id="btnQuit" class="secondary">返回菜单</button>
+      <div class="dialog-card">
+        <h2>行动暂停</h2>
+        <p>可随时调整操控手感与音量，点击继续返回战场。</p>
+        <div class="settings-rows">
+          <label class="slider-row" for="sensSlider">
+            <span>鼠标灵敏度</span>
+            <input id="sensSlider" type="range" min="0.35" max="2.2" step="0.05" value="1.0" />
+            <b id="sensVal">1.00</b>
+          </label>
+          <label class="slider-row" for="volSlider">
+            <span>战场主音量</span>
+            <input id="volSlider" type="range" min="0" max="1" step="0.05" value="0.75" />
+            <b id="volVal">75%</b>
+          </label>
+        </div>
+        <div class="pause-actions">
+          <button type="button" id="btnResume">继续作战</button>
+          <button type="button" id="btnQuit" class="secondary">返回主菜单</button>
+        </div>
       </div>
     </div>
 
     <div id="result" class="overlay-panel hidden">
-      <h2 id="resultTitle">行动结束</h2>
-      <p id="resultBody">—</p>
-      <div class="pause-actions">
-        <button type="button" id="btnAgain">再来一局</button>
-        <button type="button" id="btnMenu" class="secondary">返回菜单</button>
+      <div class="dialog-card result-card">
+        <div class="result-header">
+          <div id="resultRank" class="result-rank">A</div>
+          <div>
+            <h2 id="resultTitle">行动结束</h2>
+            <p id="resultBody">—</p>
+          </div>
+        </div>
+        <div id="resultStats" class="result-stats"></div>
+        <div class="pause-actions">
+          <button type="button" id="btnAgain">再来一局</button>
+          <button type="button" id="btnMenu" class="secondary">返回主菜单</button>
+        </div>
       </div>
     </div>
 
     <div id="webgl-fail" class="overlay-panel hidden">
-      <h2>无法启动 3D 战场</h2>
-      <p>当前环境不支持 WebGL。请使用较新的 Chrome / Edge / Firefox。</p>
-      <p class="back-link"><a href="../../">← 返回游戏馆</a></p>
+      <div class="dialog-card">
+        <h2>无法启动 3D 战场</h2>
+        <p>当前环境不支持 WebGL。请使用较新的 Chrome / Edge / Firefox。</p>
+        <p class="back-link"><a href="../../">← 返回游戏馆</a></p>
+      </div>
     </div>
 
     <script type="module" src="./js/main.js"></script>

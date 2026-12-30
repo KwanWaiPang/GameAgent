@@ -1,6 +1,6 @@
 /**
- * Phone virtual sticks for 战术突击. Hidden when ?capture=1.
- * Left stick moves, right half drags look, buttons fire / ADS / jump / crouch / reload.
+ * Phone virtual sticks for 射击 · 红蓝对战. Hidden when ?capture=1.
+ * Left stick moves, right half drags look, buttons fire / ADS / grenade / medkit / jump / crouch / reload / cycle gun.
  */
 
 const CSS = `
@@ -21,8 +21,8 @@ const CSS = `
   pointer-events: auto;
 }
 .fps-touch__stick {
-  position: absolute; left: 28px; bottom: 36px;
-  width: 128px; height: 128px;
+  position: absolute; left: 26px; bottom: 34px;
+  width: 126px; height: 126px;
   border-radius: 50%;
   border: 2px solid rgba(183,213,154,.35);
   background: rgba(18,22,14,.32);
@@ -30,7 +30,7 @@ const CSS = `
 }
 .fps-touch__stick i {
   position: absolute; left: 50%; top: 50%;
-  width: 54px; height: 54px; margin: -27px 0 0 -27px;
+  width: 52px; height: 52px; margin: -26px 0 0 -26px;
   border-radius: 50%;
   background: rgba(183,213,154,.88);
   box-shadow: 0 2px 10px rgba(0,0,0,.45);
@@ -38,55 +38,56 @@ const CSS = `
 .fps-touch__btns {
   position: absolute; right: 12px; bottom: 18px;
   display: grid;
-  grid-template-columns: repeat(3, 58px);
-  gap: 10px;
+  grid-template-columns: repeat(4, 52px);
+  gap: 8px;
   pointer-events: none;
   justify-items: end;
+  align-items: center;
 }
 .fps-touch__btn {
   pointer-events: auto;
-  width: 58px; height: 58px;
+  width: 52px; height: 52px;
   border-radius: 50%;
-  border: 1px solid rgba(183,213,154,.35);
-  background: rgba(18,22,14,.5);
+  border: 1px solid rgba(183,213,154,.38);
+  background: rgba(18,22,14,.55);
   color: #e8e2d4;
   font: 700 12px/1 "Noto Sans SC", sans-serif;
 }
 .fps-touch__btn.is-fire {
-  width: 78px; height: 78px;
-  background: rgba(196,92,42,.62);
+  width: 72px; height: 72px;
+  background: rgba(196,92,42,.66);
   font-size: 14px;
 }
 .fps-touch__pause {
   position: absolute; top: 12px; right: 12px;
   pointer-events: auto;
-  width: 44px; height: 44px;
+  width: 42px; height: 42px;
   border-radius: 10px;
   border: 1px solid rgba(183,213,154,.35);
-  background: rgba(18,22,14,.5);
+  background: rgba(18,22,14,.55);
   color: #e8e2d4;
-  font: 700 16px/1 sans-serif;
+  font: 700 15px/1 sans-serif;
 }
 @media (max-height: 500px) {
   .fps-touch__stick { width: 104px; height: 104px; }
-  .fps-touch__btn { width: 48px; height: 48px; }
-  .fps-touch__btn.is-fire { width: 64px; height: 64px; }
+  .fps-touch__btn { width: 44px; height: 44px; }
+  .fps-touch__btn.is-fire { width: 60px; height: 60px; }
 }
 `;
 
 export function isTouchPlay() {
-  const q = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
-  if (q.get('capture') === '1') return false;
-  if (q.get('touch') === '0') return false;
-  if (q.get('touch') === '1') return true;
-  if (typeof navigator === 'undefined') return false;
-  return (navigator.maxTouchPoints || 0) > 0 || window.matchMedia?.('(pointer: coarse)')?.matches === true;
+  const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
+  if (q.get("capture") === "1") return false;
+  if (q.get("touch") === "0") return false;
+  if (q.get("touch") === "1") return true;
+  if (typeof navigator === "undefined") return false;
+  return (navigator.maxTouchPoints || 0) > 0 || window.matchMedia?.("(pointer: coarse)")?.matches === true;
 }
 
 function installCss() {
-  if (document.getElementById('fps-touch-style')) return;
-  const s = document.createElement('style');
-  s.id = 'fps-touch-style';
+  if (document.getElementById("fps-touch-style")) return;
+  const s = document.createElement("style");
+  s.id = "fps-touch-style";
   s.textContent = CSS;
   document.head.appendChild(s);
 }
@@ -101,22 +102,22 @@ function el(tag, cls, parent, text) {
 
 export function mountTouchControls(game) {
   installCss();
-  const wrap = el('div', 'fps-touch', document.body);
-  wrap.setAttribute('aria-hidden', 'true');
-  const lookPad = el('div', 'fps-touch__look', wrap);
-  const movePad = el('div', 'fps-touch__move', wrap);
-  const stick = el('div', 'fps-touch__stick', movePad);
-  const knob = el('i', '', stick);
-  const btns = el('div', 'fps-touch__btns', wrap);
-  const pause = el('button', 'fps-touch__pause', wrap, '❚❚');
-  pause.type = 'button';
+  const wrap = el("div", "fps-touch", document.body);
+  wrap.setAttribute("aria-hidden", "true");
+  const lookPad = el("div", "fps-touch__look", wrap);
+  const movePad = el("div", "fps-touch__move", wrap);
+  const stick = el("div", "fps-touch__stick", movePad);
+  const knob = el("i", "", stick);
+  const btns = el("div", "fps-touch__btns", wrap);
+  const pause = el("button", "fps-touch__pause", wrap, "❚❚");
+  pause.type = "button";
 
   const player = game.player;
   player.moveAxis = player.moveAxis || { x: 0, z: 0 };
 
   const mkHold = (label, extra, on, off) => {
-    const b = el('button', extra ? `fps-touch__btn ${extra}` : 'fps-touch__btn', btns, label);
-    b.type = 'button';
+    const b = el("button", extra ? `fps-touch__btn ${extra}` : "fps-touch__btn", btns, label);
+    b.type = "button";
     const down = (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -127,27 +128,31 @@ export function mountTouchControls(game) {
       e.stopPropagation();
       off?.();
     };
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
+    b.addEventListener("pointerdown", down);
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
     return b;
   };
 
-  mkHold('蹲', '', () => { player.keys.crouch = true; }, () => { player.keys.crouch = false; });
-  mkHold('跳', '', () => { player.keys.jump = true; }, () => {});
-  mkHold('弹', '', () => { player.keys.reload = true; }, () => {});
-  mkHold('镜', '', () => { game.aiming = true; }, () => { game.aiming = false; });
-  mkHold('射', 'is-fire', () => { game.shooting = true; }, () => { game.shooting = false; });
-  mkHold('枪', '', () => { player._weaponKey = 'Digit2'; }, () => {});
+  mkHold("援", "", () => { player.keys.help = true; }, () => {});
+  mkHold("雷", "", () => { player.keys.grenade = true; }, () => {});
+  mkHold("医", "", () => { player.keys.medkit = true; }, () => {});
+  mkHold("枪", "", () => { game.cycleOwnedWeapon?.(1); }, () => {});
+  mkHold("蹲", "", () => { player.keys.crouch = true; }, () => { player.keys.crouch = false; });
+  mkHold("跳", "", () => { player.keys.jump = true; }, () => {});
+  mkHold("弹", "", () => { player.keys.reload = true; }, () => {});
+  mkHold("镜", "", () => { game.aiming = !game.aiming; }, () => {});
+  mkHold("射", "is-fire", () => { game.shooting = true; }, () => { game.shooting = false; });
 
-  pause.addEventListener('pointerdown', (e) => {
+  pause.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (!game.running || game._ended) return;
     game.paused = true;
     game.shooting = false;
     game.aiming = false;
-    document.getElementById('pause')?.classList.remove('hidden');
+    player.clearKeys?.();
+    document.getElementById("pause")?.classList.remove("hidden");
   });
 
   const move = { id: null, cx: 0, cy: 0 };
@@ -166,13 +171,13 @@ export function mountTouchControls(game) {
   };
   const clearMove = () => {
     move.id = null;
-    knob.style.transform = '';
+    knob.style.transform = "";
     player.moveAxis.x = 0;
     player.moveAxis.z = 0;
     player.touchSprint = false;
   };
 
-  movePad.addEventListener('pointerdown', (e) => {
+  movePad.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     move.id = e.pointerId;
     const r = stick.getBoundingClientRect();
@@ -181,37 +186,38 @@ export function mountTouchControls(game) {
     movePad.setPointerCapture?.(e.pointerId);
     setStick(e.clientX - move.cx, e.clientY - move.cy);
   });
-  movePad.addEventListener('pointermove', (e) => {
+  movePad.addEventListener("pointermove", (e) => {
     if (move.id !== e.pointerId) return;
     e.preventDefault();
     setStick(e.clientX - move.cx, e.clientY - move.cy);
   });
-  movePad.addEventListener('pointerup', (e) => {
+  movePad.addEventListener("pointerup", (e) => {
     if (move.id !== e.pointerId) return;
     e.preventDefault();
     clearMove();
   });
-  movePad.addEventListener('pointercancel', clearMove);
+  movePad.addEventListener("pointercancel", clearMove);
 
-  lookPad.addEventListener('pointerdown', (e) => {
-    if (e.target.closest?.('.fps-touch__btn, .fps-touch__pause')) return;
+  lookPad.addEventListener("pointerdown", (e) => {
+    if (e.target.closest?.(".fps-touch__btn, .fps-touch__pause")) return;
     e.preventDefault();
     look.id = e.pointerId;
     look.x = e.clientX;
     look.y = e.clientY;
     lookPad.setPointerCapture?.(e.pointerId);
   });
-  lookPad.addEventListener('pointermove', (e) => {
+  lookPad.addEventListener("pointermove", (e) => {
     if (look.id !== e.pointerId) return;
     e.preventDefault();
     const dx = e.clientX - look.x;
     const dy = e.clientY - look.y;
     look.x = e.clientX;
     look.y = e.clientY;
-    game.applyLookDelta?.(dx * 0.0055, dy * 0.0055);
+    const sens = game.player?.controls?.pointerSpeed || 1;
+    game.applyLookDelta?.(dx * 0.0052 * sens, dy * 0.0052 * sens);
   });
-  lookPad.addEventListener('pointerup', () => { look.id = null; });
-  lookPad.addEventListener('pointercancel', () => { look.id = null; });
+  lookPad.addEventListener("pointerup", () => { look.id = null; });
+  lookPad.addEventListener("pointercancel", () => { look.id = null; });
 
   return {
     root: wrap,

@@ -11,6 +11,7 @@ import {prepareSmgChargingHandle} from './smgChargingHandle';
 import {createClassicAkView,updateClassicAkView} from './classicAk';
 import {CLASSIC_VIEW_CONTACTS} from './classicHandContacts';
 import {sampleKnifeMotion,KNIFE_VIEW_GRIP_ROTATION,KNIFE_ACTION_GRIP_ROTATION,KNIFE_VIEW_READY_ADJUSTMENT} from './knifeMotion';
+import {externalAssetsEnabled} from '../game/externalAssets';
 
 // Original, articulated weapon models. Metres, +Y up, -Z forward; the trigger
 // is close to the origin. Static details are merged by material, not drawn singly.
@@ -80,6 +81,7 @@ function primaryGripSocket(kind:WeaponKind,view=false):V3 {
 /** Load the mobile derivatives once, for both maps before creating any weapon views.
  * Originals remain in assets-source; the browser never requests those 500 MiB. */
 export function loadImportedWeaponAssets(maxTextureAnisotropy = 1): Promise<void> {
+  if (!externalAssetsEnabled()) return Promise.resolve();
   return importedAssetLoad ??= (async () => {
     const loaded = await Promise.all(FIREARM_KINDS.map(async kind => {
       const gltf = await new GLTFLoader().loadAsync(`${(import.meta.env?.BASE_URL ?? "/")}assets/runtime/${kind}.glb?v=glb3-20261023`);
@@ -357,16 +359,11 @@ function buildAssembly(kind: WeaponKind): THREE.Group {
     body.cylinder('steel', [0, .066, -.662], .017, .036);
     body.ring('edge', [0, .066, -.683], .010, .0028);
     body.cylinder('black', [0, .066, -.686], .008, .001);
-    // AK-style dust cover, rear sight block and a compact slotted muzzle brake.
+    // AK-style dust cover, low-profile optic rail, rear sight block and slotted muzzle brake.
     body.box('steel', [0, .133, -.143], [.064, .018, .188]);
-    body.box('black', [0, .149, -.109], [.047, .012, .098]);
+    body.box('black', [0, .145, -.142], [.042, .009, .142]);
     body.box('edge', [0, .125, -.456], [.075, .014, .052]);
-    // High-contrast carry handle / rear sight silhouette from the M4 reference.
-    body.box('black', [0, .177, -.145], [.052, .019, .205]);
-    body.box('steel', [-.028, .150, -.085], [.010, .063, .026]);
-    body.box('steel', [.028, .150, -.085], [.010, .063, .026]);
-    body.box('edge', [0, .204, -.145], [.036, .008, .164], [0, 0, 0], false);
-    body.box('black', [0, .192, -.497], [.035, .026, .072]);
+    for (let i = 0; i < 6; i++) body.box('edge', [0, .151, -.088 - i * .022], [.043, .003, .008], [0, 0, 0], false);
     for (let i = 0; i < 3; i++) body.box('black', [0, .067, -.704 - i * .010], [.027, .016, .004], [0, 0, 0], false);
     body.box('steel', [0, .095, -.603], [.022, .063, .016]);
     body.ring('black', [0, .133, -.603], .018, .0035);
@@ -474,7 +471,7 @@ function buildAssembly(kind: WeaponKind): THREE.Group {
   }
   body.finish(root, 'receiver'); movingMagazine.finish(magazine, 'detachable-magazine');
   boltParts.finish(bolt, 'charging-and-bolt'); pumpParts.finish(pump, 'sliding-fore-end');
-  if (kind === 'rifle') attachRedDot(root, -.145, .208);
+  if (kind === 'rifle') attachRedDot(root, -.145, .148);
   if (kind === 'm4') attachRedDot(root, -.13, .122);
   addMarking(isHandgun(kind) ? bolt : root, kind, isHandgun(kind) ? -.074 : -.105, isHandgun(kind) ? -.0327 : -.0405);
   const muzzle = new THREE.Object3D(); muzzle.name = 'muzzle'; muzzle.position.set(...dimensions[kind].muzzle); root.add(muzzle);

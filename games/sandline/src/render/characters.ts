@@ -12,12 +12,19 @@ import {WEAPONS} from '../game/simulation';
 import {createHeldWeapon,updateHeldWeapon,weaponAssetSource,WEAPON_PRESENTATION} from './weapons';
 import {paintProceduralSoldier,proceduralSoldier} from './proceduralSoldier';
 import type {FirstPersonController} from './firstPersonController';
+import {externalAssetsEnabled} from '../game/externalAssets';
 
 let asset:GLTF|null=null;
 const rosterAssets=new Map<SoldierModelId,GLTF>();
 const stats={loaded:false,source:'User-supplied glb3 faction models with authored materials and shared locomotion',bytes:0,triangles:0,bones:49,clips:[] as string[],error:''};
 export const characterDiagnostics=()=>({...stats,variants:SOLDIER_TEAM_ROSTER,models:SOLDIER_MODELS.filter(m=>rosterAssets.has(m.id))});
 export async function loadCharacterAssets(){
+ if(!externalAssetsEnabled()){
+  const fallback=proceduralSoldier();asset=fallback;
+  for(const definition of SOLDIER_MODELS)rosterAssets.set(definition.id,fallback);
+  stats.loaded=true;stats.clips=['Idle','Walk','Run'];stats.source='程序化战术士兵（内置高辨识度阵营装备）';
+  return;
+ }
  try{asset=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'assets/characters/locomotion.glb');
   // Preserve root vertical movement. Blender's source uses Z up below Character's rotation.
   for(const clip of asset.animations)for(const track of clip.tracks)if(/hips\.position$/i.test(track.name)){
@@ -305,7 +312,13 @@ export function solveCharacterFootIK(root:THREE.Group,controller:FirstPersonCont
  if(root.userData.animation)root.userData.animation.soleClearance=r.legs.map(leg=>+leg.gap.toFixed(4));
 }
 export function updateCharacter(root:THREE.Group,a:Actor,time:number,delta:number){
- const r=root.userData.rig as Rig;const reset=!r.initialized||a.health>0&&r.death>0||time<r.lastTime||Math.hypot(a.x-r.lastX,a.z-r.lastZ)>4;
+ const r=root.userData.rig as Rig;
+ if(Boolean(a.isBoss)!==Boolean(root.userData.isBoss)){
+  root.userData.isBoss=Boolean(a.isBoss);
+  r.model.scale.setScalar(a.isBoss?1.13:.982);
+  if(r.model.userData.proceduralSoldier)paintProceduralSoldier(r.model,a.team,a.id,Boolean(a.isBoss));
+ }
+ const reset=!r.initialized||a.health>0&&r.death>0||time<r.lastTime||Math.hypot(a.x-r.lastX,a.z-r.lastZ)>4;
  r.joints.forEach((j,i)=>{j.quaternion.copy(r.baseQ[i]);j.position.copy(r.baseP[i]);});
  if(reset){r.death=0;r.groundDrop=0;r.speed=0;r.gait=createGait((a.id*.23)%1,a.yaw);r.mixer.setTime(0);r.deathController?.reset();r.legs.forEach(leg=>{leg.active=false;leg.weight=0;leg.initialized=false;leg.stepping=false;});r.crouch=a.crouched?1:0;r.turnFoot=1;r.initialized=true;}
  const moving=a.moving&&a.health>0&&!isAirborne(a),simDelta=time-r.lastTime;

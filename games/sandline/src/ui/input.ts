@@ -38,7 +38,7 @@ export class InputController {
   private gameplayActive = false;
   setGameplayActive(active:boolean):void {
     this.gameplayActive=active;
-    if(!active){this.setSprint(false);this.keys.delete('ShiftLeft');this.keys.delete('ShiftRight');this.jump=false;this.interact=false;this.interactPointer=null;this.interactKey=false;this.keys.delete('KeyE');document.getElementById('interact-button')?.classList.remove('is-active');}
+    if(!active){this.setSprint(false);this.keys.delete('ShiftLeft');this.keys.delete('ShiftRight');this.keys.delete('ControlLeft');this.keys.delete('ControlRight');this.jump=false;this.interact=false;this.interactPointer=null;this.interactKey=false;this.keys.delete('KeyE');document.getElementById('interact-button')?.classList.remove('is-active');document.getElementById('game-ui')?.classList.remove('is-tab-peek');}
   }
   private grenade = false;
   private switchWeapon: WeaponKind | null = null;
@@ -340,14 +340,24 @@ export class InputController {
   private onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target as HTMLElement | null;
     if (target?.matches('input, select, textarea, [contenteditable="true"]')) return;
+    if (event.code === 'Tab' && this.gameplayActive) {
+      event.preventDefault();
+      document.getElementById('game-ui')?.classList.add('is-tab-peek');
+      return;
+    }
     if(event.code==='KeyE'&&!this.gameplayActive)return;
     if(event.code==='Space'&&this.gameplayActive){this.inputSource='mouse';event.preventDefault();if(!event.repeat&&!this.keys.has('Space'))this.jump=true;this.keys.add('Space');return;}
-    if((event.code==='ShiftLeft'||event.code==='ShiftRight')&&!this.gameplayActive)return;
-    const relevant = ['ShiftLeft','ShiftRight','KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyR', 'KeyG', 'KeyE', 'KeyQ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'KeyV', 'KeyC', 'Escape'];
+    if((event.code==='ShiftLeft'||event.code==='ShiftRight'||event.code==='ControlLeft'||event.code==='ControlRight')&&!this.gameplayActive)return;
+    const relevant = ['ShiftLeft','ShiftRight','ControlLeft','ControlRight','KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyR', 'KeyG', 'KeyE', 'KeyQ', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'KeyV', 'KeyC', 'Escape'];
     if (!relevant.includes(event.code)) return;
     this.inputSource = 'mouse';
     event.preventDefault();
     this.keys.add(event.code);
+    if (event.code === 'ControlLeft' || event.code === 'ControlRight') {
+      this.setSprint(false);
+      this.crouchButton?.classList.toggle('is-active', true);
+      this.crouchButton?.setAttribute('aria-pressed', 'true');
+    }
     if (event.repeat) return;
     if (event.code === 'KeyV' && this.availableWeapons.includes('knife')) this.switchWeapon = 'knife';
     if (event.code === 'KeyR') this.reload = true;
@@ -364,6 +374,12 @@ export class InputController {
 
   private onKeyUp = (event: KeyboardEvent): void => {
     this.keys.delete(event.code);
+    if (event.code === 'Tab') document.getElementById('game-ui')?.classList.remove('is-tab-peek');
+    if (event.code === 'ControlLeft' || event.code === 'ControlRight') {
+      const active = this.crouch || this.keys.has('ControlLeft') || this.keys.has('ControlRight');
+      this.crouchButton?.classList.toggle('is-active', active);
+      this.crouchButton?.setAttribute('aria-pressed', String(active));
+    }
     if(event.code==='KeyE'&&document.getElementById('interact-button')?.dataset.hold==='true')this.interact=false;
   };
 
@@ -385,12 +401,13 @@ export class InputController {
     let moveZ = this.stickZ + Number(this.keys.has('KeyW') || this.keys.has('ArrowUp')) - Number(this.keys.has('KeyS') || this.keys.has('ArrowDown'));
     const magnitude = Math.hypot(moveX, moveZ);
     if (magnitude > 1) { moveX /= magnitude; moveZ /= magnitude; }
+    const holdCrouch = this.gameplayActive && (this.keys.has('ControlLeft') || this.keys.has('ControlRight'));
     const input: PlayerInput = {
       inputSource: this.inputSource, aiming: this.precision,
-      sprint:this.gameplayActive&&(this.sprint||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')),
+      sprint:this.gameplayActive&&!holdCrouch&&(this.sprint||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')),
       secondaryFire:this.secondaryFire, jump:this.jump, moveX, moveZ, lookDX: this.lookDX + touch.x, lookDY: this.lookDY + touch.y,
       fireHeld: this.fireSources.size > 0, fire: this.fireSources.size > 0 || this.pendingShots.size > 0, reload: this.reload,
-      switchWeapon: this.switchWeapon, crouch: this.crouch, pause: this.pause, grenade: this.grenade, interact: this.interact || this.keys.has('KeyE') || this.interactPointer!==null || this.interactKey,
+      switchWeapon: this.switchWeapon, crouch: this.crouch || holdCrouch, pause: this.pause, grenade: this.grenade, interact: this.interact || this.keys.has('KeyE') || this.interactPointer!==null || this.interactKey,
     };
     this.pendingShots.clear();
     this.secondaryFire = false;
@@ -420,6 +437,7 @@ export class InputController {
     this.fireButton?.classList.remove('is-active');
     this.crouchButton?.classList.remove('is-active');
     document.getElementById('interact-button')?.classList.remove('is-active');
+    document.getElementById('game-ui')?.classList.remove('is-tab-peek');
     this.crouchButton?.setAttribute('aria-pressed', 'false');
     if (this.knob) this.knob.style.transform = 'translate(0px, 0px)';
     for (const [id, element] of this.captures) {

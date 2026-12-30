@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createFuelSheen, finishCorrugatedPaint, finishFuelSheen, finishGalvanized, iso6346, mountFuelReflector } from './depotFinish';
+import { externalAssetsEnabled } from '../game/externalAssets';
 
 export interface EnvironmentAssetStatus { requested: number; loaded: number; failed: string[]; textureBytes: number; }
 export function createEnvironmentMaterials() {
@@ -23,12 +24,16 @@ export function createEnvironmentMaterials() {
   // Photo PBR files are optional. A procedural stand-in is already on the GPU,
   // and a successful download only swaps the image.
   const adopt = (file: string, image: HTMLCanvasElement, color: boolean) => {
-    status.requested++;
-    let done!: () => void;
-    pending.push(new Promise<void>(resolve => { done = resolve; }));
     const map = new THREE.CanvasTexture(image);
     map.name = `environment/${file}`; map.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = 4;
+    if (!externalAssetsEnabled()) {
+      status.loaded++;
+      return map;
+    }
+    status.requested++;
+    let done!: () => void;
+    pending.push(new Promise<void>(resolve => { done = resolve; }));
     loader.load(new URL(file, base).href, loaded => {
       map.image = loaded.image; map.needsUpdate = true; loaded.dispose(); status.loaded++; done();
     }, undefined, () => { status.failed.push(file); done(); });

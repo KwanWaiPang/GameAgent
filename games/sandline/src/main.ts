@@ -16,12 +16,15 @@ import {GroundWeapons} from './render/groundWeapons';
 import {WEAPON_VIEW_OFFSETS} from './render/weaponFraming';
 import {loadClassicAkAssets,CLASSIC_AK_OFFSET,CLASSIC_AK_HORIZONTAL_FOV} from './render/classicAk';
 import {ClassicViewArms} from './render/classicViewArms';
+import {ProceduralViewArms} from './render/proceduralViewArms';
+import {externalAssetsEnabled} from './game/externalAssets';
 import * as THREE from 'three';
 import {Simulation,eyeHeight,WEAPONS} from './game/simulation';
 import {BOT_STORAGE_KEY,parseBotCounts} from './game/botRoster';
 import {DEFAULT_SETTINGS,EMPTY_INPUT,WEAPON_KINDS,type Settings,type PlayerInput,type GameEvent} from './game/types';
 import {MAP_BOXES,getActiveMap,setActiveMap,type MapId} from './game/map';
 import {createSnowWorld} from './render/snowWorld';
+import {createCanyonWorld} from './render/canyonWorld';
 import {createWorld} from './render/world';
 import {createDust2World} from './render/dust2World';
 import {createAssaultWorld} from './render/assaultWorld';
@@ -53,12 +56,13 @@ const operatorArt=debug&&params.get('preview')==='operators';if(operatorArt)docu
 const gripArt=debug&&params.get('preview')==='grip';if(gripArt)document.body.classList.add('map-art');
 const hitPreview=debug&&params.get('preview')==='hit';let hitPreviewStill=false;
 const settings={...DEFAULT_SETTINGS};
-try{const saved=JSON.parse(localStorage.getItem('sandline-settings-v1')||'{}');Object.assign(settings,mobileSettings(saved));if(typeof saved.viewScale==='number')settings.viewScale=clampViewScale(saved.viewScale);if(typeof saved.sensitivity==='number')settings.sensitivity=Math.min(2.5,Math.max(.3,saved.sensitivity));if(typeof saved.volume==='number')settings.volume=Math.max(0,Math.min(1,saved.volume));if(typeof saved.aimAssist==='boolean')settings.aimAssist=saved.aimAssist;if(saved.quality==='high')settings.quality='high';}catch{}
-if(debug&&params.get('map')==='snow')setActiveMap('snow');
+try{const saved=JSON.parse(localStorage.getItem('sandline-settings-v1')||'{}');Object.assign(settings,mobileSettings(saved));if(typeof saved.viewScale==='number')settings.viewScale=clampViewScale(saved.viewScale);if(typeof saved.sensitivity==='number')settings.sensitivity=Math.min(2.5,Math.max(.3,saved.sensitivity));if(typeof saved.volume==='number')settings.volume=Math.max(0,Math.min(1,saved.volume));if(typeof saved.aimAssist==='boolean')settings.aimAssist=saved.aimAssist;if(saved.quality==='high')settings.quality='high';if(saved.difficulty==='rookie'||saved.difficulty==='normal'||saved.difficulty==='veteran')settings.difficulty=saved.difficulty;}catch{}
+if(params.get('map')==='snow')setActiveMap('snow');
+if(params.get('map')==='canyon')setActiveMap('canyon');
 if(debug&&params.get('map')==='dust2'){await prepareDust2();setActiveMap('dust2');}
 if(debug&&params.get('map')==='assault'){await prepareAssault();setActiveMap('assault');}
 if(debug&&params.get('map')==='bloodstrike'){await prepareBloodstrike();setActiveMap('bloodstrike');}
-const createMapWorld=(id:MapId=getActiveMap().id)=>id==='bloodstrike'?createBloodstrikeWorld():id==='assault'?createAssaultWorld():id==='dust2'?createDust2World():id==='snow'?createSnowWorld():createWorld();
+const createMapWorld=(id:MapId=getActiveMap().id)=>id==='bloodstrike'?createBloodstrikeWorld():id==='assault'?createAssaultWorld():id==='dust2'?createDust2World():id==='snow'?createSnowWorld():id==='canyon'?createCanyonWorld():createWorld();
 await waitForLandscape();
 const simulation=new Simulation(20260915,settings),audio=new GameAudio();audio.setVolume(settings.volume);
 try{const saved=parseBotCounts(localStorage.getItem(BOT_STORAGE_KEY));simulation.setBotCounts(saved.teammates,saved.enemies);}catch{}
@@ -87,7 +91,9 @@ await Promise.all([
  optionalAsset(loadImportedWeaponAssets(renderer.capabilities.getMaxAnisotropy()),'导入枪模不可用，改用程序化枪械'),
  world.userData.assetsReady,
  getActiveMap().id==='assault'?hostages.prepare():Promise.resolve(),
- (async()=>{try{
+ (async()=>{
+  if(!externalAssetsEnabled())return;
+  try{
   const url=`${import.meta.env.BASE_URL}assets/environment/lighting/studio-small-09-1k.hdr`;
   const response=await fetch(url);
   if(!response.ok) throw new Error(`missing probe ${response.status}`);
@@ -142,7 +148,8 @@ let weapons=createWeaponViews();weaponRoot.add(...Object.values(weapons));
 const weaponViewCache=new Map<MapId,WeaponViews>([[getActiveMap().id,weapons]]);
 if(params.has('arms-only'))weaponRoot.visible=false;
 let equippedWeapon=simulation.state.player.weapon;
-let armsRig:ClassicViewArms|null=null;let armsIK:ClassicViewArms|null=null;
+type ViewArmsRig=ClassicViewArms|ProceduralViewArms;
+let armsRig:ViewArmsRig|null=null;let armsIK:ViewArmsRig|null=null;
 function syncWeaponViews(){
  let next=weaponViewCache.get(getActiveMap().id);
  if(!next){next=createWeaponViews();weaponViewCache.set(getActiveMap().id,next);}
@@ -153,7 +160,7 @@ function syncWeaponViews(){
 startup.stage('正在加载第一人称手臂…');
 if(params.get('arms')!=='off'){
  try{armsRig=armsIK=new ClassicViewArms(weaponCamera,weaponScene);}
- catch(error){console.warn('第一人称手臂资源不可用，保留程序化持枪',error);}
+ catch{armsRig=armsIK=new ProceduralViewArms(weaponCamera,weaponScene);}
 }
 startup.stage('正在准备画面…');
 const flash=createMuzzleFlash();weaponScene.add(flash);const muzzleLight=new THREE.PointLight('#ffd291',0,2,2);weaponScene.add(muzzleLight);
@@ -169,13 +176,13 @@ function lockPointer(){if(!matchMedia('(pointer: coarse)').matches&&!params.has(
 let switchingMap=false;
 const worldCache=new Map<MapId,THREE.Group>([[getActiveMap().id,world]]);
 function applyMapLighting(){
- const snow=getActiveMap().id==='snow',baked=world.userData.bakedLighting===true;
- scene.background=new THREE.Color(baked?'#c5b995':snow?'#a9bacb':'#a5c5d3');
- scene.fog=baked?null:new THREE.Fog(snow?'#c4cdd1':'#bdcbd0',snow?90:48,snow?230:115);
+ const mapId=getActiveMap().id,snow=mapId==='snow',canyon=mapId==='canyon',baked=world.userData.bakedLighting===true;
+ scene.background=new THREE.Color(baked?'#c5b995':snow?'#a9bacb':canyon?'#cf9d74':'#a5c5d3');
+ scene.fog=baked?null:new THREE.Fog(snow?'#c4cdd1':canyon?'#d6a67e':'#bdcbd0',snow?90:canyon?46:48,snow?230:canyon?118:115);
  if(baked&&world.userData.sky)scene.background=world.userData.sky;
- hemisphere.color.set(snow?'#dbe2e6':'#d1e4f1');hemisphere.groundColor.set(snow?'#bac0b1':'#947655');hemisphere.intensity=snow?1.6:1.35;
- sun.color.set(snow?'#fffdf3':'#ffe2b6');sun.intensity=snow?1.2:2.8;
- renderer.toneMappingExposure=snow?1.02:1.05;
+ hemisphere.color.set(snow?'#dbe2e6':canyon?'#f4d6b4':'#d1e4f1');hemisphere.groundColor.set(snow?'#bac0b1':canyon?'#874f38':'#947655');hemisphere.intensity=snow?1.6:canyon?1.38:1.35;
+ sun.color.set(snow?'#fffdf3':canyon?'#ffd096':'#ffe2b6');sun.intensity=snow?1.2:canyon?2.95:2.8;
+ renderer.toneMappingExposure=snow?1.02:canyon?1.06:1.05;
 }
 applyMapLighting();
 async function selectMap(id:MapId){
@@ -330,7 +337,7 @@ if(debug){
  for(const [label,state] of [['战斗画面','active-play'],['人物画面','operators'],['倒地画面','death'],['换弹画面','reload'],['爆炸画面','explosion'],['结算画面','matchEnd'],['观战画面','spectator'],['菜单画面','menu']])action(label,()=>applyTestState(state));
  const {offlineModeQA,bountyRoundQA}=await import('./game/offlineModeQA');
  action('验证：血战赏金回合',()=>{void(async()=>{
-  ui.setShopOpen(false);simulation.menu();await selectMap('bloodstrike');
+  ui.setShopOpen(false);simulation.menu();await selectMap(externalAssetsEnabled()?'bloodstrike':'canyon');
   const result=bountyRoundQA(simulation);syncCharacterRoster();frozen=false;started=true;lastPhase='roundEnd';
   input.clear();pendingInput={...EMPTY_INPUT};releasePointer();panel.open=false;ui.update(simulation.state);
   panel.querySelector('#qa-result')!.textContent=JSON.stringify(result);
@@ -522,6 +529,8 @@ function animate(now:number){requestAnimationFrame(animate);if(debug&&debugFrame
   if(angle==='left'||angle==='right'){const x=angle==='left'?-19.3:19.3;camera.position.set(x,1.65,17.5);camera.lookAt(x,1.65,-18);}
   else if(angle==='overview'){camera.position.set(0,42,26);camera.lookAt(0,0,0);}
   else {camera.position.set(-2.8+Math.sin(t)*.5,2,14);camera.lookAt(0,2.8,-4);}
+ }else if(getActiveMap().id==='canyon'){
+  camera.position.set(Math.sin(t)*2.2,3.7,15.2);camera.lookAt(0,1.45,-2);
  }else{camera.position.set(12+Math.sin(t)*1.5,3.6,16);camera.lookAt(-1,1.3,-1);}}else if(view){firstPerson.update({x:view.x,y:eyeHeight(view),z:view.z,speed:view.moving?(view.moveSpeed??(view.crouched?1.65:3.9)):0,moving:view.moving,weapon:view.weapon,crouched:view.crouched,airborne:isAirborne(view),aiming:input.precisionActive&&view.weapon!=='knife',actorId:view.id,spawnTime:view.spawnedAt,time:s.time,pitch:view.pitch,yaw:view.yaw,lookDX:intent.lookDX,lookDY:intent.lookDY,cameraKick},visualDelta,reducedMotion||s.paused);}
  const p=s.player,gun=p.guns[p.weapon],age=s.time-p.shotTime;
  if(equippedWeapon!==p.weapon){equippedWeapon=p.weapon;input.resetPrecision();}
@@ -530,6 +539,7 @@ function animate(now:number){requestAnimationFrame(animate);if(debug&&debugFrame
  const canAim=canAct&&p.weapon!=='knife';
  const aiming=canAim&&input.precisionActive,scoped=aiming&&p.weapon==='sniper';
  ui.root.classList.toggle('is-scoped',scoped);
+ ui.root.classList.toggle('is-aiming',aiming&&!scoped);
  ui.root.classList.toggle('has-sniper',p.weapon==='sniper');
  ui.root.classList.toggle('has-knife',p.weapon==='knife');
  const targetMagnification=scoped?SNIPER_MAGNIFICATION:aiming?1.3:1;
@@ -611,6 +621,6 @@ function animate(now:number){requestAnimationFrame(animate);if(debug&&debugFrame
 }
 requestAnimationFrame(animate);
 
-async function offline(){if(!import.meta.env.PROD||debug){ui.setOffline('开发验证 · 离线缓存使用正式入口');return;}if(!('serviceWorker' in navigator)||!isSecureContext){ui.setOffline('局域网试玩 · 离线安装需 HTTPS');return;}
+async function offline(){if(!import.meta.env.PROD||debug){ui.setOffline('开发验证 · 离线缓存使用正式入口');return;}if(!externalAssetsEnabled()){ui.setOffline('核心资源内置就绪 · 零外部依赖畅玩');return;}if(!('serviceWorker' in navigator)||!isSecureContext){ui.setOffline('局域网试玩 · 离线安装需 HTTPS');return;}
  try{ui.setOffline('正在缓存离线资源…');const reg=await navigator.serviceWorker.register(new URL('./sw.js',location.href),{updateViaCache:'none'});void reg.update().catch(()=>{});await navigator.serviceWorker.ready;const check=()=>{const worker=navigator.serviceWorker.controller||reg.active;if(!worker)return;const channel=new MessageChannel();channel.port1.onmessage=e=>{if(e.data.ready)ui.setOffline('核心资源离线就绪 · 可添加到主屏幕');};worker.postMessage('CACHE_STATUS',[channel.port2]);};check();navigator.serviceWorker.addEventListener('controllerchange',check);reg.addEventListener('updatefound',()=>{const installing=reg.installing;installing?.addEventListener('statechange',()=>{if(installing.state==='installed'&&reg.active)ui.setOffline('新版本已缓存 · 重新打开游戏即可更新');});});}catch{ui.setOffline('缓存未完成 · 当前仍可在线试玩');}}
 offline();

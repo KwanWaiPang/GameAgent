@@ -7,11 +7,23 @@ import {WEAPON_KINDS} from '../game/types';
 import {LOADOUTS} from '../game/loadouts';
 import {nearestPickup} from '../game/pickups';
 import {objectiveInteraction} from '../game/objectiveInteraction';
-import type { GameSnapshot, Settings, WeaponKind } from '../game/types';
-import {getActiveMap, MAPS, type MapId} from '../game/map';
+import type { BotDifficulty, FirearmKind, GameSnapshot, Settings, WeaponKind } from '../game/types';
+import {getActiveMap, MAPS, playableMaps, type MapId} from '../game/map';
+import {externalAssetsEnabled} from '../game/externalAssets';
+import {getMapPreviewUrl, getShopWeaponArtUrl} from './proceduralArt';
 import {Minimap} from './minimap';
 import {handleShopKey,SHOP_SHORTCUT_ITEMS} from './shopKeyboard';
 import './styles.css';
+
+function visibleMaps() {
+  return playableMaps(externalAssetsEnabled() || new URLSearchParams(location.search).has('debug'));
+}
+function mapPreviewSrc(id: MapId): string {
+  return externalAssetsEnabled() ? `${import.meta.env.BASE_URL}${MAPS[id].preview}` : getMapPreviewUrl(id);
+}
+function shopGunSrc(gun: FirearmKind): string {
+  return externalAssetsEnabled() ? `${import.meta.env.BASE_URL}assets/ui/shop/${gun}.png` : getShopWeaponArtUrl(gun);
+}
 
 type Callbacks = {
   start: () => void; resume: () => void; restart: () => void; menu: () => void;
@@ -106,8 +118,9 @@ export class GameUI {
           <h1>射击 · 沙漠</h1>
           <p class="menu-description">穿越沙尘，守住阵线。<br>与你的小队，完成下一次突入。</p>
           <div class="mode-strip"><button class="roster-button" data-action="bot-settings" aria-label="调整双方人数" aria-haspopup="dialog"><strong id="mode-count">3 VS 3</strong><small><span id="roster-action">调整人数</span>${icon('settings')}</small></button><span id="mode-name">击杀排名</span><span id="mode-format" class="mode-continuous">持续对战</span></div>
-          <div class="deployment-options"><div class="map-choice"><div class="map-choice-label"><label for="map-select">作战地图</label><small id="map-choice-count"></small></div><div class="map-select-wrap"><select id="map-select" aria-describedby="map-description map-load-error">${Object.values(MAPS).map(map => `<option value="${escapeText(map.id)}"${map.id === getActiveMap().id ? ' selected' : ''}>${escapeText(map.name)}</option>`).join('')}</select><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7 5 5 5-5" stroke="currentColor" stroke-width="1.5"/></svg></div></div>
-          <div class="mode-choice"><label for="mode-select">行动玩法</label><select id="mode-select" aria-describedby="mode-brief">${mapPlayableModes().map(id=>`<option value="${id}">${PLAYABLE_MODES[id].name}</option>`).join('')}</select></div></div>
+          <div class="deployment-options"><div class="map-choice"><div class="map-choice-label"><label for="map-select">作战地图</label><small id="map-choice-count"></small></div><div class="map-select-wrap"><select id="map-select" aria-describedby="map-description map-load-error">${visibleMaps().map(map => `<option value="${escapeText(map.id)}"${map.id === getActiveMap().id ? ' selected' : ''}>${escapeText(map.name)}</option>`).join('')}</select><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7 5 5 5-5" stroke="currentColor" stroke-width="1.5"/></svg></div></div>
+          <div class="mode-choice"><label for="mode-select">行动玩法</label><select id="mode-select" aria-describedby="mode-brief">${mapPlayableModes().map(id=>`<option value="${id}">${PLAYABLE_MODES[id].name}</option>`).join('')}</select></div>
+          <div class="mode-choice difficulty-choice"><label for="menu-difficulty-select">AI 难度</label><select id="menu-difficulty-select" aria-label="AI 难度"><option value="rookie">新兵</option><option value="normal" selected>标准</option><option value="veteran">老兵</option></select></div></div>
           <button class="primary-button start-button" data-action="start"><span>突入战场<small>DEPLOY SQUAD</small></span>${icon('arrow')}</button>
           <div class="menu-secondary"><button class="text-button" data-action="settings">${icon('settings')}行动设置</button><button class="text-button" data-action="handbook">战术手册</button><button class="text-button" data-action="audio-enable" id="menu-audio-button">${icon('sound')}<span id="menu-audio-label">开启声音</span></button><button class="text-button" data-action="fullscreen">${icon('expand')}全屏</button></div>
         </div>
@@ -115,7 +128,7 @@ export class GameUI {
           <div class="map-selection-heading"><span>战场预览</span><small id="map-preview-number"></small></div>
           <figure class="map-preview" id="map-preview"><img id="map-preview-image" alt=""><span class="map-preview-shade" aria-hidden="true"></span><span class="map-preview-fallback" id="map-preview-fallback" hidden>地图预览暂不可用</span><span class="map-preview-tag">作战区域</span><figcaption aria-live="polite" aria-atomic="true"><small id="map-preview-subtitle"></small><strong id="map-preview-name"></strong></figcaption></figure>
           <p id="map-description"></p><p id="mode-brief" class="mode-brief"></p>
-          <div class="map-load" id="map-load" hidden><img id="map-load-image" src="${import.meta.env.BASE_URL}${getActiveMap().preview}" alt=""><div><span id="map-load-label">正在准备作战区域</span><strong id="map-load-percent">0%</strong><i id="map-load-progress" role="progressbar" aria-label="地图加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="map-load-bar"></b></i></div></div>
+          <div class="map-load" id="map-load" hidden><img id="map-load-image" src="${mapPreviewSrc(getActiveMap().id)}" alt=""><div><span id="map-load-label">正在准备作战区域</span><strong id="map-load-percent">0%</strong><i id="map-load-progress" role="progressbar" aria-label="地图加载进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="map-load-bar"></b></i></div></div>
           <p id="map-load-error" role="alert" hidden></p>
         </section>
         <div class="community-links"><button class="text-button" data-community="help">操作说明</button><button class="text-button" data-community="feedback">问题反馈</button><button class="text-button" data-community="share">分享游戏</button></div>
@@ -132,13 +145,15 @@ export class GameUI {
           <div class="round-clock"><span id="round-label">团队击杀</span><b class="round-score-divider">:</b><small id="round-format">持续对战</small></div>
           <div class="team-score red"><span id="red-team-name" class="team-name">红方</span><strong id="red-score">0</strong><div id="red-alive" class="alive-dots"></div><span id="red-survivors" class="survivor-count">存活 3 / 3</span></div>
         </div>
-        <div id="mode-status" class="mode-status" hidden><strong id="mode-status-title"></strong><span id="mode-status-detail"></span><div class="mode-progress"><i id="mode-progress-fill"></i></div><small id="mode-status-alert" role="status"></small></div>
+        <div id="mode-status" class="mode-status" hidden><strong id="mode-status-title"></strong><span id="mode-status-detail"></span><div class="mode-progress"><i id="mode-progress-fill"></i></div><div id="boss-status" class="boss-status" hidden><div class="boss-status-head"><strong id="boss-name"></strong><span id="boss-hp-text"></span></div><div class="boss-track"><i id="boss-hp-fill"></i></div></div><small id="mode-status-alert" role="status"></small></div>
         <button id="ranking-button" class="ranking-button" aria-label="查看击杀排行榜"><span id="personal-rank">你 · 第 1 名</span><small id="leader-line">查看击杀排名</small></button>
         <button id="pause-button" class="icon-button pause-button" aria-label="暂停游戏">${icon('pause')}</button>
         <button id="sound-recovery" class="sound-recovery" data-action="audio-enable" hidden>${icon('sound')}<span id="sound-recovery-label">开启声音</span></button>
         <div class="economy-hud"><strong id="money-balance">$800</strong><button id="battle-button" aria-label="打开补给商店" title="补给商店 · B 键打开">${icon('shop')}商店 <kbd>B</kbd></button><small id="shop-hint">出生区购买</small><span id="money-change" role="status"></span></div><div id="kill-feed" class="kill-feed" aria-label="击杀记录"></div>
         <div id="round-banner" class="round-banner"><span id="banner-kicker">准备阶段</span><strong id="banner-title">部署中</strong><small id="banner-description">寻找掩体，准备交火</small></div>
         <div id="objective-hud" class="objective-hud"><span id="bomb-state">炸弹：CT 防守</span><b id="site-state">A  ·  B</b><small id="objective-round"></small></div>
+        <div class="aim-focus-vignette" aria-hidden="true"></div>
+        <div id="combat-callout" class="combat-callout" aria-live="polite" hidden></div>
         <div id="crosshair" class="crosshair" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><span class="hitmark"></span></div>
         <div class="damage-blood" aria-hidden="true"></div><div id="damage-indicator" class="damage-indicator" aria-hidden="true"><i></i></div>
         <div class="classic-clock">${icon("clock")}<strong id="round-time">01:30</strong></div>
@@ -146,7 +161,7 @@ export class GameUI {
         <div id="ammo-cluster" class="ammo-cluster"><div class="weapon-inventory" aria-label="随身武器">${WEAPON_KINDS.map(kind => `<span id="slot-${kind}" title="${LOADOUTS[kind].name}"${kind === 'rifle' || kind === 'pistol' || kind === 'knife' ? '' : ' hidden'}>${WEAPON_LABELS[kind].key} ${WEAPON_LABELS[kind].short}</span>`).join('')}<b>HE <i id="grenade-count">1</i></b></div><div class="weapon-label"><span id="weapon-name">AK 系突击步枪</span><small id="weapon-short">7.62 / AR</small></div><div class="ammo-values"><strong id="ammo-value">30</strong><span>/ <b id="reserve-value">90</b></span></div><div id="reload-status" class="reload-status">点射，控制后坐力</div></div>
         <div id="pickup-prompt" class="pickup-prompt" hidden><kbd id="interaction-key">E</kbd><span id="pickup-name"></span><small id="pickup-detail"></small><div id="interaction-progress" class="interaction-progress" role="progressbar" aria-label="目标操作进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="interaction-progress-fill"></i></div></div>
         <div id="spectator-label" class="spectator-label"></div>
-        <div class="desktop-controls">WASD <span>移动</span>　Shift <span>跑步</span>　<span class="reload-control">R <span>换弹</span>　</span><span class="unrestricted-control"><span id="interact-hint">E 拾取 / 目标</span>　1–8 / 滚轮 <span>切换</span>　V <span>短刀</span></span><span id="desktop-aim-control">　Q / 右键 <span id="desktop-aim-hint">精瞄</span></span><span class="unrestricted-control">　G <span>手雷</span>　B <span>商店</span></span>　空格 <span>跳跃</span>　C <span>蹲伏</span>　ESC <span>暂停</span></div>
+        <div class="desktop-controls">WASD <span>移动</span>　Shift <span>跑步</span>　<span class="reload-control">R <span>换弹</span>　</span><span class="unrestricted-control"><span id="interact-hint">E 拾取 / 目标</span>　1–8 / 滚轮 <span>切换</span>　V <span>短刀</span></span><span id="desktop-aim-control">　Q / 右键 <span id="desktop-aim-hint">精瞄</span></span><span class="unrestricted-control">　G <span>手雷</span>　B <span>商店</span></span>　空格 <span>跳跃</span>　C/Ctrl <span>蹲伏</span>　Tab <span>战况</span>　ESC <span>暂停</span></div>
       </section>
 
       <div class="touch-controls" aria-label="触屏操作">
@@ -181,6 +196,7 @@ export class GameUI {
             <label class="setting-item"><span>陀螺仪瞄准</span><select id="setting-gyro-mode" aria-label="陀螺仪瞄准"><option value="off">关闭</option><option value="aim">仅开镜 / 精瞄</option><option value="always">始终开启</option></select></label>
             <label class="setting-item"><span>陀螺仪灵敏度 <output id="gyro-sensitivity-value">1.0×</output></span><input id="setting-gyro-sensitivity" type="range" min="0.3" max="3" step="0.1" value="1" aria-label="陀螺仪灵敏度"></label>
             <div class="gyro-settings" aria-label="陀螺仪状态"><p id="gyro-status" role="status">陀螺仪已关闭</p><p id="gyro-detail">选择模式后，点击启用以检查手机传感器权限。</p><div class="gyro-actions"><button id="gyro-enable" class="text-button" data-action="gyro-enable">启用陀螺仪</button><button id="gyro-calibrate" class="text-button" data-action="gyro-calibrate" disabled>转动归零</button></div><small>横屏握稳手机，进入游戏后转动瞄准；“仅开镜”模式需要按住开镜 / 精瞄。</small><a href="https://ihca.cn/sandline/" target="_blank" rel="noopener">用 HTTPS 打开射击 · 沙漠</a><details class="gyro-diagnostics"><summary>传感器诊断</summary><pre id="gyro-diagnostics">尚未启用</pre><small>iPhone 建议使用 Safari；微信、抖音等内置浏览器可能不开放权限。</small></details></div>
+            <label class="setting-item"><span>AI 难度</span><select id="setting-difficulty" aria-label="AI 难度"><option value="rookie">新兵 · 宽松反应</option><option value="normal">标准 · 战术对抗</option><option value="veteran">老兵 · 高压压制</option></select></label>
             <label class="setting-item"><span>画面质量</span><select id="setting-quality" aria-label="画面质量"><option value="low">流畅 · 推荐手机</option><option value="high">精细 · 更高画质</option></select></label>
           </div>
           <section class="battle-management" aria-label="双方战况"><h3>双方战况</h3><div class="roster-columns"><div><h4 id="blue-roster-title">蓝方</h4><table><thead><tr><th>成员</th><th>状态</th><th>击杀 / 死亡</th></tr></thead><tbody id="blue-roster"></tbody></table></div><div><h4 id="red-roster-title">红方</h4><table><thead><tr><th>成员</th><th>状态</th><th>击杀 / 死亡</th></tr></thead><tbody id="red-roster"></tbody></table></div></div>
@@ -209,7 +225,7 @@ export class GameUI {
             <p id="shop-instructions" class="shop-instructions"></p>
             <div class="shop-catalog" aria-label="枪械与补给">${SHOP_SHORTCUT_ITEMS.map((item,index)=>{
               const gun=BOUNTY_GUNS.find(kind=>kind===item),name=gun?WEAPON_LABELS[gun].short:item==='ammo'?'弹药补给':'高爆手雷';
-              return `<button class="shop-product" data-action="buy" data-item="${item}" id="shop-buy-${item}"><span class="shop-product-art"><kbd>${index+1}</kbd>${gun?`<img src="${import.meta.env.BASE_URL}assets/ui/shop/${gun}.png" alt="${LOADOUTS[gun].name}" width="512" height="220" draggable="false">`:icon(item==='he'?'grenade':'reload')}</span><strong>${name}<b>$${itemPrice(item)}</b></strong><span class="shop-product-detail">${gun?gunStats(gun):item==='ammo'?'补满所有枪械备用弹药':'最多携带 2 枚'}</span><small id="shop-status-${item}"></small></button>`;
+              return `<button class="shop-product" data-action="buy" data-item="${item}" id="shop-buy-${item}"><span class="shop-product-art"><kbd>${index+1}</kbd>${gun?`<img src="${shopGunSrc(gun)}" alt="${LOADOUTS[gun].name}" width="512" height="220" draggable="false">`:icon(item==='he'?'grenade':'reload')}</span><strong>${name}<b>$${itemPrice(item)}</b></strong><span class="shop-product-detail">${gun?gunStats(gun):item==='ammo'?'补满所有枪械备用弹药':'最多携带 2 枚'}</span><small id="shop-status-${item}"></small></button>`;
             }).join('')}</div>
             <div class="shop-equipment"><span>其他装备</span><button data-action="buy" data-item="armor" id="buy-armor">${icon('armor')}护甲 <b>$650</b></button><button data-action="buy" data-item="defuseKit" id="buy-kit">拆弹器 <b>$400</b></button><small id="shop-inventory"></small></div>
             <p id="shop-economy-rules"></p>
@@ -219,14 +235,14 @@ export class GameUI {
       </section>
       <section class="intermission-overlay" aria-label="据点补给" role="dialog" aria-modal="true">
         <div class="intermission-panel"><header><span class="eyebrow">HOLD THE LINE</span><h2 id="defense-break-title">守住据点</h2><p id="defense-break-detail"></p></header>
-          <div class="intermission-body"><section id="defense-upgrades"><h3>本次强化 · 三选一</h3><div class="upgrade-options">${Object.entries(DEFENSE_UPGRADES).map(([id,upgrade])=>`<button data-action="upgrade" data-upgrade="${id}" id="upgrade-${id}"><strong>${upgrade.name}</strong><span>${upgrade.description}</span></button>`).join('')}</div></section>
+          <div class="intermission-body"><section id="defense-upgrades"><h3>战术强化 · 选择一项</h3><div class="upgrade-options">${Object.entries(DEFENSE_UPGRADES).map(([id,upgrade])=>`<button data-action="upgrade" data-upgrade="${id}" id="upgrade-${id}"><strong>${upgrade.name}<b id="upgrade-lv-${id}">Lv.0/3</b></strong><span>${upgrade.description}</span></button>`).join('')}</div></section>
           <p id="defense-perks"></p><div class="supply-title"><h3>波间补给</h3><b id="defense-money"></b></div><p class="supply-hint">生命与弹药已补满 · 购买枪械后自动装备</p>
           <div class="defense-shop">${DEFENSE_ITEMS.map(item=>`<button data-action="buy" data-item="${item}" id="supply-${item}"><span>${item==='armor'?'护甲':item==='he'?'高爆手雷':WEAPON_LABELS[item].short}${item!=='armor'&&item!=='he'?`<small>${gunStats(item)}</small>`:''}</span><b>$${itemPrice(item)}</b></button>`).join('')}</div><p id="defense-shop-feedback" role="status"></p></div>
           <footer><button class="text-button" data-action="menu">返回主界面</button><button class="primary-button" data-action="next-wave" id="next-wave">开始第 1 波 ${icon('arrow')}</button></footer>
         </div>
       </section>
       <section class="result-overlay modal-overlay" aria-label="对局结算">
-        <div class="result-panel"><div class="eyebrow">OPERATION REPORT</div><div class="result-rule"></div><h2 id="result-title">任务完成</h2><p id="result-description">蓝方小队赢得本次行动</p><div class="result-score"><span id="result-blue">3</span><i>:</i><span id="result-red">0</span></div><p id="bounty-result-progress" class="bounty-result-progress" hidden></p><div class="result-stats"><span>本场击杀 <strong id="result-kills">0</strong></span><span>阵亡 <strong id="result-deaths">0</strong></span></div><button class="primary-button" data-action="restart"><span id="result-restart-label">再战一场</span>${icon('arrow')}</button><button class="text-button result-menu" data-action="menu">返回主界面</button><div class="community-links"><button class="text-button" data-community="help">操作说明</button><button class="text-button" data-community="feedback">问题反馈</button><button class="text-button" data-community="share">分享游戏</button></div></div>
+        <div class="result-panel"><div class="eyebrow">OPERATION REPORT</div><div class="result-rule"></div><h2 id="result-title">任务完成</h2><p id="result-description">蓝方小队赢得本次行动</p><div class="result-score"><span id="result-blue">3</span><i>:</i><span id="result-red">0</span></div><p id="bounty-result-progress" class="bounty-result-progress" hidden></p><div class="result-stats"><span>本场击杀 <strong id="result-kills">0</strong></span><span>阵亡 <strong id="result-deaths">0</strong></span><span>命中率 <strong id="result-accuracy">0%</strong></span><span>爆头 <strong id="result-headshots">0</strong></span><span>最高连杀 <strong id="result-streak">0</strong></span></div><button class="primary-button" data-action="restart"><span id="result-restart-label">再战一场</span>${icon('arrow')}</button><button class="text-button result-menu" data-action="menu">返回主界面</button><div class="community-links"><button class="text-button" data-community="help">操作说明</button><button class="text-button" data-community="feedback">问题反馈</button><button class="text-button" data-community="share">分享游戏</button></div></div>
       </section>
       <section class="handbook-overlay modal-overlay" aria-label="战术手册"><div class="handbook-panel"><div class="panel-heading"><div><span class="eyebrow">FIELD MANUAL</span><h2>战术手册</h2></div><button class="icon-button" data-action="close-handbook" aria-label="关闭">${icon('close')}</button></div><div class="handbook-grid"><article><b>Bloodstrike · 自由交火</b><p>支持 3v3、5v5、8v8、10v10。首局全员 USP 手枪、匕首和 $800，首局不可购买。每次击杀获得 $${BOUNTY_KILL_REWARD}，余额带入下一回合，阵亡不扣钱。第二局起在己方出生补给区按 B 或点击商店购买，1–9 快捷购买；手雷限每局开始后 20 秒。每局无复活、无时间限制，全歼对方赢一局，双方同时全灭则平局，先赢 3 回合获胜。阵亡后观战队友，下局配发手枪；存活者保留装备和剩余弹药。机器人按相同经济购枪。新回合自动打开商店并暂停战斗，关闭商店后继续。</p></article><article><b>仓库突击 · 解救人质</b><p>反恐精英需在 180 秒内救出全部 4 名人质。靠近人质按 E 或触屏「跟随」，将其护送到小地图绿色救援区；再次交互可让人质等待。歼灭恐怖分子后仍需完成救援。反恐精英全员阵亡或时间耗尽，恐怖分子获胜。</p></article><article><b>Dust2 · 定时爆破</b><p>恐怖分子在 A / B 区域按住 E 或触屏「安放」3 秒，C4 在 40 秒后引爆。反恐精英靠近炸弹按住 E 或「拆除」10 秒；携带拆弹器只需 5 秒。安放前歼灭恐怖分子或守满 120 秒，反恐精英获胜；安放后即使恐怖分子全灭，也必须拆弹。两张地图均先赢 3 回合获胜，阵亡后等待下一回合。</p></article><article><b>刀战 / 手枪战</b><p>蓝红两队持续交战，按击杀排名，阵亡 3 秒后复活。刀战全员只用匕首，可劈砍和刺击；手枪战全员只用 USP，备用弹药不限，但仍需换弹。两种模式均不能切换其他武器、购买、拾枪或投雷。</p></article><article><b>军备竞赛</b><p>除自己外全是对手。AK → M4 → MP5 → Nova → AWP → USP，每两杀升一级，最后一刀获胜。死亡保级，备用弹药不限；本模式不能购买、拾枪或投雷。</p></article><article><b>据点守卫</b><p>你与两名队友守住 8 波攻势。敌人进入金色据点圈会损伤耐久，全队阵亡、耐久归零或单波超过 210 秒则失败。波间补满生命和弹药；第 2、4、6 波后选择强化，再开始下一波。</p></article><article><b>枪械</b><p>1 AK、2 USP、3 MP5、4 Nova、5 M4A1、6 AWP、7 匕首、8 沙鹰。按数字键 1–8 或滚轮切换已持有枪械；触屏点击切枪。沙鹰为 8 发高伤害手枪，适合沉稳点射；AWP 弹匣为 10 发。Q / 鼠标右键或触屏「精瞄」切换瞄准；AWP 开启狙击镜。步枪适合点射，霰弹用于近战，狙击适合远射。V / 7 切匕首：左键或「劈砍」快速挥刀；右键、Q 或「刺击」向前突刺，伤害更高但收刀更慢。</p></article><article><b>自由交火</b><p>蓝红两队持续交战，按个人击杀数排名，同分时死亡少者优先。阵亡 3 秒后复活，保留击杀、金钱和已获得枪械。复活保护持续 1.5 秒，开火或投雷即结束。</p></article><article><b>补给商店</b><p>在出生补给区按 B，或点击战斗界面「商店」。面板内按 1–9 或点击图片购买，B / Esc 关闭；打开时战斗暂停。每回合开始或复活后 20 秒内可购买。弹药补给 $200，补满所有已持枪械的备用弹药，仍需正常换弹。Bloodstrike 可随时购买，据点守卫在波间补给；刀战、手枪战和军备竞赛固定装备。</p></article><article><b>投掷物</b><p>当前提供高爆手雷。在回合开局或复活后的 20 秒内，可在出生补给区购买，最多携带 2 枚、每条生命最多买 2 枚；没有烟雾弹或闪光弹。</p></article><article><b>地面武器</b><p>靠近地上的枪，按 E 或触屏「拾取」获得并装备；附近有人质或炸弹时优先操作目标，弹药显示在右下角。已有同款时补充弹药；复活补满已持有武器的弹药，地面补给每 20 秒刷新。</p></article></div></div></section>
       <div class="orientation-prompt" role="status"><span class="rotate-icon">${icon('rotate')}</span><strong>请横屏游玩《射击 · 沙漠》</strong><span>转动手机，进入战场</span></div>
@@ -335,6 +351,12 @@ export class GameUI {
     this.element<HTMLSelectElement>('setting-quality').addEventListener('change', event => {
       this.callbacks.settings({ quality: (event.target as HTMLSelectElement).value as Settings['quality'] });
     });
+    const onDifficultyChange = (event: Event) => {
+      const difficulty = (event.target as HTMLSelectElement).value as BotDifficulty;
+      this.callbacks.settings({ difficulty });
+    };
+    this.element<HTMLSelectElement>('setting-difficulty').addEventListener('change', onDifficultyChange);
+    this.element<HTMLSelectElement>('menu-difficulty-select').addEventListener('change', onDifficultyChange);
   }
 
   private element<T extends HTMLElement = HTMLElement>(id: string): T { return this.refs.get(id) as T; }
@@ -355,7 +377,7 @@ export class GameUI {
     this.element('map-load-error').hidden = true;
     this.refreshMapPreview(id);
     this.element('map-selection').setAttribute('aria-busy', 'true');
-    this.element<HTMLImageElement>('map-load-image').src = `${import.meta.env.BASE_URL}${MAPS[id].preview}`;
+    this.element<HTMLImageElement>('map-load-image').src = mapPreviewSrc(id);
     this.setText('map-load-label', `正在准备${MAPS[id].name}`);
     this.setMapLoading(8);
     this.element<HTMLSelectElement>('map-select').disabled = true;
@@ -383,13 +405,14 @@ export class GameUI {
 
   private refreshMapPreview(id: MapId): void {
     const map = MAPS[id];
-    const maps = Object.values(MAPS);
-    const index = String(maps.findIndex(entry => entry.id === id) + 1).padStart(2, '0');
+    const maps = visibleMaps();
+    const foundIndex = maps.findIndex(entry => entry.id === id);
+    const index = String((foundIndex >= 0 ? foundIndex : 0) + 1).padStart(2, '0');
     const count = String(maps.length).padStart(2, '0');
     this.element<HTMLSelectElement>('map-select').value = id;
     this.element('map-preview').dataset.map = id;
     const image = this.element<HTMLImageElement>('map-preview-image');
-    const source = `${import.meta.env.BASE_URL}${map.preview}`;
+    const source = mapPreviewSrc(id);
     if (image.getAttribute('src') !== source) {
       this.element('map-preview-fallback').hidden = true;
       this.element('map-preview').classList.remove('is-unavailable');
@@ -409,8 +432,9 @@ export class GameUI {
     const map = getActiveMap();
     if (!force && this.mapSignature === map.id) return;
     this.mapSignature = map.id;
-    const maps = Object.values(MAPS);
-    const index = String(maps.findIndex(entry => entry.id === map.id) + 1).padStart(2, '0');
+    const maps = visibleMaps();
+    const foundIndex = maps.findIndex(entry => entry.id === map.id);
+    const index = String((foundIndex >= 0 ? foundIndex : 0) + 1).padStart(2, '0');
     this.root.dataset.map = map.id;
     this.setText('scene-number', `作战区域 / ${index}`);
     this.setText('menu-map-counter', `${index} / ${String(maps.length).padStart(2, '0')}`);
@@ -474,20 +498,32 @@ export class GameUI {
     }
     if(defense&&s.defense){
       const d=s.defense;
+      const boss=s.actors.find(a=>a.team==='red'&&a.isBoss&&a.health>0);
       this.setText('mode-status-title',`据点守卫 · 第 ${Math.max(1,d.wave)} / ${d.total} 波`);
       this.setText('mode-status-detail',`据点 ${Math.ceil(d.health)}% · 剩余 ${d.remaining} 人`);
       this.element('mode-progress-fill').style.width=`${d.health}%`;
-      this.setText('mode-status-alert',d.attackers?'敌人正在破坏据点！':'守住小地图上的金色据点');
+      this.element('boss-status').hidden=!boss;
+      if(boss){
+        const maxHp=boss.maxHealth??100;
+        this.setText('boss-name',boss.name);
+        this.setText('boss-hp-text',`HP ${Math.ceil(boss.health)}/${maxHp}${boss.armor>0?` · 甲 ${Math.ceil(boss.armor)}`:''}`);
+        this.element('boss-hp-fill').style.width=`${Math.max(0,Math.min(100,boss.health/maxHp*100))}%`;
+      }
+      this.setText('mode-status-alert',d.attackers?'敌人正在破坏据点！':boss?'敌方首领已突入战场，优先集火！':'守住小地图上的金色据点');
       this.setText('shop-hint',purchaseWindow(s).allowed?'波间可购买':'波间补给');
       this.setText('defense-break-title',d.completed?`第 ${d.completed} 波已击退`:'守住据点，迎接八波攻势');
-      this.setText('defense-break-detail',`据点耐久 ${Math.ceil(d.health)} / 100 · 下波 ${Math.min(10,4+d.completed)} 名敌人 · ${d.completed?'全队已补给，据点已修复':'你与 2 名队友共同防守'}`);
+      this.setText('defense-break-detail',`据点耐久 ${Math.ceil(d.health)} / 100 · 下波 ${Math.min(10,4+d.completed)} 名敌人${d.completed+1===4||d.completed+1===8?'（含敌方首领 ★）':''} · ${d.completed?'全队已补给，据点已修复':'你与 2 名队友共同防守'}`);
       this.element('defense-upgrades').hidden=!d.upgradePending;
-      this.setText('defense-perks',`本场强化：装填 ${d.upgrades.reload} · 护甲 ${d.upgrades.armor} · 急救 ${d.upgrades.heal}`);
+      this.setText('defense-perks',`已激活强化：装填 ${d.upgrades.reload} · 护甲 ${d.upgrades.armor} · 急救 ${d.upgrades.heal} · 穿甲 ${d.upgrades.damage} · 工事 ${d.upgrades.fortify} · 赏金 ${d.upgrades.bounty}`);
       this.setText('defense-money',`$${s.player.money}`);
       for(const item of DEFENSE_ITEMS){
         const button=this.element<HTMLButtonElement>(`supply-${item}`);button.disabled=s.phase!=='intermission'||s.player.money<itemPrice(item)||(item==='armor'&&s.player.armor>=100)||(item==='he'&&(s.player.grenades>=2||(s.player.grenadePurchases??0)>=2));
       }
-      for(const id of Object.keys(DEFENSE_UPGRADES) as DefenseUpgrade[])this.element<HTMLButtonElement>(`upgrade-${id}`).disabled=!d.upgradePending;
+      for(const id of Object.keys(DEFENSE_UPGRADES) as DefenseUpgrade[]){
+        const lv=d.upgrades[id]??0;
+        this.setText(`upgrade-lv-${id}`,lv>=3?'MAX':`Lv.${lv}/3`);
+        this.element<HTMLButtonElement>(`upgrade-${id}`).disabled=!d.upgradePending||lv>=3;
+      }
       this.setText('next-wave',d.upgradePending?'先选择本次强化':`开始第 ${d.completed+1} 波 →`);this.element<HTMLButtonElement>('next-wave').disabled=d.upgradePending;
     }
     if(s.phase==='matchEnd'&&race){
@@ -600,7 +636,7 @@ export class GameUI {
     this.setText('health-value', String(Math.max(0, Math.ceil(actor.health))));
     this.setText('armor-value', String(Math.max(0, Math.ceil(actor.armor))));
     this.setText('health-label', snapshot.spectating ? '队友生命' : '生命值');
-    this.element('health-bar').style.transform = `scaleX(${Math.max(0, actor.health) / 100})`;
+    this.element('health-bar').style.transform = `scaleX(${Math.max(0, Math.min(1, actor.health / (actor.maxHealth ?? 100)))})`;
     this.element('health-cluster').classList.toggle('critical', actor.health <= 30);
     const weaponLabel = WEAPON_LABELS[actor.weapon];
     this.setText('weapon-name', LOADOUTS[actor.weapon].name);
@@ -630,9 +666,19 @@ export class GameUI {
     this.element('fire-button').setAttribute('aria-label', snapshot.player.weapon==='knife'?'劈砍':'开火');
     this.element('reload-button').classList.toggle('is-active', snapshot.player.guns[snapshot.player.weapon].reloadLeft > 0);
     const spread = 5 + Math.min(20, actor.spread * 170);
-    this.element('crosshair').style.setProperty('--spread', `${spread}px`);
-    this.element('crosshair').classList.toggle('is-hit', snapshot.hitMarker > 0);
-    this.element('crosshair').classList.toggle('is-hidden', actor.health <= 0);
+    const crosshair = this.element('crosshair');
+    crosshair.style.setProperty('--spread', `${spread}px`);
+    const hitKind = snapshot.playerStats?.lastHitKind ?? 'normal';
+    crosshair.classList.toggle('is-hit', snapshot.hitMarker > 0);
+    crosshair.classList.toggle('is-headshot-hit', snapshot.hitMarker > 0 && hitKind === 'headshot');
+    crosshair.classList.toggle('is-armor-hit', snapshot.hitMarker > 0 && hitKind === 'armor');
+    crosshair.classList.toggle('is-hidden', actor.health <= 0);
+    const callout = this.element('combat-callout');
+    const showCallout = Boolean(snapshot.playerStats && snapshot.time < snapshot.playerStats.calloutUntil && snapshot.playerStats.calloutText);
+    callout.hidden = !showCallout;
+    if (showCallout && snapshot.playerStats) {
+      this.setText('combat-callout', snapshot.playerStats.calloutText);
+    }
     const recentlyHurt = snapshot.time - snapshot.player.hurtTime >= 0 && snapshot.time - snapshot.player.hurtTime < 0.35 && snapshot.player.hurtTime > 0;
     this.root.classList.toggle('is-hurt', recentlyHurt);
     const woundAge=snapshot.time-snapshot.player.hurtTime;this.root.style.setProperty('--wound-alpha',String(woundAge>=0&&snapshot.player.hurtTime>0?Math.max(0,1-woundAge/.65)*.68:0));
@@ -702,8 +748,15 @@ export class GameUI {
       this.setText('result-red', String(snapshot.redScore));
       this.setText('result-kills', String(snapshot.player.kills));
       this.setText('result-deaths', String(snapshot.player.deaths));
+      const ps = snapshot.playerStats;
+      const acc = ps && ps.shotsFired > 0 ? Math.min(100, Math.round((ps.shotsHit / ps.shotsFired) * 100)) : 0;
+      this.setText('result-accuracy', `${acc}%`);
+      this.setText('result-headshots', String(ps?.headshots ?? 0));
+      this.setText('result-streak', String(ps?.bestStreak ?? 0));
     }
     this.updateOfflineUI(snapshot);
+    this.element<HTMLSelectElement>('setting-difficulty').value = snapshot.settings.difficulty ?? 'normal';
+    this.element<HTMLSelectElement>('menu-difficulty-select').value = snapshot.settings.difficulty ?? 'normal';
     const sensitivity = this.element<HTMLInputElement>('setting-sensitivity');
     const volume = this.element<HTMLInputElement>('setting-volume');
     const viewScale = this.element<HTMLInputElement>('setting-view-scale');
