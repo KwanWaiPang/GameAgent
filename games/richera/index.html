@@ -6,7 +6,7 @@
     <title>大富翁 · 街市 · 游戏馆</title>
     <meta
       name="description"
-      content="大富翁 · 街市：仿经典富翁街市的三维沙盘。单骰走路、买地盖楼、道具陷阱、钱庄与神仙。原创地名，本地人机。"
+      content="大富翁 · 街市：东方夜市立体沙盘。单骰走路、买地盖楼、路障地雷炸弹、钱庄生息与四神仙附体。原创地名，本地人机。"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -26,32 +26,46 @@
   </head>
   <body>
     <canvas id="scene" aria-label="大富翁 · 街市立体沙盘"></canvas>
-    <p id="boot" class="boot">正在把街市摆上沙盘…</p>
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+    <p id="boot" class="boot">正在点亮金城夜市沙盘…</p>
 
     <header class="brand">
       <a href="../../">← 游戏馆</a>
       <div>
         <h1>大富翁 · 街市</h1>
-        <p>富翁街市 · 单骰沙盘</p>
+        <p>金城夜市 · 神仙道具沙盘</p>
       </div>
     </header>
 
-    <nav class="cam-bar" aria-label="视角">
-      <button type="button" id="camIso" class="ghost">斜看</button>
+    <nav class="cam-bar" aria-label="视角与音效">
+      <button type="button" id="camIso" class="ghost is-on">斜看</button>
       <button type="button" id="camTop" class="ghost">俯视</button>
       <button type="button" id="camLow" class="ghost">街角</button>
+      <button type="button" id="camClose" class="ghost">特写</button>
+      <button type="button" id="camFollow" class="ghost" title="镜头自动跟随当前行动角色">跟随</button>
+      <button type="button" id="soundBtn" class="ghost" title="切换街市音效">音效: 开</button>
     </nav>
 
-    <p class="hint">拖动旋转 · 滚轮推近 · 点格子看地契 · 空格掷骰</p>
+    <div id="eventScroll" class="event-scroll" hidden role="status" aria-live="polite">
+      <span id="eventScrollIcon" class="scroll-seal">神</span>
+      <div class="scroll-body">
+        <strong id="eventScrollTitle">神明降临</strong>
+        <p id="eventScrollText"></p>
+      </div>
+    </div>
+
+    <p class="hint">左键旋转 · 右键平移 · 滚轮推近 · 点格子看地契 · 点名册寻人 · 空格掷骰</p>
 
     <div class="roll-dock">
-      <div id="die" class="die" data-face="1" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <button type="button" id="rollBtn">掷骰</button>
+      <div id="die" class="die" data-face="1" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <button type="button" id="rollBtn">掷骰前行</button>
       <p id="dieText">准备开市</p>
     </div>
 
     <div id="pickBar" class="pick-bar" hidden>
-      <span id="pickText">点选格子</span>
+      <span id="pickText">点选高亮街格安放道具</span>
       <button type="button" id="pickCancel" class="ghost">取消</button>
     </div>
 
@@ -66,31 +80,34 @@
       </section>
 
       <section>
-        <h2>在场的人</h2>
+        <h2>在场行商</h2>
         <ul id="players" class="players"></ul>
       </section>
 
       <section>
-        <h2>行囊</h2>
+        <div class="section-head">
+          <h2>随身行囊</h2>
+          <span id="bagCount" class="bag-count">0 / 6</span>
+        </div>
         <div id="tools" class="tools"></div>
         <div class="actions">
-          <button type="button" id="buildBtn" class="ghost">盖楼</button>
-          <button type="button" id="sellBtn" class="ghost">变卖</button>
+          <button type="button" id="buildBtn" class="ghost">营造盖楼</button>
+          <button type="button" id="sellBtn" class="ghost">典当变卖</button>
           <button type="button" id="autoBtn" class="ghost">托管</button>
-          <button type="button" id="paceBtn" class="ghost">加快</button>
+          <button type="button" id="paceBtn" class="ghost">速度: 1×</button>
         </div>
       </section>
 
       <section>
-        <details>
-          <summary>新对局</summary>
+        <details id="setupDetails">
+          <summary>开市设置</summary>
           <div class="fields">
-            <label>你的名字 <input id="playerName" maxlength="8" value="阿梨" autocomplete="nickname" /></label>
-            <label>起始金钱
+            <label>你的名号 <input id="playerName" maxlength="8" value="阿梨" autocomplete="nickname" /></label>
+            <label>起始本金
               <select id="startMoney">
-                <option value="10000">10000</option>
-                <option value="15000" selected>15000</option>
-                <option value="20000">20000</option>
+                <option value="10000">$10,000</option>
+                <option value="15000" selected>$15,000</option>
+                <option value="20000">$20,000</option>
               </select>
             </label>
             <label>玩家人数
@@ -100,7 +117,7 @@
                 <option value="3">3</option>
               </select>
             </label>
-            <label>电脑人数
+            <label>电脑掌柜
               <select id="aiCount">
                 <option value="0">0</option>
                 <option value="1" selected>1</option>
@@ -110,34 +127,32 @@
             </label>
             <label>收市天数
               <select id="maxDay">
-                <option value="8">8 天</option>
-                <option value="12" selected>12 天</option>
-                <option value="20">20 天</option>
-                <option value="0">下到只剩一人</option>
+                <option value="8">8 天速局</option>
+                <option value="12" selected>12 天标准</option>
+                <option value="20">20 天长局</option>
+                <option value="0">角逐至只剩一人</option>
               </select>
             </label>
-            <button type="button" id="newBtn">开始新对局</button>
+            <button type="button" id="newBtn">鸣锣开新市</button>
           </div>
         </details>
       </section>
 
       <section>
-        <h2>城中日志</h2>
+        <h2>街坊邸报</h2>
         <ul id="log" class="log"></ul>
       </section>
 
       <section>
         <details>
-          <summary>规则</summary>
+          <summary>街市规矩</summary>
           <ul class="help">
-            <li>一枚骰子。沿当前方向走。路过金城门领 $2000，存款另结一成利息。</li>
-            <li>无主地可买。自家地可盖成茅屋、洋房、大厦。同一区四块都在手里时，该区租金再高一半。</li>
-            <li>走到别人的地要付租。不够就变卖，仍不够则破产离场。</li>
-            <li>杂货铺卖路障、地雷、定时炸弹、清道、免单符、遥控骰子、转向、停留、护身符、均富、拆迁、查税。炸弹会贴在身上，再走 8 步爆炸。</li>
-            <li>骰子、棋子和音效使用 Kenney 的 CC0 素材。</li>
-            <li>地雷和炸弹会把人送进医馆。福神和护身符挡灾。土地庙会请来财神、穷神、福神或衰神。</li>
-            <li>默认第 12 天收市，比现金、存款和产业。也可以一直下到只剩一人。</li>
-            <li>地名、人物和牌面都是原创，用来致敬这类街市富翁，不是任何商业作品的复刻。</li>
+            <li>单骰沿当前方向绕城。路过金城门领俸禄 $2000，钱庄存款另结一成利息。</li>
+            <li>无主铺面可买，自家铺面可盖成茅屋、骑楼洋房、百货大厦。集齐同区四处，全区租金提高五成。</li>
+            <li>杂货铺售十二种奇巧道具：路障拦人收租、地雷炸进医馆、定时炸弹贴身 8 步引爆并损毁楼宇、清道扫清前路。</li>
+            <li>土地庙与命运牌会请来财神、穷神、福神或衰神，各有立体灵偶随行显灵。</li>
+            <li>电脑对手各怀绝技：小山善理财守御、小禾擅置地起楼、老金精于算盘道具。</li>
+            <li>到期鸣锣收市，按「现金 + 钱庄存款 + 地产楼宇估值」总资产排定金城首富。</li>
           </ul>
         </details>
       </section>
@@ -145,6 +160,7 @@
 
     <div id="modal" class="modal" hidden>
       <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <p id="modalKicker" class="kicker">街市决策</p>
         <h3 id="modalTitle">决定</h3>
         <p id="modalText"></p>
         <div id="modalActions" class="modal-actions"></div>
@@ -153,12 +169,36 @@
 
     <div id="deed" class="modal" hidden>
       <article class="modal-card deed" role="dialog" aria-modal="true" aria-labelledby="deedTitle">
-        <p id="deedKind" class="kicker"></p>
-        <h3 id="deedTitle">地契</h3>
-        <p id="deedOwner"></p>
-        <table id="deedTable"></table>
-        <p id="deedNote"></p>
-        <button type="button" id="deedClose" class="ghost">关闭</button>
+        <div id="deedBand" class="deed-band">
+          <span id="deedKind">街坊地契</span>
+        </div>
+        <div class="deed-body">
+          <h3 id="deedTitle">地契</h3>
+          <p id="deedOwner" class="deed-owner"></p>
+          <div id="deedTiers" class="deed-tiers"></div>
+          <table id="deedTable"></table>
+          <p id="deedNote" class="deed-note"></p>
+          <div class="deed-btns">
+            <button type="button" id="deedFocus" class="ghost">镜头特写</button>
+            <button type="button" id="deedClose">收起</button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div id="closingModal" class="modal closing-modal" hidden>
+      <article class="closing-card" role="dialog" aria-modal="true" aria-labelledby="closingTitle">
+        <div class="closing-header">
+          <span class="closing-seal">金城首富</span>
+          <p class="closing-kicker">鸣 锣 收 市 · 财 富 榜</p>
+          <h3 id="closingTitle">金城收市大典</h3>
+          <p id="closingSub" class="closing-sub"></p>
+        </div>
+        <ol id="closingList" class="closing-list"></ol>
+        <div class="closing-actions">
+          <button type="button" id="closingInspect" class="ghost">端详沙盘</button>
+          <button type="button" id="closingRestart">再开新市</button>
+        </div>
       </article>
     </div>
 

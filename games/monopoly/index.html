@@ -6,7 +6,7 @@
     <title>大富翁 · 世界之旅 · 游戏馆</title>
     <meta
       name="description"
-      content="实体桌面「世界之旅」：三维木桌棋盘，世界城市买地收租，支持本地人机。"
+      content="实体桌面「世界之旅」：三维胡桃木桌棋盘，世界城市买地收租、别墅酒店营造与策略交易，支持本地人机。"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,25 +30,44 @@
 
     <canvas id="scene" aria-label="世界之旅立体棋盘"></canvas>
     <div class="vignette" aria-hidden="true"></div>
-    <p id="bootNote" class="boot-note">正在把棋盘摆上桌…</p>
+    <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+    <p id="bootNote" class="boot-note">正在把典藏棋盘摆上胡桃木桌…</p>
 
     <header class="brand">
       <a href="../../">← 游戏馆</a>
       <h1>大富翁</h1>
-      <p id="brandSub">世界之旅 · 桌面对局</p>
+      <p id="brandSub">世界之旅 · 典藏桌面对局</p>
     </header>
 
-    <nav class="cam-bar" aria-label="视角">
-      <button type="button" id="camTable" class="ghost">入座</button>
+    <div id="cardToast" class="card-toast" hidden role="status" aria-live="polite">
+      <div class="card-toast-inner">
+        <span id="cardToastDeck" class="card-toast-deck">机会卡</span>
+        <h4 id="cardToastTitle">—</h4>
+        <p id="cardToastText"></p>
+        <span id="cardToastTag" class="card-toast-tag"></span>
+      </div>
+    </div>
+
+    <nav class="cam-bar" aria-label="视角与音效">
+      <button type="button" id="camTable" class="ghost is-on">入座</button>
       <button type="button" id="camTop" class="ghost">俯视</button>
       <button type="button" id="camLow" class="ghost">侧看</button>
+      <button type="button" id="camClose" class="ghost">特写</button>
+      <button type="button" id="camFollow" class="ghost" title="镜头自动跟随当前行动棋子">跟随</button>
+      <button type="button" id="btnSound" class="ghost" title="切换桌面音效">音效: 开</button>
     </nav>
 
-    <p class="hint">拖动旋转桌面 · 滚轮推近 · 点击地产看地契 · 空格掷骰</p>
+    <p class="hint">左键旋转 · 右键平移 · 滚轮缩放 · 点击地产看地契 · 点击名册寻人 · 空格掷骰</p>
 
     <div class="roll-dock">
       <button type="button" id="diceBtn" class="roll-btn">掷双骰</button>
-      <p id="diceSum" class="dice-sum">准备开局</p>
+      <div class="dice-readout">
+        <div class="mini-dice" id="miniDice" aria-hidden="true">
+          <span id="miniDieA" class="mini-die">⚄</span>
+          <span id="miniDieB" class="mini-die">⚂</span>
+        </div>
+        <p id="diceSum" class="dice-sum">准备开局</p>
+      </div>
     </div>
 
     <aside class="panel">
@@ -62,48 +81,49 @@
           <span id="phaseBadge" class="badge">待掷骰</span>
         </div>
         <div class="meta">
-          <div id="dayCount">第 1 天</div>
+          <span id="dayCount">第 1 天</span>
+          <span id="speedIndicator" class="meta-pill">1× 标准</span>
         </div>
         <div id="message" class="message info">从右侧开始新对局</div>
         <div id="result" class="result-banner" hidden></div>
       </section>
 
       <section>
-        <h2>旅行团</h2>
+        <h2>旅行团名册</h2>
         <ul id="playerList" class="player-list"></ul>
       </section>
 
       <section>
-        <h2>操作</h2>
+        <h2>操作台</h2>
         <div class="controls">
-          <button id="btnSpeed" class="secondary" type="button">加快速度</button>
+          <button id="btnSpeed" class="secondary" type="button">速度：1×</button>
           <button id="btnAuto" class="secondary" type="button">开启托管</button>
-          <button id="btnSell" class="secondary" type="button">变卖产业</button>
-          <button id="btnTrade" class="secondary" type="button">交易产业</button>
+          <button id="btnSell" class="secondary" type="button">向银行变卖</button>
+          <button id="btnTrade" class="secondary" type="button">玩家间交易</button>
         </div>
       </section>
 
       <section>
-        <h2>地图</h2>
+        <h2>典藏版图</h2>
         <div id="mapPick" class="map-pick"></div>
-        <p class="map-note">点一张地图就会换上，并重开一局。地价和规则相同。</p>
+        <p class="map-note">点选版图即可换桌重开，地价与核心规则一致。</p>
       </section>
 
       <section class="setup-card">
         <details id="setupDetails">
-          <summary>新对局</summary>
+          <summary>新对局设置</summary>
           <div id="setupBody">
             <div class="field">
               <label for="playerName">你的名字</label>
               <input id="playerName" type="text" maxlength="12" value="旅行者" autocomplete="nickname" />
             </div>
             <div class="field">
-              <label for="startMoney">起始金钱</label>
+              <label for="startMoney">起始资金</label>
               <select id="startMoney">
-                <option value="10000">10000</option>
-                <option value="15000" selected>15000</option>
-                <option value="20000">20000</option>
-                <option value="25000">25000</option>
+                <option value="10000">$10,000</option>
+                <option value="15000" selected>$15,000</option>
+                <option value="20000">$20,000</option>
+                <option value="25000">$25,000</option>
               </select>
             </div>
             <div class="field">
@@ -124,7 +144,7 @@
               </select>
             </div>
             <div class="controls single">
-              <button id="btnNew" type="button">开始新对局</button>
+              <button id="btnNew" type="button">摆盘开始新对局</button>
             </div>
           </div>
         </details>
@@ -139,62 +159,68 @@
         <details>
           <summary>规则说明</summary>
           <ul class="help">
-            <li>顺时针环行。路过起点领取 $2000。空地、车站、水电可购买，不买则拍卖。</li>
-            <li>每次掷两枚骰子，点数相加前进。对子可再掷，连续三次对子则强制暂停。</li>
-            <li>国家地产可盖房，第 4 级为酒店。集齐同色时，该组空地租金 ×2。</li>
-            <li>棋子是桌上的汽车、礼帽、犬和轮船，颜色与右侧名册一致。</li>
-            <li>己方回合可交易产业或现金。电脑会按产业价值决定是否接受。</li>
-            <li>点击地产、车站或水电查看地契。拖动画面可以绕桌观看。</li>
-            <li>房子和酒店卖给银行按造价 50% 回收，空地按地价 50%。有建筑须先拆房。</li>
-            <li>付不起租金或税款时进入变卖；凑不齐才会破产。最后留下的人获胜。</li>
+            <li>顺时针环行。路过起点领取 $2000。空地、车站、水电可购买，放弃则进入公开竞拍。</li>
+            <li>每次掷两枚骰子，点数相加前进。掷出对子可再掷一次，连续三次对子则强制移送暂停。</li>
+            <li>城市地产分四级营造：小屋 → 洋房 → 花园别墅 → 豪华酒店。集齐同色组时空地租金 ×2。</li>
+            <li>棋子为桌上的老爷车、绅士礼帽、苏格兰犬与远洋轮，电脑对手各具不同的投资与竞拍风格。</li>
+            <li>己方回合可自由提出地产与现金双向交易，电脑会综合同色垄断价值评估是否成交。</li>
+            <li>向银行变卖建筑或空地按 50% 折旧回收；有建筑的地块须先拆售建筑再卖空地。</li>
           </ul>
         </details>
       </section>
     </aside>
 
-    <div id="dialog" class="mono-dialog" hidden>
+    <div id="dialog" class="mono-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <p id="dialogKicker" class="dialog-kicker">旅途决策</p>
       <h3 id="dialogTitle">购买地产</h3>
       <p id="dialogText"></p>
+      <div id="dialogMeta" class="dialog-meta" hidden></div>
       <div class="dialog-actions">
         <button type="button" id="dialogOk">确定</button>
-        <button type="button" id="dialogCancel" class="secondary">取消</button>
+        <button type="button" id="dialogCancel" class="secondary">放弃</button>
       </div>
     </div>
 
     <div id="assetOverlay" class="asset-overlay" hidden>
       <div class="asset-panel" role="dialog" aria-modal="true" aria-labelledby="assetTitle">
-        <h3 id="assetTitle">向银行变卖产业</h3>
+        <h3 id="assetTitle">向世界银行变卖产业</h3>
         <p id="assetHint" class="asset-hint">
-          银行半价回收（折旧 50%）：拆一级建筑=造价一半，卖空地=地价一半。有房子或酒店时须先拆完再卖地。
+          银行按 50% 折旧回收：拆售一级建筑 = 营造费一半，卖掉空地 = 地价一半。有建筑时须先逐级拆完。
         </p>
         <p id="assetStatus" class="asset-status"></p>
         <ul id="assetList" class="asset-list"></ul>
         <div class="asset-actions">
-          <button type="button" id="assetBankrupt" class="secondary" hidden>凑不齐，宣告破产</button>
-          <button type="button" id="assetClose" class="secondary">关闭</button>
+          <button type="button" id="assetBankrupt" class="secondary danger-btn" hidden>资产不足，宣告破产</button>
+          <button type="button" id="assetClose" class="secondary">返回牌桌</button>
         </div>
       </div>
     </div>
 
     <div id="tradeOverlay" class="asset-overlay" hidden>
       <div class="asset-panel" role="dialog" aria-modal="true" aria-labelledby="tradeTitle">
-        <h3 id="tradeTitle">交易产业</h3>
-        <p class="asset-hint">己方回合可向其他玩家提出交换。电脑会按产业估值决定是否接受。</p>
+        <h3 id="tradeTitle">议价交易产业</h3>
+        <p class="asset-hint">己方回合可向其他旅行者提出交换。电脑会衡量同色组垄断潜力决定是否接受。</p>
         <div class="field">
           <label for="tradePartner">交易对象</label>
           <select id="tradePartner"></select>
         </div>
-        <p class="asset-hint">你出让</p>
-        <ul id="tradeGive" class="asset-list"></ul>
-        <p class="asset-hint">对方出让</p>
-        <ul id="tradeTake" class="asset-list"></ul>
-        <div class="field">
-          <label for="tradeCash">你支付现金（可 0）</label>
-          <input id="tradeCash" type="number" min="0" step="100" value="0" />
+        <p class="asset-hint section-label">你方出让地契</p>
+        <ul id="tradeGive" class="asset-list compact-list"></ul>
+        <p class="asset-hint section-label">对方出让地契</p>
+        <ul id="tradeTake" class="asset-list compact-list"></ul>
+        <div class="trade-cash-grid">
+          <div class="field">
+            <label for="tradeCash">你补贴现金</label>
+            <input id="tradeCash" type="number" min="0" step="100" value="0" />
+          </div>
+          <div class="field">
+            <label for="tradeCashAsk">索要对方现金</label>
+            <input id="tradeCashAsk" type="number" min="0" step="100" value="0" />
+          </div>
         </div>
-        <p id="tradeStatus" class="asset-status"></p>
-        <div class="asset-actions">
-          <button type="button" id="tradeOk">提出交易</button>
+        <p id="tradeStatus" class="asset-status" hidden></p>
+        <div class="asset-actions two-col">
+          <button type="button" id="tradeOk">提交契约</button>
           <button type="button" id="tradeClose" class="secondary">取消</button>
         </div>
       </div>
@@ -202,26 +228,36 @@
 
     <div id="deedOverlay" class="deed-overlay" hidden>
       <article id="deedCard" class="deed-card" role="dialog" aria-modal="true" aria-labelledby="deedTitle">
-        <header class="deed-header">
-          <span id="deedBand" class="deed-band"></span>
-          <div class="deed-heading">
-            <p id="deedKind" class="deed-kind">地产契</p>
-            <h3 id="deedTitle">—</h3>
+        <div class="deed-frame">
+          <header class="deed-header">
+            <span id="deedBand" class="deed-band">
+              <span id="deedGroupTag" class="deed-group-tag"></span>
+            </span>
+            <div class="deed-heading">
+              <p id="deedKind" class="deed-kind">城市地产契</p>
+              <h3 id="deedTitle">—</h3>
+              <p id="deedPricePill" class="deed-price-pill"></p>
+            </div>
+          </header>
+          <div class="deed-owner" id="deedOwner"></div>
+          <div class="deed-tiers" id="deedTiers"></div>
+          <table class="deed-table" id="deedRentTable">
+            <caption>租金标准</caption>
+            <tbody></tbody>
+          </table>
+          <table class="deed-table deed-costs" id="deedCostTable">
+            <caption>营造与估值</caption>
+            <tbody></tbody>
+          </table>
+          <p class="deed-note" id="deedNote"></p>
+          <div class="deed-actions">
+            <button type="button" id="deedFocus" class="secondary">镜头特写</button>
+            <button type="button" id="deedClose">收起地契</button>
           </div>
-        </header>
-        <div class="deed-owner" id="deedOwner"></div>
-        <table class="deed-table" id="deedRentTable">
-          <caption>租金收益</caption>
-          <tbody></tbody>
-        </table>
-        <table class="deed-table deed-costs" id="deedCostTable">
-          <caption>价格</caption>
-          <tbody></tbody>
-        </table>
-        <p class="deed-note" id="deedNote"></p>
-        <button type="button" id="deedClose" class="secondary">关闭地契</button>
+        </div>
       </article>
     </div>
+
     <div id="cellTip" class="cell-tip" hidden></div>
 
     <script type="module" src="./js/app.js"></script>

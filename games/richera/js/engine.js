@@ -1,5 +1,5 @@
 /**
- * 金城纪规则。纯数据，不管画面。
+ * 金城纪核心规则与策略 AI。纯数据驱动，不依赖 DOM/Three.js。
  * 单骰绕城、买地盖楼、道具、钱庄、神仙。原创规则，不是商业棋的移植。
  */
 
@@ -46,6 +46,22 @@ function log(state, text) {
   if (state.log.length > 60) state.log.length = 60;
 }
 
+function pushFx(state, fx) {
+  state.fxSeq = (state.fxSeq || 0) + 1;
+  if (!Array.isArray(state.fxQueue)) state.fxQueue = [];
+  state.fxQueue.push({ seq: state.fxSeq, ...fx });
+  if (state.fxQueue.length > 28) {
+    state.fxQueue.splice(0, state.fxQueue.length - 28);
+  }
+}
+
+export function drainFx(state, afterSeq = 0) {
+  if (!state || !Array.isArray(state.fxQueue)) return { list: [], lastSeq: afterSeq };
+  const list = state.fxQueue.filter((item) => item.seq > afterSeq);
+  const lastSeq = list.length ? list[list.length - 1].seq : afterSeq;
+  return { list, lastSeq };
+}
+
 function shuffle(rng, list) {
   const a = list.slice();
   for (let i = a.length - 1; i > 0; i--) {
@@ -75,6 +91,8 @@ export function createGame(opts = {}) {
       id: i,
       name,
       title: cast.title,
+      persona: cast.persona || "balanced",
+      strategyLabel: isHuman ? "玩家" : cast.strategyLabel || "行商",
       color: cast.color,
       accent: cast.accent,
       isHuman,
@@ -122,6 +140,8 @@ export function createGame(opts = {}) {
     rankings: null,
     lastDie: 0,
     extraHop: null,
+    fxSeq: 0,
+    fxQueue: [],
     message: "按「掷骰」走出第一步。空格键也可以。",
     log: ["金城开市。路过城门领俸禄，买地，盖楼，留到最后或在收市那天比资产。"],
   };
@@ -138,6 +158,12 @@ export function ownsDistrict(state, cell) {
   return mates.length > 0 && mates.every((c) => c.owner === cell.owner);
 }
 
+export function districtProgress(state, playerId, group) {
+  const mates = state.cells.filter((c) => c.type === "property" && c.group === group);
+  const owned = playerId == null ? 0 : mates.filter((c) => c.owner === playerId).length;
+  return { owned, total: mates.length, full: mates.length > 0 && owned === mates.length };
+}
+
 export function rentAmount(state, cell, payerId) {
   if (!cell || cell.type !== "property" || cell.owner == null) return 0;
   let rent = baseRent(cell);
@@ -148,6 +174,26 @@ export function rentAmount(state, cell, payerId) {
   if (owner?.god?.id === "poor") rent = Math.round(rent * 0.7);
   if (payer?.god?.id === "poor") rent = Math.round(rent * 1.5);
   return rent;
+}
+
+export function wealthBreakdown(state, player) {
+  if (!player) return { cash: 0, deposit: 0, property: 0, count: 0, worth: 0 };
+  let property = 0;
+  let count = 0;
+  for (const cell of state.cells) {
+    if (cell.owner !== player.id) continue;
+    count += 1;
+    property += cell.price + upgradeCost(cell) * (cell.level || 0);
+  }
+  const cash = player.bankrupt ? 0 : player.cash;
+  const deposit = player.bankrupt ? 0 : player.deposit;
+  return {
+    cash,
+    deposit,
+    property,
+    count,
+    worth: cash + deposit + property,
+  };
 }
 
 export function netWorth(state, player) {
@@ -307,9 +353,11 @@ export function applySell(state, playerId, option) {
   if (!player || player.bankrupt || !option) return false;
   if (option.kind === "deposit") {
     if (player.deposit <= 0) return false;
-    player.cash += player.deposit;
-    log(state, `${player.name} 取出存款 $${player.deposit}`);
+    const amt = player.deposit;
+    player.cash += amt;
+    log(state, `${player.name} 取出存款 $${amt}`);
     player.deposit = 0;
+    pushFx(state, { kind: "money", cell: player.position, amount: amt, label: `取款 +$${amt}` });
     return true;
   }
   const cell = state.cells[option.cell];
@@ -320,6 +368,7 @@ export function applySell(state, playerId, option) {
     cell.level -= 1;
     player.cash += amount;
     log(state, `${player.name} 拆掉 ${cell.name} 一级，收回 $${amount}`);
+    pushFx(state, { kind: "demolish", cell: cell.index, amount, label: `拆楼 +$${amount}` });
     return true;
   }
   if (option.kind === "land") {
@@ -329,21 +378,42 @@ export function applySell(state, playerId, option) {
     cell.level = 0;
     player.cash += amount;
     log(state, `${player.name} 卖掉 ${cell.name}，收回 $${amount}`);
+    pushFx(state, { kind: "money", cell: cell.index, amount, label: `卖地 +$${amount}` });
     return true;
   }
   return false;
 }
 
+function buildRankingRows(state) {
+  return state.players
+    .filter((p) => !p.bankrupt)
+    .map((p) => {
+      const wb = wealthBreakdown(state, p);
+      return {
+        id: p.id,
+        name: p.name,
+        title: p.title,
+        strategyLabel: p.strategyLabel,
+        color: p.color,
+        cash: wb.cash,
+        deposit: wb.deposit,
+        property: wb.property,
+        count: wb.count,
+        worth: wb.worth,
+      };
+    })
+    .sort((a, b) => b.worth - a.worth || a.id - b.id);
+}
+
 function crown(state, player, message) {
-  const rows = alivePlayers(state)
-    .map((p) => ({ id: p.id, name: p.name, worth: netWorth(state, p), color: p.color }))
-    .sort((a, b) => b.worth - a.worth);
+  const rows = buildRankingRows(state);
   state.rankings = rows;
   state.winner = player ? player.id : rows[0]?.id ?? null;
   state.phase = "ended";
   state.pending = null;
   state.message = message || (player ? `${player.name} 是最后的富翁` : "金城收市");
   log(state, state.message);
+  pushFx(state, { kind: "closing", winnerId: state.winner, text: state.message });
 }
 
 function bankrupt(state, playerId, creditorId) {
@@ -367,8 +437,28 @@ function bankrupt(state, playerId, creditorId) {
   }
   state.traps = state.traps.filter((t) => t.owner !== playerId);
   log(state, `${player.name} 破产离场`);
+  pushFx(state, { kind: "bankrupt", playerId, cell: player.position, label: `${player.name} 破产` });
   const left = alivePlayers(state);
   if (left.length <= 1) crown(state, left[0] || null);
+}
+
+/** AI 变卖优先级：优先取存款，其次拆散地建筑/卖孤立散地，最后才动已集齐街区 */
+function bestLiquidationOption(state, fromId) {
+  const opts = sellOptions(state, fromId);
+  if (!opts.length) return null;
+  const dep = opts.find((o) => o.kind === "deposit");
+  if (dep) return dep;
+  return opts
+    .slice()
+    .sort((a, b) => {
+      const ca = state.cells[a.cell];
+      const cb = state.cells[b.cell];
+      const da = ca && ownsDistrict(state, ca) ? 2.4 : 1;
+      const db = cb && ownsDistrict(state, cb) ? 2.4 : 1;
+      const la = a.kind === "level" ? 0.75 : 1.15;
+      const lb = b.kind === "level" ? 0.75 : 1.15;
+      return a.amount * da * la - b.amount * db * lb;
+    })[0];
 }
 
 function forcePay(state, fromId, toId, amount, reason) {
@@ -376,7 +466,7 @@ function forcePay(state, fromId, toId, amount, reason) {
   if (!from || from.bankrupt) return "dead";
   let guard = 0;
   while (from.cash < amount && !from.bankrupt && guard++ < 48) {
-    const opt = sellOptions(state, fromId)[0];
+    const opt = bestLiquidationOption(state, fromId);
     if (!opt) break;
     applySell(state, fromId, opt);
   }
@@ -384,6 +474,14 @@ function forcePay(state, fromId, toId, amount, reason) {
     from.cash -= amount;
     give(state, toId, amount);
     log(state, `${from.name} 支付 $${amount}（${reason}）`);
+    pushFx(state, {
+      kind: toId != null ? "transfer" : "pay",
+      fromId,
+      toId,
+      cell: from.position,
+      amount,
+      reason,
+    });
     return "ok";
   }
   log(state, `${from.name} 付不出 ${reason}`);
@@ -399,6 +497,14 @@ function pay(state, fromId, toId, amount, reason, resume = "between", ackText = 
     from.cash -= amount;
     give(state, toId, amount);
     log(state, `${from.name} 支付 $${amount}（${reason}）`);
+    pushFx(state, {
+      kind: toId != null ? "transfer" : "pay",
+      fromId,
+      toId,
+      cell: from.position,
+      amount,
+      reason,
+    });
     return "ok";
   }
   state.pending = {
@@ -419,12 +525,14 @@ function absorb(state, player) {
   if (!player) return false;
   if (player.god?.id === "fortune") {
     log(state, `${player.name} 的福神挡下了灾祸`);
+    pushFx(state, { kind: "shield", playerId: player.id, cell: player.position, label: "福神护佑" });
     return true;
   }
   const i = player.items.indexOf("shield");
   if (i >= 0) {
     player.items.splice(i, 1);
     log(state, `${player.name} 用掉一张护身符`);
+    pushFx(state, { kind: "shield", playerId: player.id, cell: player.position, label: "护身符挡灾" });
     return true;
   }
   return false;
@@ -457,15 +565,26 @@ function applyEvent(state, event) {
     if (event.salary) bits.push(`俸禄 $${event.salary}`);
     if (event.interest) bits.push(`存款利息 $${event.interest}`);
     log(state, bits.length ? `${player.name} 经过金城门，${bits.join("，")}` : `${player.name} 经过金城门`);
+    if (event.salary + event.interest > 0) {
+      pushFx(state, {
+        kind: "salary",
+        playerId: player.id,
+        cell: START_INDEX,
+        amount: event.salary + event.interest,
+        label: `城门发饷 +$${event.salary + event.interest}`,
+      });
+    }
   } else if (event.type === "block") {
     removeTrap(state, event.id);
     log(state, `${player.name} 被路障拦住`);
+    pushFx(state, { kind: "block", playerId: player.id, cell: event.at, label: "路障拦截" });
   } else if (event.type === "mine") {
     removeTrap(state, event.id);
     if (event.shielded) {
       absorb(state, player);
       log(state, `${player.name} 避开了地雷`);
     } else {
+      pushFx(state, { kind: "explode", playerId: player.id, cell: event.at, label: `踩雷 -$${event.fee}` });
       forcePay(state, player.id, event.ownerId, event.fee, "地雷医药费");
     }
   } else if (event.type === "stick") {
@@ -475,6 +594,7 @@ function applyEvent(state, event) {
       log(state, `${player.name} 挡下了定时炸弹`);
     } else {
       log(state, `${player.name} 贴上定时炸弹，还要再走 ${event.fuse} 步`);
+      pushFx(state, { kind: "stick", playerId: player.id, cell: event.at, label: `贴上炸弹 (${event.fuse}步)` });
     }
   } else if (event.type === "explode") {
     const cell = state.cells[event.at];
@@ -483,6 +603,7 @@ function applyEvent(state, event) {
       log(state, `定时炸弹炸坏 ${cell.name}，降为${levelName(cell.level)}`);
     }
     log(state, `${player.name} 身上的定时炸弹炸开了`);
+    pushFx(state, { kind: "explode", playerId: player.id, cell: event.at, label: `炸弹爆炸 -$${BOMB_FEE}` });
     if (!player.bankrupt && state.phase !== "ended") {
       forcePay(state, player.id, event.ownerId, BOMB_FEE, "炸弹医药费");
     }
@@ -503,6 +624,15 @@ function setGod(state, player, godId) {
   const spec = GODS[godId];
   player.god = { id: godId, left: spec.left };
   log(state, `${player.name} 附上${spec.name}，持续 ${spec.left} 个自己的回合`);
+  pushFx(state, {
+    kind: "god",
+    playerId: player.id,
+    godId,
+    godName: spec.name,
+    tone: spec.tone,
+    blurb: spec.blurb,
+    cell: player.position,
+  });
 }
 
 function flyTo(state, index) {
@@ -549,11 +679,15 @@ function applyCard(state, card) {
       player.cash += pack.salary;
       player.deposit += pack.interest;
       const extra = pack.salary ? ` 领取 $${pack.salary}` : " 穷神把俸禄收走了";
+      if (pack.salary > 0) {
+        pushFx(state, { kind: "salary", playerId: player.id, cell: START_INDEX, amount: pack.salary, label: `+$${pack.salary}` });
+      }
       setAck(state, text + extra);
       break;
     }
     case "purse":
       player.cash += 1500;
+      pushFx(state, { kind: "money", cell: player.position, amount: 1500, label: "+$1500" });
       setAck(state, `${text} 得到 $1500。`);
       break;
     case "feast":
@@ -578,6 +712,7 @@ function applyCard(state, card) {
       break;
     case "windfall":
       player.cash += 2000;
+      pushFx(state, { kind: "money", cell: player.position, amount: 2000, label: "+$2000" });
       setAck(state, `${text} 得到 $2000。`);
       break;
     case "levy":
@@ -586,11 +721,13 @@ function applyCard(state, card) {
     case "to-park":
       flyTo(state, 16);
       player.cash += 300;
+      pushFx(state, { kind: "money", cell: 16, amount: 300, label: "+$300" });
       setAck(state, `${text} 茶水 $300。`);
       break;
     case "interest": {
       const bonus = Math.max(100, Math.round(player.deposit * 0.15));
       player.deposit += bonus;
+      pushFx(state, { kind: "money", cell: player.position, amount: bonus, label: `利息 +$${bonus}` });
       setAck(state, `${text} 存款增加 $${bonus}。`);
       break;
     }
@@ -607,6 +744,7 @@ function applyCard(state, card) {
         got += payAmt;
       }
       player.cash += got;
+      if (got > 0) pushFx(state, { kind: "money", cell: player.position, amount: got, label: `份子钱 +$${got}` });
       setAck(state, `${text} 一共 $${got}。`);
       break;
     }
@@ -630,6 +768,7 @@ function applyCard(state, card) {
       break;
     case "legacy":
       player.cash += 3000;
+      pushFx(state, { kind: "money", cell: player.position, amount: 3000, label: "+$3000" });
       setAck(state, `${text} 得到 $3000。`);
       break;
     case "stolen":
@@ -646,6 +785,7 @@ function applyCard(state, card) {
       const avg = Math.floor(sum / 2);
       player.cash = avg;
       rich.cash = sum - avg;
+      pushFx(state, { kind: "transfer", fromId: rich.id, toId: player.id, cell: player.position, amount: avg, reason: "平分现金" });
       setAck(state, `${text} 与${rich.name}平分后各持约 $${avg}。`);
       break;
     }
@@ -653,11 +793,13 @@ function applyCard(state, card) {
       const owned = state.cells.filter((c) => c.owner === player.id && c.type === "property" && (c.level || 0) < 3);
       if (!owned.length) {
         player.cash += 500;
+        pushFx(state, { kind: "money", cell: player.position, amount: 500, label: "+$500" });
         setAck(state, `${text} 你还没有可盖的地，改领 $500。`);
         break;
       }
       const cell = owned[Math.floor(state.rng() * owned.length)];
       cell.level += 1;
+      pushFx(state, { kind: "build", cell: cell.index, level: cell.level, label: `${cell.name} → ${levelName(cell.level)}` });
       setAck(state, `${text} ${cell.name} 成为${levelName(cell.level)}。`);
       break;
     }
@@ -675,6 +817,7 @@ function applyCard(state, card) {
         break;
       }
       cell.level -= 1;
+      pushFx(state, { kind: "demolish", cell: cell.index, label: `夜风吹损 ${cell.name}` });
       setAck(state, `${text} ${cell.name} 降为${levelName(cell.level)}。`);
       break;
     }
@@ -691,6 +834,7 @@ function applyCard(state, card) {
       break;
     case "tea":
       player.cash += 200;
+      pushFx(state, { kind: "money", cell: player.position, amount: 200, label: "+$200" });
       setAck(state, `${text} 找回 $200。`);
       break;
     default:
@@ -706,6 +850,14 @@ function doUpgrade(state, cell) {
   player.cash -= cost;
   cell.level += 1;
   log(state, `${player.name} 把 ${cell.name} 盖成${levelName(cell.level)}，花费 $${cost}`);
+  pushFx(state, {
+    kind: "build",
+    playerId: player.id,
+    cell: cell.index,
+    level: cell.level,
+    amount: -cost,
+    label: `盖成${levelName(cell.level)}`,
+  });
   return true;
 }
 
@@ -736,6 +888,7 @@ function resolveLanding(state) {
     if (player.items.includes("waiver")) {
       player.items.splice(player.items.indexOf("waiver"), 1);
       log(state, `${player.name} 用免单符挡下了 ${cell.name} 的租金`);
+      pushFx(state, { kind: "shield", playerId: player.id, cell: cell.index, label: "免单符免租" });
       setBetween(state, `${player.name} 免掉了这次租金`);
       return;
     }
@@ -752,6 +905,7 @@ function resolveLanding(state) {
   }
   if (cell.type === "park") {
     player.cash += 300;
+    pushFx(state, { kind: "money", cell: cell.index, amount: 300, label: "茶水 +$300" });
     setBetween(state, `${player.name} 在公园歇脚，茶水 $300`);
     return;
   }
@@ -769,6 +923,7 @@ function resolveLanding(state) {
   if (cell.type === "chance" || cell.type === "fate") {
     const card = drawCard(state, cell.type);
     log(state, `${player.name} 抽到：${card.text}`);
+    pushFx(state, { kind: "card", deck: cell.type, text: card.text, cell: cell.index });
     applyCard(state, card);
     return;
   }
@@ -850,6 +1005,14 @@ function finishDebt(state) {
   from.cash -= pending.due;
   give(state, pending.creditorId, pending.due);
   log(state, `${from.name} 凑齐 $${pending.due}（${pending.reason}）`);
+  pushFx(state, {
+    kind: pending.creditorId != null ? "transfer" : "pay",
+    fromId: from.id,
+    toId: pending.creditorId,
+    cell: from.position,
+    amount: pending.due,
+    reason: pending.reason,
+  });
   const resume = pending.resume;
   const ackText = pending.ackText;
   if (state.phase === "ended") return true;
@@ -988,6 +1151,7 @@ export function useTool(state, spec) {
     player.remote = face;
     state.toolUsed = true;
     log(state, `${player.name} 使用遥控骰子，指定 ${face} 点`);
+    pushFx(state, { kind: "tool", tool: "remote", cell: player.position, label: `遥控 ${face} 点` });
     return { ok: true, roll: true };
   }
 
@@ -997,6 +1161,7 @@ export function useTool(state, spec) {
     state.toolUsed = true;
     log(state, `${player.name} 掉过头来走`);
     state.message = player.dir > 0 ? "现在顺时针走" : "现在逆时针走";
+    pushFx(state, { kind: "reverse", playerId: player.id, cell: player.position, label: "转向掉头" });
     return { ok: true };
   }
 
@@ -1010,6 +1175,7 @@ export function useTool(state, spec) {
     state.toolUsed = true;
     log(state, `${player.name} 在「${state.cells[cell].name}」放下${TOOLS[tool].name}`);
     state.message = `已放置${TOOLS[tool].name}`;
+    pushFx(state, { kind: "trap_place", tool, cell, label: `布设${TOOLS[tool].name}` });
     return { ok: true };
   }
 
@@ -1022,6 +1188,7 @@ export function useTool(state, spec) {
     state.toolUsed = true;
     log(state, `${player.name} 让 ${target.name} 停留一回合`);
     state.message = `${target.name} 下回合停下`;
+    pushFx(state, { kind: "tool", tool: "stay", cell: target.position, label: `${target.name} 停留` });
     return { ok: true };
   }
 
@@ -1029,6 +1196,7 @@ export function useTool(state, spec) {
     const target = state.players[spec.playerId];
     if (!target || target.bankrupt || target.id === player.id) return { ok: false, error: "要选一名对手" };
     takeItem(player, tool);
+    const before = player.cash;
     const sum = player.cash + target.cash;
     const avg = Math.floor(sum / 2);
     player.cash = avg;
@@ -1036,6 +1204,14 @@ export function useTool(state, spec) {
     state.toolUsed = true;
     log(state, `${player.name} 与 ${target.name} 均富，现金拉平`);
     state.message = `双方现金约为 $${avg}`;
+    pushFx(state, {
+      kind: "transfer",
+      fromId: avg >= before ? target.id : player.id,
+      toId: avg >= before ? player.id : target.id,
+      cell: player.position,
+      amount: Math.abs(avg - before),
+      reason: "均富",
+    });
     return { ok: true };
   }
 
@@ -1054,6 +1230,7 @@ export function useTool(state, spec) {
     cell.level -= 1;
     log(state, `${player.name} 拆迁 ${cell.name}，现为${levelName(cell.level)}`);
     state.message = `${cell.name} 降为${levelName(cell.level)}`;
+    pushFx(state, { kind: "demolish", cell: cell.index, label: `拆迁 ${cell.name}` });
     return { ok: true };
   }
 
@@ -1070,9 +1247,6 @@ export function useTool(state, spec) {
     const res = pay(state, target.id, player.id, due, "查税", "idle-back");
     if (res === "ok") state.message = `${target.name} 缴了 $${due}`;
     else if (res === "bust" && state.phase !== "ended") state.message = `${target.name} 被查税破产`;
-    if (res !== "debt" && state.phase === "idle") {
-      /* 查税发生在自己的回合，付清后继续 */
-    }
     if (res === "debt") return { ok: true };
     if (state.phase !== "ended" && state.phase !== "resolve") state.phase = "idle";
     return { ok: true };
@@ -1083,8 +1257,10 @@ export function useTool(state, spec) {
     state.toolUsed = true;
     let pos = player.position;
     let cleared = 0;
+    const sweptCells = [];
     for (let step = 1; step <= 6; step++) {
       pos = wrap(pos + player.dir);
+      sweptCells.push(pos);
       const trap = trapAt(state, pos);
       if (!trap) continue;
       removeTrap(state, trap.id);
@@ -1092,6 +1268,7 @@ export function useTool(state, spec) {
     }
     log(state, cleared ? `${player.name} 清掉前方 ${cleared} 处障碍` : `${player.name} 清了道，前方是空的`);
     state.message = cleared ? `清掉 ${cleared} 处障碍` : "前方没有障碍";
+    pushFx(state, { kind: "sweep", cells: sweptCells, cleared, cell: player.position, label: cleared ? `清道 ×${cleared}` : "清道" });
     return { ok: true };
   }
 
@@ -1105,9 +1282,7 @@ function tickBombs() {
 }
 
 function finishByScore(state) {
-  const rows = alivePlayers(state)
-    .map((p) => ({ id: p.id, name: p.name, worth: netWorth(state, p), color: p.color }))
-    .sort((a, b) => b.worth - a.worth || a.id - b.id);
+  const rows = buildRankingRows(state);
   state.rankings = rows;
   state.winner = rows[0]?.id ?? null;
   state.phase = "ended";
@@ -1115,6 +1290,7 @@ function finishByScore(state) {
   const top = rows[0];
   state.message = top ? `收市。${top.name} 以资产 $${top.worth} 居首` : "收市";
   log(state, state.message);
+  pushFx(state, { kind: "closing", winnerId: state.winner, text: state.message });
 }
 
 function openTurn(state, guard) {
@@ -1221,6 +1397,7 @@ export function applyChoice(state, choice) {
       cell.owner = player.id;
       cell.level = 0;
       log(state, `${player.name} 买下 ${cell.name}，花费 $${cell.price}`);
+      pushFx(state, { kind: "buy", playerId: player.id, cell: cell.index, amount: -cell.price, label: `买下 ${cell.name}` });
       setBetween(state, `${player.name} 买下了 ${cell.name}`);
       return { ok: true };
     }
@@ -1320,6 +1497,7 @@ export function applyChoice(state, choice) {
       player.cash -= LOTTERY_STAKE;
       if (roll === 6) {
         player.cash += 2000;
+        pushFx(state, { kind: "money", cell: player.position, amount: 1500, label: "头彩 +$2000!" });
         setAck(state, `开出 ${roll} 点，彩金 $2000`);
       } else {
         setAck(state, `开出 ${roll} 点，输掉 $${LOTTERY_STAKE}`);
@@ -1389,7 +1567,11 @@ export function promptText(state) {
   const player = state.players[pending.payerId];
   if (pending.type === "buy") {
     const cell = state.cells[pending.cell];
-    return { title: `买下${cell.name}？`, text: `地价 $${cell.price}。买下后，别人走到这里要付租。` };
+    const prog = districtProgress(state, player.id, cell.group);
+    return {
+      title: `买下${cell.name}？`,
+      text: `地价 $${cell.price}（本区已持 ${prog.owned}/${prog.total}）。买下后别人停在此处须付租。`,
+    };
   }
   if (pending.type === "upgrade") {
     const cell = state.cells[pending.cell];
@@ -1481,6 +1663,8 @@ export function choices(state) {
   return list;
 }
 
+/* ====================== 街市智能博弈 AI 系统 ====================== */
+
 function stepsUntil(from, dir, target) {
   let pos = from;
   for (let n = 1; n <= CELL_COUNT; n++) {
@@ -1490,38 +1674,86 @@ function stepsUntil(from, dir, target) {
   return 99;
 }
 
+function isNearMarketClose(state) {
+  return state.maxDay > 0 && state.maxDay - state.day <= 1;
+}
+
+/** 评估地块对某玩家的战略乘数（街区集齐加成 + 卡对手第 4 块地） */
+function districtStrategicBonus(state, cell, playerId) {
+  if (!cell?.group) return 1;
+  const mates = state.cells.filter((c) => c.type === "property" && c.group === cell.group && c.index !== cell.index);
+  const myCount = mates.filter((c) => c.owner === playerId).length;
+  const rivalCounts = new Map();
+  for (const m of mates) {
+    if (m.owner != null && m.owner !== playerId && !state.players[m.owner]?.bankrupt) {
+      rivalCounts.set(m.owner, (rivalCounts.get(m.owner) || 0) + 1);
+    }
+  }
+  let bonus = 1;
+  if (myCount === 3) bonus = 1.85; // 拿下即集齐本区（全区租金 ×1.5）
+  else if (myCount === 2 && rivalCounts.size === 0) bonus = 1.38;
+  else if (myCount >= 1) bonus = 1.15;
+
+  for (const c of rivalCounts.values()) {
+    if (c === 3) bonus += 0.55; // 阻断对手集齐四连街区
+  }
+  return bonus;
+}
+
 function scoreSteps(state, steps) {
   const player = current(state);
   const path = previewPath(state, player.position, player.dir, steps, player.id);
   if (!path.length) return -9999;
+
+  let passBonus = 0;
+  if (player.dir > 0 && path.includes(START_INDEX)) {
+    const pack = salaryPacket(player);
+    passBonus += pack.salary + pack.interest;
+  }
+  // 检查沿途是否踩雷或贴炸弹
+  for (const idx of path) {
+    const t = trapAt(state, idx);
+    if (!t) continue;
+    if (t.kind === "mine" && t.owner !== player.id && !canAbsorb(player)) return -2600 + passBonus;
+    if (t.kind === "bomb" && !player.bomb && !canAbsorb(player)) passBonus -= 1300;
+  }
+
   const land = path[path.length - 1];
   const cell = state.cells[land];
-  const trap = trapAt(state, land);
-  if (trap?.kind === "mine" && trap.owner !== player.id && !canAbsorb(player)) return -2200;
-  if (trap?.kind === "bomb" && !canAbsorb(player)) return -1500;
+
   if (cell.type === "property" && cell.owner == null) {
-    if (player.cash >= cell.price + 1500) return 280 + Math.round(cell.price * 0.12);
-    if (player.cash >= cell.price) return 40;
-    return -80;
+    const strat = districtStrategicBonus(state, cell, player.id);
+    if (player.cash >= cell.price + 1200) {
+      return passBonus + Math.round((300 + cell.price * 0.14) * strat);
+    }
+    if (player.cash >= cell.price && strat >= 1.5) return passBonus + 420;
+    return passBonus - 60;
   }
   if (cell.owner === player.id) {
-    if ((cell.level || 0) < 3 && player.cash >= upgradeCost(cell) + 2000) return 520 + (cell.level || 0) * 180;
-    return 90;
+    if ((cell.level || 0) < 3 && player.cash >= upgradeCost(cell) + 1600) {
+      const distMult = ownsDistrict(state, cell) ? 1.45 : 1;
+      return passBonus + Math.round((520 + (cell.level || 0) * 200) * distMult);
+    }
+    return passBonus + 95;
   }
-  if (cell.owner != null) return -rentAmount(state, cell, player.id);
-  if (cell.type === "tax") return canAbsorb(player) ? 20 : -420;
-  if (cell.type === "jail") return canAbsorb(player) ? 10 : -320;
-  if (cell.type === "hospital") return -40;
-  if (cell.type === "start") return 760;
-  if (cell.type === "park") return 180;
-  if (cell.type === "shop") return player.cash > 6000 ? 160 : 40;
-  if (cell.type === "bank") return player.cash > 8000 ? 180 : 30;
-  if (cell.type === "temple") return 80;
-  if (cell.type === "lottery") return player.cash > 7000 ? 60 : -40;
-  return 0;
+  if (cell.owner != null) {
+    if (player.items.includes("waiver")) return passBonus - 80;
+    return passBonus - rentAmount(state, cell, player.id) * 1.15;
+  }
+  if (cell.type === "tax") return passBonus + (canAbsorb(player) ? 20 : -Math.max(200, Math.round(player.cash * 0.1)));
+  if (cell.type === "jail") return passBonus + (canAbsorb(player) ? 10 : -450);
+  if (cell.type === "hospital") return passBonus - 30;
+  if (cell.type === "start") return passBonus + 240;
+  if (cell.type === "park") return passBonus + 300;
+  if (cell.type === "shop") return passBonus + (!isNearMarketClose(state) && player.cash > 5500 ? 200 : 20);
+  if (cell.type === "bank") return passBonus + (player.cash > 8000 ? 240 : 40);
+  if (cell.type === "temple") return passBonus + (player.god?.id === "poor" || player.god?.id === "weak" ? 340 : 90);
+  if (cell.type === "lottery") return passBonus + (!isNearMarketClose(state) && player.cash > 9000 ? 40 : -50);
+  return passBonus;
 }
 
 function bestRemote(state) {
+  const player = current(state);
   let best = 1;
   let bestScore = -Infinity;
   let sum = 0;
@@ -1534,7 +1766,9 @@ function bestRemote(state) {
     }
   }
   const avg = sum / 6;
-  if (bestScore >= avg + 180 && bestScore >= 180) return best;
+  const threshold = player.persona === "tactician" ? 150 : 220;
+  // 既可主动抢高收益，也可在前方险恶（avg 很低）时精准避险
+  if (bestScore >= avg + threshold && (bestScore >= 160 || avg <= -600)) return best;
   return 0;
 }
 
@@ -1542,77 +1776,156 @@ function aiTool(state) {
   const player = current(state);
   const has = (id) => player.items.includes(id);
   const foes = alivePlayers(state).filter((p) => p.id !== player.id);
-  const richest = foes.slice().sort((a, b) => netWorth(state, b) - netWorth(state, a))[0];
+  if (!foes.length) return null;
+  const richestWorth = foes.slice().sort((a, b) => netWorth(state, b) - netWorth(state, a))[0];
+  const richestCash = foes.slice().sort((a, b) => b.cash - a.cash)[0];
 
-  if (has("remote")) {
-    const face = bestRemote(state);
-    if (face) return { type: "tool", tool: "remote", face };
-  }
-  if (has("demolish")) {
-    const piles = state.cells
-      .filter((c) => c.type === "property" && c.owner != null && c.owner !== player.id && (c.level || 0) >= 2)
-      .sort((a, b) => b.level - a.level || b.price - a.price);
-    if (piles[0]) return { type: "tool", tool: "demolish", cell: piles[0].index };
-  }
-  if (has("tax") && richest && richest.cash >= 8000 && !canAbsorb(richest)) {
-    return { type: "tool", tool: "tax", playerId: richest.id };
-  }
-  if (has("equalize") && richest && richest.cash > player.cash * 1.7 && richest.cash > 4000) {
-    return { type: "tool", tool: "equalize", playerId: richest.id };
-  }
-  if (has("stay") && richest && netWorth(state, richest) > netWorth(state, player) + 4000) {
-    return { type: "tool", tool: "stay", playerId: richest.id };
-  }
+  // 1. 前方 6 步有危险陷阱时优先清道
   if (has("sweep")) {
     let pos = player.position;
+    let danger = 0;
     for (let step = 1; step <= 6; step++) {
       pos = wrap(pos + player.dir);
       const trap = trapAt(state, pos);
-      if (trap && !(trap.kind === "mine" && trap.owner === player.id)) {
-        return { type: "tool", tool: "sweep" };
-      }
+      if (!trap) continue;
+      if (trap.kind === "mine" && trap.owner === player.id) continue;
+      if (trap.kind === "block" && state.cells[pos]?.owner === player.id) continue;
+      danger += trap.kind === "block" ? 1 : 2;
+    }
+    if (danger >= 2 || (danger >= 1 && !canAbsorb(player))) {
+      return { type: "tool", tool: "sweep" };
     }
   }
-  if (has("mine")) {
-    const mineCell = state.cells
-      .filter((c) => c.owner === player.id && (c.level || 0) >= 1 && toolCells(state, "mine").includes(c.index))
-      .sort((a, b) => (b.level || 0) - (a.level || 0) || b.price - a.price)[0];
-    if (mineCell) return { type: "tool", tool: "mine", cell: mineCell.index };
+
+  // 2. 现金劣势明显时用均富逆转
+  if (has("equalize") && richestCash) {
+    const gap = richestCash.cash - player.cash;
+    if (gap >= 3600 && richestCash.cash >= player.cash * 1.55) {
+      return { type: "tool", tool: "equalize", playerId: richestCash.id };
+    }
   }
+
+  // 3. 查税针对现金丰厚且无护盾的对手
+  if (has("tax")) {
+    const taxTarget = foes
+      .filter((f) => !canAbsorb(f) && f.cash >= (isNearMarketClose(state) ? 4500 : 7200))
+      .sort((a, b) => b.cash - a.cash)[0];
+    if (taxTarget) return { type: "tool", tool: "tax", playerId: taxTarget.id };
+  }
+
+  // 4. 拆迁优先削弱榜首无护盾的高层大厦/集齐街区
+  if (has("demolish")) {
+    const piles = state.cells
+      .filter((c) => {
+        if (c.type !== "property" || c.owner == null || c.owner === player.id || (c.level || 0) <= 0) return false;
+        const owner = state.players[c.owner];
+        if (canAbsorb(owner)) return false;
+        return (c.level || 0) >= 2 || isNearMarketClose(state);
+      })
+      .sort((a, b) => {
+        const scoreA = rentAmount(state, a, player.id) + (a.owner === richestWorth?.id ? 600 : 0);
+        const scoreB = rentAmount(state, b, player.id) + (b.owner === richestWorth?.id ? 600 : 0);
+        return scoreB - scoreA;
+      });
+    if (piles[0]) return { type: "tool", tool: "demolish", cell: piles[0].index };
+  }
+
+  // 5. 停留卡：卡住身背财神或资产领先的对手
+  if (has("stay")) {
+    const stayTarget = foes.find(
+      (f) => f.halt === 0 && (f.god?.id === "wealth" || netWorth(state, f) > netWorth(state, player) + 3200)
+    );
+    if (stayTarget) return { type: "tool", tool: "stay", playerId: stayTarget.id };
+  }
+
+  // 6. 路障：精准布设在自家高租金地产上（强迫路过的对手停下付高额租金！）
   if (has("block")) {
+    const allowed = new Set(toolCells(state, "block"));
     let best = null;
-    for (const foe of foes) {
-      for (const cell of state.cells) {
-        if (cell.owner !== player.id || cell.type !== "property") continue;
-        const dist = stepsUntil(foe.position, foe.dir, cell.index);
-        if (dist < 2 || dist > 7 || !toolCells(state, "block").includes(cell.index)) continue;
+    for (const cellIndex of allowed) {
+      const cell = state.cells[cellIndex];
+      if (cell.owner !== player.id || cell.type !== "property") continue;
+      for (const foe of foes) {
+        const dist = stepsUntil(foe.position, foe.dir, cellIndex);
+        if (dist < 1 || dist > 7) continue;
         const rent = rentAmount(state, cell, foe.id);
-        if (!best || rent > best.rent) best = { cell: cell.index, rent };
+        if (!best || rent > best.rent) best = { cell: cellIndex, rent };
       }
     }
-    if (best && best.rent >= 500) return { type: "tool", tool: "block", cell: best.cell };
+    if (best && best.rent >= 480) return { type: "tool", tool: "block", cell: best.cell };
   }
-  if (has("bomb") && richest) {
-    const at = previewPath(state, richest.position, richest.dir, 3, richest.id).slice(-1)[0];
-    if (at != null && toolCells(state, "bomb").includes(at)) return { type: "tool", tool: "bomb", cell: at };
+
+  // 7. 地雷：绝不埋在自家地产上（踩雷直接进医馆会跳过付租！），专埋在对手前方 1~5 步的非己方格子上！
+  if (has("mine") && richestWorth) {
+    const allowed = new Set(toolCells(state, "mine"));
+    const targetFoe = foes.find((f) => !canAbsorb(f)) || richestWorth;
+    let bestCell = null;
+    let bestVal = -Infinity;
+    for (let step = 1; step <= 5; step++) {
+      const at = wrap(targetFoe.position + targetFoe.dir * step);
+      if (!allowed.has(at)) continue;
+      const cell = state.cells[at];
+      if (cell.owner === player.id) continue; // 保护自家收租格！
+      // 同时避开自己紧邻 1~3 步要踩虽然自家地雷不伤己，但优先放在对手必经处
+      const val = (cell.owner === targetFoe.id ? 300 : 180) - Math.abs(step - 3) * 25;
+      if (val > bestVal) {
+        bestVal = val;
+        bestCell = at;
+      }
+    }
+    if (bestCell != null) return { type: "tool", tool: "mine", cell: bestCell };
   }
+
+  // 8. 定时炸弹：放在领先对手前方 2~4 步的非己方格子上，且避开自己前方 3 步
+  if (has("bomb") && richestWorth) {
+    const allowed = new Set(toolCells(state, "bomb"));
+    const myNear = new Set([1, 2, 3].map((s) => wrap(player.position + player.dir * s)));
+    const targetFoe = foes.find((f) => !f.bomb && !canAbsorb(f)) || richestWorth;
+    for (const step of [3, 2, 4, 5]) {
+      const at = wrap(targetFoe.position + targetFoe.dir * step);
+      if (!allowed.has(at) || myNear.has(at)) continue;
+      if (state.cells[at]?.owner === player.id) continue;
+      return { type: "tool", tool: "bomb", cell: at };
+    }
+  }
+
+  // 9. 转向：若前方全是对手高租地，掉头期望显著更高时掉头
   if (has("reverse")) {
     const forward = [1, 2, 3, 4, 5, 6].reduce((s, n) => s + scoreSteps(state, n), 0);
     player.dir *= -1;
     const back = [1, 2, 3, 4, 5, 6].reduce((s, n) => s + scoreSteps(state, n), 0);
     player.dir *= -1;
-    if (back > forward + 500) return { type: "tool", tool: "reverse" };
+    if (back > forward + 550) return { type: "tool", tool: "reverse" };
   }
+
+  // 10. 遥控骰子（放在最后因为会直接触发掷骰行动）
+  if (has("remote")) {
+    const face = bestRemote(state);
+    if (face) return { type: "tool", tool: "remote", face };
+  }
+
   return null;
 }
 
 function bestBuild(state) {
   const player = current(state);
-  const cells = buildTargets(state).slice().sort((a, b) => b.price - a.price || (a.level || 0) - (b.level || 0));
-  for (const cell of cells) {
+  const baseReserve =
+    player.persona === "builder" ? 1500 : player.persona === "steady" ? 2600 : 2000;
+  const reserve = isNearMarketClose(state) ? 800 : baseReserve;
+
+  const candidates = buildTargets(state)
+    .slice()
+    .sort((a, b) => {
+      const da = ownsDistrict(state, a) ? 1.5 : districtStrategicBonus(state, a, player.id);
+      const db = ownsDistrict(state, b) ? 1.5 : districtStrategicBonus(state, b, player.id);
+      const scoreA = a.price * da * (1 + (a.level || 0) * 0.25);
+      const scoreB = b.price * db * (1 + (b.level || 0) * 0.25);
+      return scoreB - scoreA;
+    });
+
+  for (const cell of candidates) {
     const cost = upgradeCost(cell);
-    if (player.cash - cost < 2500) continue;
-    if ((cell.level || 0) === 0 && cell.price < 2800) continue;
+    if (player.cash - cost < reserve) continue;
     return cell.index;
   }
   return null;
@@ -1620,11 +1933,30 @@ function bestBuild(state) {
 
 function pickShopTool(state) {
   const player = current(state);
-  if (player.cash < 6000) return null;
-  const order = ["remote", "mine", "sweep", "block", "waiver", "shield", "bomb", "demolish", "tax", "stay", "equalize", "reverse"];
+  // 临近收市不再乱买消耗型道具（买道具会扣净资产），除非买查税/均富逆袭巨富
+  if (isNearMarketClose(state)) {
+    const foes = alivePlayers(state).filter((p) => p.id !== player.id);
+    const rich = foes.sort((a, b) => b.cash - a.cash)[0];
+    if (rich && rich.cash - player.cash >= 4500 && !player.items.includes("equalize") && player.cash >= TOOLS.equalize.price + 500) {
+      return "equalize";
+    }
+    if (rich && rich.cash >= 9000 && !canAbsorb(rich) && !player.items.includes("tax") && player.cash >= TOOLS.tax.price + 500) {
+      return "tax";
+    }
+    return null;
+  }
+
+  if (player.cash < 4800) return null;
+  const orders = {
+    steady: ["shield", "waiver", "remote", "sweep", "block", "tax", "stay"],
+    builder: ["block", "remote", "demolish", "waiver", "shield", "mine", "sweep"],
+    tactician: ["remote", "tax", "mine", "bomb", "demolish", "equalize", "block", "sweep"],
+    balanced: ["remote", "shield", "block", "mine", "waiver", "tax", "sweep", "demolish"],
+  };
+  const order = orders[player.persona] || orders.balanced;
   for (const id of order) {
     if (player.items.includes(id)) continue;
-    if (player.cash >= TOOLS[id].price + 2500) return id;
+    if (player.cash >= TOOLS[id].price + 2400) return id;
   }
   return null;
 }
@@ -1635,13 +1967,23 @@ function pickResolve(state, list) {
   const find = (type) => list.find((item) => item.choice.type === type);
 
   if (pending.type === "buy") {
-    const price = state.cells[pending.cell].price;
-    const want = player.cash >= price && player.cash - price >= 1500 && price <= player.cash * 0.62;
+    const cell = state.cells[pending.cell];
+    const price = cell.price;
+    const strat = districtStrategicBonus(state, cell, player.id);
+    // 买地本身不折损净资产（现金转为等值地产），关键街区或收市前果断购入
+    let reserve =
+      player.persona === "builder" ? 1000 : player.persona === "steady" ? 1900 : 1400;
+    if (strat >= 1.5 || isNearMarketClose(state)) reserve = Math.min(600, reserve);
+    const want = player.cash >= price && player.cash - price >= reserve;
     return (want ? find("buy") : find("skip"))?.choice;
   }
   if (pending.type === "upgrade") {
-    const cost = upgradeCost(state.cells[pending.cell]);
-    const want = player.cash - cost >= 2200 && cost <= player.cash * 0.45;
+    const cell = state.cells[pending.cell];
+    const cost = upgradeCost(cell);
+    const strat = ownsDistrict(state, cell) ? 1.5 : 1;
+    const baseReserve = player.persona === "builder" ? 1200 : 1900;
+    const reserve = strat > 1 || isNearMarketClose(state) ? Math.round(baseReserve * 0.55) : baseReserve;
+    const want = player.cash >= cost && player.cash - cost >= reserve;
     return (want ? find("upgrade") : find("skip"))?.choice;
   }
   if (pending.type === "build") {
@@ -1649,33 +1991,55 @@ function pickResolve(state, list) {
     return (build || find("skip"))?.choice;
   }
   if (pending.type === "shop") {
-    if (pending.bought) return find("leave")?.choice;
+    if (pending.bought && player.persona !== "tactician") return find("leave")?.choice;
+    if (player.items.length >= 4 && pending.bought) return find("leave")?.choice;
     const tool = pickShopTool(state);
     const buy = list.find((item) => item.choice.type === "buy-tool" && item.choice.tool === tool);
     return (buy || find("leave"))?.choice;
   }
   if (pending.type === "bank") {
     if (pending.acted) return find("leave")?.choice;
-    if (player.cash >= 9000 && find("deposit")) {
-      return list.find((item) => item.choice.type === "deposit" && item.choice.mode === "spare")?.choice
-        || find("deposit")?.choice;
+    const depositThreshold = player.persona === "steady" ? 6500 : 9000;
+    if (!isNearMarketClose(state) && player.cash >= depositThreshold && find("deposit")) {
+      return (
+        list.find((item) => item.choice.type === "deposit" && item.choice.mode === "spare")?.choice ||
+        list.find((item) => item.choice.type === "deposit" && item.choice.mode === "half")?.choice ||
+        find("deposit")?.choice
+      );
     }
-    if (player.cash < 1800 && player.deposit > 0) {
-      return list.find((item) => item.choice.type === "withdraw" && item.choice.mode === "all")?.choice;
+    if (player.cash < 2200 && player.deposit > 0) {
+      return (
+        list.find((item) => item.choice.type === "withdraw" && item.choice.mode === "half")?.choice ||
+        list.find((item) => item.choice.type === "withdraw" && item.choice.mode === "all")?.choice
+      );
     }
     return find("leave")?.choice;
   }
   if (pending.type === "lottery") {
-    return (player.cash > 7000 ? find("bet") : find("skip"))?.choice;
+    // 彩票期望为负（-$166），仅在现金极宽裕且非收市冲刺时娱乐一注
+    const playLottery = !isNearMarketClose(state) && player.cash > 11000 && player.persona !== "steady";
+    return (playLottery ? find("bet") : find("skip"))?.choice;
   }
   if (pending.type === "bail" || pending.type === "release") {
     const cost = pending.type === "bail" ? BAIL : RELEASE;
-    if (player.cash >= cost + 2500 && find("pay")) return find("pay").choice;
+    // 身背财神时早出来抢收俸禄与买地；身背穷神/衰神时留在里面反而安全避险！
+    if (player.god?.id === "poor" && find("serve")) return find("serve").choice;
+    if (player.cash >= cost + 2000 && find("pay")) return find("pay").choice;
     return find("serve")?.choice;
   }
   if (pending.type === "ack") return find("ack")?.choice;
   if (pending.type === "pawn") return find("leave")?.choice;
   if (pending.type === "liquidate") {
+    const best = bestLiquidationOption(state, player.id);
+    if (best) {
+      const matched = list.find(
+        (item) =>
+          item.choice.type === "sell" &&
+          item.choice.kind === best.kind &&
+          item.choice.cell === best.cell
+      );
+      if (matched) return matched.choice;
+    }
     const sell = list.find((item) => item.choice.type === "sell");
     if (sell) return sell.choice;
     return find("bust")?.choice;
@@ -1691,11 +2055,16 @@ export function aiAction(state) {
     return pickResolve(state, list) || { type: "noop" };
   }
   if (state.phase === "idle") {
+    // 先尝试盖楼（若接下来的道具是遥控骰子，会直接移动，所以先判断非遥控道具 → 盖楼 → 遥控骰子 → 普通掷骰）
     if (!state.toolUsed) {
       const tool = aiTool(state);
+      if (tool && tool.tool !== "remote") return tool;
+      if (!state.built) {
+        const index = bestBuild(state);
+        if (index != null) return { type: "build", index };
+      }
       if (tool) return tool;
-    }
-    if (!state.built) {
+    } else if (!state.built) {
       const index = bestBuild(state);
       if (index != null) return { type: "build", index };
     }
@@ -1709,16 +2078,22 @@ export function describeCell(state, index) {
   if (!cell) return null;
   const owner = cell.owner == null ? null : state.players[cell.owner];
   const trap = trapAt(state, index);
-  const rents = [0, 1, 2, 3].map((level) => ({
-    level,
-    name: levelName(level),
-    rent: baseRent({ ...cell, level }),
-  }));
+  const district = ownsDistrict(state, cell);
+  const rents = [0, 1, 2, 3].map((level) => {
+    const raw = baseRent({ ...cell, level });
+    return {
+      level,
+      name: levelName(level),
+      rent: district ? Math.round(raw * 1.5) : raw,
+      baseRent: raw,
+    };
+  });
   return {
     ...cell,
     ownerName: owner ? owner.name : "无主",
     ownerColor: owner ? owner.color : null,
-    district: ownsDistrict(state, cell),
+    district,
+    districtProgress: cell.group && owner ? districtProgress(state, owner.id, cell.group) : null,
     rents,
     upgrade: cell.type === "property" ? upgradeCost(cell) : 0,
     currentRent: owner ? rentAmount(state, cell, null) : baseRent(cell),

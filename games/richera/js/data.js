@@ -19,6 +19,8 @@ export const BAG_LIMIT = 6;
 export const RENT_FACTOR = [0.2, 0.5, 1.15, 2.5];
 export const LEVEL_NAME = ["空地", "茅屋", "洋房", "大厦"];
 
+export const GROUP_ORDER = ["south", "east", "north", "west"];
+
 export const GROUP_COLOR = {
   south: "#d3544a",
   east: "#e0a045",
@@ -34,17 +36,73 @@ export const GROUP_NAME = {
 };
 
 export const CAST = [
-  { name: "阿梨", title: "红短打", color: "#e23b3b", accent: "#ffc1b5" },
-  { name: "小山", title: "青布衫", color: "#3c7ad9", accent: "#c5dbff" },
-  { name: "小禾", title: "绿蓑衣", color: "#2f9e62", accent: "#c8f5d8" },
-  { name: "老金", title: "金冠", color: "#e0a12a", accent: "#ffe6b0" },
+  {
+    name: "阿梨",
+    title: "红短打",
+    persona: "balanced",
+    strategyLabel: "均衡行商",
+    color: "#e23b3b",
+    accent: "#ffc1b5",
+  },
+  {
+    name: "小山",
+    title: "青布衫",
+    persona: "steady",
+    strategyLabel: "稳健掌柜",
+    color: "#3c7ad9",
+    accent: "#c5dbff",
+  },
+  {
+    name: "小禾",
+    title: "绿蓑衣",
+    persona: "builder",
+    strategyLabel: "营造行家",
+    color: "#2f9e62",
+    accent: "#c8f5d8",
+  },
+  {
+    name: "老金",
+    title: "金冠",
+    persona: "tactician",
+    strategyLabel: "算盘奇才",
+    color: "#e0a12a",
+    accent: "#ffe6b0",
+  },
 ];
 
 export const GODS = {
-  wealth: { name: "财神", blurb: "俸禄与收到的租金都更高", left: 5 },
-  poor: { name: "穷神", blurb: "没有俸禄，付租更多，收租变少", left: 4 },
-  fortune: { name: "福神", blurb: "挡下税、陷阱、牢狱和坏牌", left: 5 },
-  weak: { name: "衰神", blurb: "掷出的点数减一", left: 3 },
+  wealth: {
+    name: "财神",
+    blurb: "俸禄与收到的租金都更高",
+    left: 5,
+    tone: "good",
+    color: "#f5c249",
+    icon: "元",
+  },
+  poor: {
+    name: "穷神",
+    blurb: "没有俸禄，付租更多，收租变少",
+    left: 4,
+    tone: "bad",
+    color: "#7a8899",
+    icon: "穷",
+  },
+  fortune: {
+    name: "福神",
+    blurb: "挡下税、陷阱、牢狱和坏牌",
+    left: 5,
+    tone: "good",
+    color: "#4ed4a4",
+    icon: "福",
+  },
+  weak: {
+    name: "衰神",
+    blurb: "掷出的点数减一",
+    left: 3,
+    tone: "bad",
+    color: "#9d72d9",
+    icon: "衰",
+  },
 };
 
 /** 32 格，每边 8 格，顺时针：南 → 西 → 北 → 东。 */
@@ -84,18 +142,18 @@ export const BOARD = [
 ];
 
 export const TOOLS = {
-  block: { id: "block", name: "路障", price: 500, blurb: "放在前方八步内，走进去的人会停下" },
-  mine: { id: "mine", name: "地雷", price: 800, blurb: "踩中的人付钱并进医馆。福神和护身符可挡" },
-  bomb: { id: "bomb", name: "定时炸弹", price: 1000, blurb: "贴在走过的人身上，再走 8 步爆炸，并拆掉那一格的房子" },
-  sweep: { id: "sweep", name: "清道", price: 700, blurb: "清掉前方六步内的路障、地雷和炸弹" },
-  waiver: { id: "waiver", name: "免单符", price: 900, blurb: "自动免掉下一次租金" },
-  remote: { id: "remote", name: "遥控骰子", price: 1200, blurb: "指定 1 到 6 点，并立刻走" },
-  reverse: { id: "reverse", name: "转向", price: 400, blurb: "自己掉头走" },
-  stay: { id: "stay", name: "停留", price: 700, blurb: "指定一人，下一回合停下" },
-  shield: { id: "shield", name: "护身符", price: 900, blurb: "自动挡下一次灾祸" },
-  equalize: { id: "equalize", name: "均富", price: 1500, blurb: "和一名对手把现金拉平" },
-  demolish: { id: "demolish", name: "拆迁", price: 1100, blurb: "把别人的房子降一级" },
-  tax: { id: "tax", name: "查税", price: 1000, blurb: "向一名对手征收现金的一成半" },
+  block: { id: "block", name: "路障", icon: "障", passive: false, price: 500, blurb: "放在前方八步内，走进去的人会停下" },
+  mine: { id: "mine", name: "地雷", icon: "雷", passive: false, price: 800, blurb: "踩中的人付钱并进医馆。福神和护身符可挡" },
+  bomb: { id: "bomb", name: "定时炸弹", icon: "弹", passive: false, price: 1000, blurb: "贴在走过的人身上，再走 8 步爆炸，并拆掉那一格的房子" },
+  sweep: { id: "sweep", name: "清道", icon: "扫", passive: false, price: 700, blurb: "清掉前方六步内的路障、地雷和炸弹" },
+  waiver: { id: "waiver", name: "免单符", icon: "免", passive: true, price: 900, blurb: "自动免掉下一次租金" },
+  remote: { id: "remote", name: "遥控骰子", icon: "骰", passive: false, price: 1200, blurb: "指定 1 到 6 点，并立刻走" },
+  reverse: { id: "reverse", name: "转向", icon: "转", passive: false, price: 400, blurb: "自己掉头走" },
+  stay: { id: "stay", name: "停留", icon: "停", passive: false, price: 700, blurb: "指定一人，下一回合停下" },
+  shield: { id: "shield", name: "护身符", icon: "护", passive: true, price: 900, blurb: "自动挡下一次灾祸" },
+  equalize: { id: "equalize", name: "均富", icon: "均", passive: false, price: 1500, blurb: "和一名对手把现金拉平" },
+  demolish: { id: "demolish", name: "拆迁", icon: "拆", passive: false, price: 1100, blurb: "把别人的房子降一级" },
+  tax: { id: "tax", name: "查税", icon: "税", passive: false, price: 1000, blurb: "向一名对手征收现金的一成半" },
 };
 
 export const TOOL_ORDER = ["block", "mine", "bomb", "sweep", "waiver", "remote", "reverse", "stay", "shield", "equalize", "demolish", "tax"];

@@ -399,3 +399,46 @@ test("定时炸弹贴身，按步数爆炸，停在地上不会自己炸", () =>
   assert.equal(boom.players[0].bomb, null);
   assert.equal(boom.players[0].haltWhy, "hospital");
 });
+
+test("策略 AI：绝不在自家收租地产上埋地雷，会果断购入高价西园拼图，收市产出资产明细", () => {
+  const state = createGame({
+    humanCount: 0,
+    aiCount: 2,
+    cash: 15000,
+    maxDay: 10,
+    rng: mulberry32(33),
+  });
+  // AI 0 拥有多处高等级地产且持有地雷，对手 AI 1 在第 4 格
+  state.cells[1].owner = 0;
+  state.cells[1].level = 3;
+  state.cells[3].owner = 0;
+  state.cells[3].level = 2;
+  state.players[0].items = ["mine"];
+  state.players[1].position = 4;
+
+  const act = aiAction(state);
+  assert.equal(act.type, "tool");
+  assert.equal(act.tool, "mine");
+  assert.notEqual(state.cells[act.cell].owner, 0, "AI 不应把地雷埋在自家收租地产上");
+
+  // AI 走到 $10800 的西园「绣坊」(index 31) 且资金充裕时应果断购入（不再被 0.62 上限卡死）
+  state.toolUsed = true;
+  state.built = true;
+  state.players[0].position = 30;
+  roll(state, 1);
+  assert.equal(state.pending.type, "buy");
+  const buyAct = aiAction(state);
+  assert.equal(buyAct.type, "buy");
+  applyChoice(state, buyAct);
+  assert.equal(state.cells[31].owner, 0);
+
+  // 收市结算包含现金、存款、地产与总资产完整排行明细
+  state.maxDay = 1;
+  endTurn(state);
+  endTurn(state);
+  assert.equal(state.phase, "ended");
+  assert.ok(Array.isArray(state.rankings) && state.rankings.length === 2);
+  for (const row of state.rankings) {
+    assert.equal(row.cash + row.deposit + row.property, row.worth);
+  }
+});
