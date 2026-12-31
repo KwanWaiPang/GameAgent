@@ -1,66 +1,71 @@
 [![中文](https://img.shields.io/badge/%E4%B8%AD%E6%96%87-5c5348?style=for-the-badge)](./README.zh.md)
 [![English](https://img.shields.io/badge/English-c48a3a?style=for-the-badge)](./README.md)
 
-# Hulao Gate
+# Hulao Gate (虎牢关)
 
-Copyright (C) 2026 Kwan Wai-Pang. Original code in this folder is under the MIT License at the repository root ([`LICENSE`](../../LICENSE)).
+Copyright (C) 2026 Kwan Wai-Pang. Original code and repository-authored 3D character assets in this folder are released under the MIT License at the repository root ([`LICENSE`](../../LICENSE)).
 
-An original Three.js third-person action game, suggested by the Hulao Gate episode in *Romance of the Three Kingdoms*. It is not a copy of a commercial Dynasty Warriors game, and it does not use that series' trademarks, art, models, music, or assets. The hub lists it under Action.
+An original Three.js third-person 3D action game inspired by the Hulao Pass battle in *Romance of the Three Kingdoms*. Players take the role of Guan Yu wielding the Green Dragon Crescent Blade against the Xiliang Vanguard, Heavy Ironclad Elites, and finally Lu Bu at dusk before Hulao Fortress. It is an independent creation and does not use trademarks, models, textures, or audio from commercial *Dynasty Warriors* games.
 
 ## Play
 
-The folder is static. No npm or Vite. After it is on `main` of `KwanWaiPang/GameAgent`, Pages serves:
+Static ES module architecture — no npm build step or bundler required. Served on GitHub Pages at:
 
 https://kwanwaipang.github.io/GameAgent/games/Hulao_Gate/
 
-Three.js 0.160.1 loads from jsDelivr, so the first visit needs a network. Use GitHub Pages or a local HTTP server, not `file://`.
+Three.js `0.160.1` loads via `importmap` from jsDelivr. Run locally over HTTP (not `file://`):
+
+```bash
+python3 -m http.server 8000
+```
 
 ## Controls
 
-| Action | Desktop | Phone or tablet |
+| Action | Desktop | Mobile / Touch |
 |---|---|---|
-| Move | WASD / arrows | Stick, lower left |
-| Camera | Hold the left mouse button and drag | Drag the right side |
-| Combo | J / left click | Slash |
-| Heavy | K / right click | Heavy |
-| Musou | Q (costs 50 musou) | Musou |
-| Dodge | Space | Dodge |
-| Run | Shift | — |
-| Pause | Esc | Pause, upper right |
-| Camera distance | Wheel | Fixed |
+| Move | `WASD` / Arrow keys | Virtual joystick (bottom-left) |
+| Sprint | `Shift` | Full joystick deflection |
+| Camera | Drag mouse | Drag right side of screen |
+| Zoom | Mouse wheel | Automatic combat framing |
+| 3-Hit Light Combo | `J` / Left click (`横江斩 → 回风斩 → 青龙摆尾`) | `斩` |
+| Armor-Breaking Heavy / Combo Finisher | `K` / Right click (`春秋重劈` / after Light: `破军斩`) | `重` |
+| Musou Ultimate | `Q` (costs 50 Musou: `青龙偃月 · 千军辟易`) | `无双` |
+| Dodge (Perfect Dodge bonus) | `Space` | `闪` |
+| Perfect Parry & Riposte | `F` (`横刀破招`, empowers next attack `1.45×`) | `挡` |
+| Target Lock-on | `Tab` | `锁` |
+| Quality Preset | Top-right `画质: 高/中/低` or `?q=high\|medium\|low` | Top-right `画质` |
+| Pause | `Esc` | Top-right `Ⅱ` |
 
-## What is in it
+## Key Features
 
-- Playable Guan Yu: walk, run, invulnerable dodge, a three-hit light combo, a heavy attack, and an area musou
-- Three Hulao stages: soldiers, elite soldiers, and Lu Bu
-- Enemies chase, attack on a timer, wind up, stagger, knock back, and leave when they fall
-- A physically based battlefield: lamellar warriors, the crescent blade, the halberd, rammed-earth walls, tiled roofs, pines, tents, and banners. Dusk sun, sky reflections, and dust haze replace the old sphere-built cartoon bodies
-- A follow camera, hit feedback, health, musou, break count, and a minimap
-- Touch devices and machines with few CPU threads cap how many enemies are active and turn dynamic shadows off
+- **Rigged Skinned GLB Characters + Articulated Fallback**: Ships four repository-authored, MIT-licensed glTF 2.0 `.glb` models (`guanyu.glb`, `lubu.glb`, `soldier.glb`, `elite.glb`) built deterministically via `tools/build-characters.py`. Each model embeds a 16-tile PBR atlas (`baseColor`, `metallicRoughness`, `normal`) into a single `SkinnedMesh` draw call driven by a 26-joint skeleton (including beard, twin pheasant plumes, cape, and `WeaponTip` socket) and 13–16 skeletal animation clips. Automatically falls back to articulated procedural warriors (`warrior-model.js`) if GLB loading is unavailable.
+- **Fluid Weighty Combat**: Distinct 3-stage light combo, `Light → Heavy` combo finisher with vertical knock-up (`击飞`), 3-wave hurricane Musou ultimate, Perfect Dodge slow-mo (`极限闪避`), and Perfect Parry (`完美格挡`) granting Riposte criticals and Boss posture damage.
+- **Tactical Enemy AI & Multi-Phase Lu Bu Boss Fight**: Outer troops spread into flanking surround rings while Xiliang Heavy Ironclad Elites guard frontal light strikes until broken. Lu Bu wields a 5-move kit (`飞将突刺`, `横扫千军`, `方天裂地`, gap-closing `天崩跃斩`, and Phase-2 2-hit `鬼神横扫` chains), awakens at `≤ 55%` HP (`鬼神觉醒`), and features a Posture / Stagger break system (`架势破防`).
+- **Epic Dusk Fortress & Scalable Performance**: Han-dynasty double-eave Hulao Gatehouse, battered rammed-earth ramparts, canyon cliffs, iron siege braziers, beacon smoke, and instanced pines, grass, boulders, chevaux-de-frise barricades, and fallen polearms. Pooled `InstancedMesh` sparks/dust and 3D tapered crescent blade waves ensure zero per-hit GPU allocations across High / Medium / Low quality presets.
+- **Procedural Web Audio Foley**: Real-time synthesized blade whooshes, forged-steel parry clashes, armor poise clanks, footsteps, war-drums, bronze horns, and dusk wind ambience (`battle-audio.js`).
 
-## Files
+## Architecture & Files
 
+```text
+index.html                  Entry HTML, Three Kingdoms HUD, pause & battle report screens
+style.css                   Responsive desktop/mobile styling & traditional lacquer/gold theme
+game.js                     Main simulation loop, scene builder, combat controller & quality manager
+character-assets.js         GLB loader, SkeletonUtils cloner, AnimationMixer state machine & sockets
+warrior-model.js            Articulated procedural warrior fallback & memory disposal
+combat-director.js          Stateless strike contracts, surround AI, elite poise & boss posture rules
+combat-effects.js           Pooled InstancedMesh sparks/dust, 3D crescent trails, shockwaves & glints
+battle-audio.js             Procedural Web Audio synthesizer for combat foley, drums & ambience
+battlefield-detail.js       PBR masonry/timber/tile maps, instanced grass, barricades & peaks
+camera-physics.js           Obstacle line-of-sight avoidance, ground clearance & zoom damping
+procedural-maps.js          Deterministic canvas albedo & tangent-space normal map generator
+assets/characters/          manifest.json + MIT-licensed rigged GLBs (guanyu, lubu, soldier, elite)
+tools/build-characters.py   Deterministic Python glTF 2.0 character & animation compiler
 ```
-index.html
-style.css
-game.js
-warrior-model.js
-battlefield-detail.js
-procedural-maps.js
-```
 
-## Check locally
+## Verification
 
 ```bash
-python -m http.server 8000
-node --check game.js
-node --check warrior-model.js
-node --check battlefield-detail.js
-node --check procedural-maps.js
+node --check games/Hulao_Gate/game.js
+node --test games/Hulao_Gate/camera-physics.test.mjs games/Hulao_Gate/character-assets.test.mjs games/Hulao_Gate/combat-director.test.mjs
+node games/Hulao_Gate/visuals.test.mjs
 ```
-
-`?q=low` forces the low quality preset. In the console, `window.__HULAO_READY__` and `window.__HULAO_STATE__()` are available.
-
-## Limits
-
-This is a light WebGL prototype. Characters and scenery are procedural, not scanned bodies or motion capture. Sound is synthesized with the Web Audio API. Three.js (MIT) comes from a CDN. No third-party game models or textures are included.

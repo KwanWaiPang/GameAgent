@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-  <meta name="theme-color" content="#100e0d" />
-  <meta name="description" content="虎牢关：无需安装的第三人称 Three.js 三国动作游戏。" />
-  <title>虎牢关 | 3D 战场</title>
+  <meta name="theme-color" content="#100d0b" />
+  <meta name="description" content="虎牢关：无需安装的第三人称 Three.js 三国动作游戏。执青龙偃月，破西凉铁骑，直面飞将吕布。" />
+  <title>虎牢关 | 三国动作战场</title>
   <link rel="stylesheet" href="./style.css" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
@@ -13,27 +13,173 @@
   <canvas id="battle" aria-label="虎牢关三维游戏场景"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div id="hit-flash" aria-hidden="true"></div>
+  <div id="parry-flash" aria-hidden="true"></div>
+
   <div class="hud" id="hud" hidden>
     <header class="topbar">
       <a class="back" href="../../" title="返回游戏馆">‹ <span>游戏馆</span></a>
-      <div class="mission"><div class="mission-eyebrow">ACT I · 虎牢关</div><strong id="objective">击溃西凉军前锋</strong><span id="stage">第一阵 · 敌军来袭</span></div>
-      <div class="top-actions"><button id="pause-btn" type="button" title="暂停游戏 (Esc)">Ⅱ</button><button id="sound-btn" type="button" title="开关音效">♪</button></div>
+      <div class="mission">
+        <div class="mission-eyebrow">ACT I · 虎牢雄关</div>
+        <strong id="objective">击溃西凉军前锋</strong>
+        <div class="stage-row">
+          <span class="wave-pip active" id="pip-1">壹</span>
+          <span class="wave-pip" id="pip-2">贰</span>
+          <span class="wave-pip" id="pip-3">叁</span>
+          <span id="stage">第一阵 · 西凉先锋</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="quality-btn" class="pill-btn" type="button" title="切换画质档位">画质: 高</button>
+        <button id="sound-btn" type="button" title="开关音效">♪</button>
+        <button id="pause-btn" type="button" title="暂停游戏 (Esc)">Ⅱ</button>
+      </div>
     </header>
-    <div class="hero-hud"><div class="hero-emblem">關</div><div class="hero-data"><div class="hero-line"><strong>关羽 <small>云长</small></strong><span>LV. 01</span></div><div class="meter hp"><span id="hp-fill"></span><em id="hp-text">100 / 100</em></div><div class="meter energy"><span id="energy-fill"></span></div></div></div>
-    <div class="counter"><small>击破</small><strong id="ko-count">0</strong><span>K.O.</span></div>
-    <div class="radar-shell"><canvas width="176" height="176" id="radar"></canvas><span>虎牢关战域</span></div>
-    <div class="boss-hud" id="boss-hud" hidden><p>飞将 · 吕布 <span>奉先</span></p><div class="meter boss"><span id="boss-fill"></span></div></div>
-    <div class="bottom-hud"><div class="battle-tip" id="battle-tip" hidden></div><div class="combo" id="combo" hidden><strong id="combo-num">0</strong><span>CHAIN</span></div><div class="skill-tile"><b>Q</b><span>青龙偃月</span><em id="skill-state">就绪</em></div><div class="controls-hint">WASD 移动 · 鼠标拖动视角 · J / 左键 连击 · K / 右键 重击 · Q 无双 · Space 闪避 · Shift 奔跑 · F 格挡 · Tab 锁定 · Esc 暂停</div></div>
+
+    <div class="hero-hud">
+      <div class="hero-emblem" id="hero-emblem"><span>關</span></div>
+      <div class="hero-data">
+        <div class="hero-line">
+          <strong>关羽 <small>云长 · 美髯公</small></strong>
+          <span class="status-badge" id="hero-buff" hidden>破招蓄势</span>
+        </div>
+        <div class="meter hp">
+          <b class="meter-trail" id="hp-trail"></b>
+          <span id="hp-fill"></span>
+          <em id="hp-text">100 / 100</em>
+        </div>
+        <div class="meter energy" id="energy-meter">
+          <span id="energy-fill"></span>
+          <em id="energy-text">无双 80%</em>
+        </div>
+      </div>
+    </div>
+
+    <div class="counter">
+      <small>击破敌军</small>
+      <strong id="ko-count">0</strong>
+      <span>K.O.</span>
+    </div>
+
+    <div class="lock-pill" id="lock-pill" hidden>◎ 锁定：<span id="lock-name">西凉军</span></div>
+
+    <div class="radar-shell">
+      <canvas width="176" height="176" id="radar"></canvas>
+      <span>虎牢关战域</span>
+    </div>
+
+    <div class="boss-hud" id="boss-hud" hidden>
+      <div class="boss-header">
+        <span class="boss-badge" id="boss-phase">无双飞将</span>
+        <p id="boss-title">飞将 · 吕布 <span>奉先</span></p>
+        <span class="boss-sub" id="boss-state">方天画戟</span>
+      </div>
+      <div class="meter boss">
+        <b class="meter-trail" id="boss-trail"></b>
+        <span id="boss-fill"></span>
+      </div>
+      <div class="boss-posture-wrap" title="架势槽：使用重击、三段连斩或完美格挡击破吕布架势">
+        <small>架势</small>
+        <div class="meter posture"><span id="boss-posture-fill"></span></div>
+      </div>
+    </div>
+
+    <div class="bottom-hud">
+      <div class="battle-tip" id="battle-tip" hidden></div>
+      <div class="combo" id="combo" hidden>
+        <div class="combo-main"><strong id="combo-num">0</strong><span>连斩</span></div>
+        <em class="combo-rank" id="combo-rank">锋芒初露</em>
+      </div>
+      <div class="skill-bar">
+        <div class="skill-tile" id="skill-tile">
+          <b>Q</b>
+          <div class="skill-meta">
+            <span>青龙偃月</span>
+            <em id="skill-state">就绪</em>
+          </div>
+        </div>
+        <div class="skill-tile sub-tile" id="parry-tile">
+          <b>F</b>
+          <div class="skill-meta">
+            <span>横刀格挡</span>
+            <em id="parry-state">就绪</em>
+          </div>
+        </div>
+      </div>
+      <div class="controls-hint">WASD 移动 · 鼠标拖动视角 · J/左键 三连斩 · K/右键 破甲重劈 · Q 无双 · Space 闪避 · F 完美格挡 · Shift 疾奔 · Tab 锁定 · Esc 暂停</div>
+    </div>
   </div>
+
   <div class="screen start-screen" id="start-screen">
-    <div class="screen-content"><p class="eyebrow">THREE KINGDOMS · ACTION EXPERIENCE</p><div class="chop">天下<br>英雄</div><h1>虎牢关</h1><div class="hero-divider"><span></span>三国动作<span></span></div><p class="lead">烽烟四起，诸侯会盟。执青龙偃月，破西凉铁骑，直面飞将吕布。</p><button class="primary" id="start-btn" type="button">执刀出阵 <i>→</i></button><p class="start-caption">完全独立的原创浏览器动作游戏 · 灵感来自三国英雄传说</p><p class="loading-hint" id="boot-status">正在集结战场…</p></div>
-    <div class="screen-footer"><span>CHAPTER 01 / HULAO PASS</span><span>THREE.JS · WEBGL</span></div>
+    <div class="screen-content">
+      <p class="eyebrow">THREE KINGDOMS · TACTICAL ACTION</p>
+      <div class="chop">威震<br>华夏</div>
+      <h1>虎牢关</h1>
+      <div class="hero-divider"><span></span>温酒斩敌 · 决战飞将<span></span></div>
+      <p class="lead">残阳如血，十八路诸侯会盟虎牢。执青龙偃月刀，破西凉铁甲精锐，于万军之中直面飞将吕布。</p>
+      <div class="feature-tags">
+        <span>骨骼武将与刀戟连段</span>
+        <span>完美格挡破招</span>
+        <span>吕布二阶段觉醒</span>
+      </div>
+      <div class="start-actions">
+        <button class="primary" id="start-btn" type="button">执刀出阵 <i>→</i></button>
+      </div>
+      <p class="start-caption">原创三国浏览器 3D 动作游戏 · 支持键鼠与移动端触屏操控</p>
+      <p class="loading-hint" id="boot-status">正在集结战场…</p>
+    </div>
+    <div class="screen-footer"><span>CHAPTER 01 / HULAO PASS</span><span>THREE.JS · WEBGL PBR</span></div>
   </div>
-  <div class="screen overlay-screen" id="pause-screen" hidden><div class="modal"><p class="eyebrow">BATTLE PAUSED</p><h2>暂歇刀锋</h2><p>铁骑犹在，战鼓未歇。</p><button class="primary" id="resume-btn">继续厮杀 <i>→</i></button><button class="ghost" id="restart-pause">重新开始</button></div></div>
-  <div class="screen overlay-screen" id="end-screen" hidden><div class="modal"><p class="eyebrow" id="end-eyebrow">BATTLE REPORT</p><h2 id="end-title">虎牢凯旋</h2><p id="end-copy">天下英雄，舍我其谁。</p><div class="end-stat"><span>击破敌军</span><strong id="end-ko">0</strong></div><button class="primary" id="restart-btn">再战虎牢 <i>→</i></button><a class="ghost" href="../../">返回游戏馆</a></div></div>
+
+  <div class="screen overlay-screen" id="pause-screen" hidden>
+    <div class="modal">
+      <p class="eyebrow">BATTLE PAUSED</p>
+      <h2>暂歇刀锋</h2>
+      <p>铁骑犹在关前，战鼓未歇。</p>
+      <button class="primary" id="resume-btn" type="button">继续厮杀 <i>→</i></button>
+      <button class="ghost" id="pause-quality-btn" type="button">画质档位：高</button>
+      <button class="ghost" id="restart-pause" type="button">重新出阵</button>
+      <a class="ghost" href="../../">返回游戏馆</a>
+    </div>
+  </div>
+
+  <div class="screen overlay-screen" id="end-screen" hidden>
+    <div class="modal report-modal">
+      <p class="eyebrow" id="end-eyebrow">BATTLE REPORT</p>
+      <div class="rank-seal" id="end-rank">神品</div>
+      <h2 id="end-title">威震虎牢</h2>
+      <p id="end-copy">千军辟易，飞将亦折戟于青龙刀下。</p>
+      <div class="report-grid">
+        <div class="end-stat"><span>击破敌军</span><strong id="end-ko">0</strong></div>
+        <div class="end-stat"><span>最高连斩</span><strong id="end-combo">0</strong></div>
+        <div class="end-stat"><span>完美破招</span><strong id="end-parry">0</strong></div>
+        <div class="end-stat"><span>交战用时</span><strong id="end-time">0:00</strong></div>
+      </div>
+      <button class="primary" id="restart-btn" type="button">再战虎牢 <i>→</i></button>
+      <a class="ghost" href="../../">返回游戏馆</a>
+    </div>
+  </div>
+
   <div id="toast" aria-live="polite"></div>
-  <div class="mobile" id="mobile-controls" hidden><div id="joystick" class="joystick"><div id="stick"></div></div><div class="touch-actions"><button id="touch-parry" class="touch-parry">挡</button><button id="touch-skill" class="touch-skill">无双</button><button id="touch-dodge" class="touch-dodge">闪</button><button id="touch-heavy" class="touch-heavy">重</button><button id="touch-attack" class="touch-attack">斩</button></div><div class="touch-note">右侧空白区域滑动镜头</div></div>
-  <div class="error-screen" id="error-screen" hidden><h2>战场加载失败</h2><p id="error-message">请检查网络及浏览器 WebGL 支持。</p><a href="../../">返回游戏馆</a></div>
+
+  <div class="mobile" id="mobile-controls" hidden>
+    <div id="joystick" class="joystick"><div id="stick"></div></div>
+    <div class="touch-actions">
+      <button id="touch-lock" class="touch-lock" type="button" aria-label="锁定目标">锁</button>
+      <button id="touch-parry" class="touch-parry" type="button" aria-label="格挡">挡</button>
+      <button id="touch-skill" class="touch-skill" type="button" aria-label="无双">无双</button>
+      <button id="touch-dodge" class="touch-dodge" type="button" aria-label="闪避">闪</button>
+      <button id="touch-heavy" class="touch-heavy" type="button" aria-label="重击">重</button>
+      <button id="touch-attack" class="touch-attack" type="button" aria-label="轻击连斩">斩</button>
+    </div>
+    <div class="touch-note">右侧空白区域滑动镜头</div>
+  </div>
+
+  <div class="error-screen" id="error-screen" hidden>
+    <h2>战场加载失败</h2>
+    <p id="error-message">请检查网络及浏览器 WebGL 支持。</p>
+    <a href="../../">返回游戏馆</a>
+  </div>
+
   <script type="module" src="./game.js"></script>
 </body>
 </html>

@@ -1,4 +1,83 @@
 {
   "version": 1,
-  "characters": {}
+  "characters": {
+    "hero": {
+      "file": "./assets/characters/guanyu.glb",
+      "scale": 1.0,
+      "preserveOrigin": true,
+      "facingOffset": 0,
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack1",
+        "attack1": "Attack1",
+        "attack2": "Attack2",
+        "attack3": "Attack3",
+        "heavy": "Heavy",
+        "skill": "Skill",
+        "parry": "Parry",
+        "dodge": "Dodge",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "boss": {
+      "file": "./assets/characters/lubu.glb",
+      "scale": 1.0,
+      "preserveOrigin": true,
+      "facingOffset": 0,
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Attack1",
+        "heavy": "Heavy",
+        "skill": "Skill",
+        "parry": "Parry",
+        "dodge": "Dodge",
+        "hit": "Hit",
+        "death": "Death",
+        "thrust": "Thrust",
+        "cleave": "Cleave",
+        "shockwave": "Shockwave",
+        "roar": "Roar"
+      }
+    },
+    "soldier": {
+      "file": "./assets/characters/soldier.glb",
+      "scale": 1.0,
+      "preserveOrigin": true,
+      "facingOffset": 0,
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Thrust",
+        "thrust": "Thrust",
+        "cleave": "Cleave",
+        "heavy": "Heavy",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    },
+    "elite": {
+      "file": "./assets/characters/elite.glb",
+      "scale": 1.0,
+      "preserveOrigin": true,
+      "facingOffset": 0,
+      "clips": {
+        "idle": "Idle",
+        "walk": "Walk",
+        "run": "Run",
+        "attack": "Cleave",
+        "cleave": "Cleave",
+        "thrust": "Thrust",
+        "shockwave": "Shockwave",
+        "heavy": "Heavy",
+        "hit": "Hit",
+        "death": "Death"
+      }
+    }
+  }
 }
