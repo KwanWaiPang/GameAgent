@@ -25,6 +25,7 @@ const KIND = {
   pocket: { felt: 0x3d8a48, glow: 0xf06058, plaque: "#16301c", ink: "#ffe8e4" },
   redcap: { felt: 0x3d74c8, glow: 0xf07068, plaque: "#1a2740", ink: "#ffe4e0" },
   hulao: { felt: 0x3a2a22, glow: 0xc4a574, plaque: "#1c1410", ink: "#f3e6d0" },
+  nightshift: { felt: 0x162e48, glow: 0x6bdcff, plaque: "#09182b", ink: "#d8f5ff" },
   "broom-kimi": { felt: 0x3f5c48, glow: 0xe2b56a, plaque: "#1c2820", ink: "#f6edd4" },
   "broom-sonnet": { felt: 0x275e5c, glow: 0x8fd0c8, plaque: "#142422", ink: "#e7fff8" },
   "broom-gpt6": { felt: 0xc4a05a, glow: 0xf0d56a, plaque: "#3a2e16", ink: "#fff6e0" },
@@ -674,6 +675,26 @@ function buildDiorama(kind, dio, ped) {
     const blade = put(box, 0xc5ccd0, 0.1, 0.2, 0.1, 0.018, 0.32, 0.06, { metalness: 0.82, roughness: 0.28 });
     blade.rotation.z = -0.55;
     ped.userData.tick = (t) => { banner.position.y = 0.22 + Math.sin(t * 1.6) * 0.008; };
+  } else if (kind === "nightshift") {
+    const paint = { metalness: 0.5, roughness: 0.22 };
+    const wheel = new THREE.CylinderGeometry(1, 1, 1, 18);
+    put(box, 0x172232, 0, 0.025, 0, 0.76, 0.05, 0.4);
+    put(box, 0x299bdb, 0, 0.145, 0, 0.59, 0.095, 0.255, paint);
+    put(sph, 0x11253b, -0.035, 0.176, 0, 0.19, 0.1, 0.119, paint);
+    put(box, 0x4ab2ec, -0.04, 0.273, 0, 0.105, 0.01, 0.095, paint);
+    put(box, 0x24394a, -0.266, 0.235, 0, 0.06, 0.014, 0.29);
+    for (const side of [-1, 1]) {
+      const z = side * 0.086;
+      put(box, 0x223042, -0.26, 0.21, z, 0.015, 0.05, 0.012);
+      put(box, 0xff3044, -0.296, 0.16, z, 0.01, 0.024, 0.073, { emissive: 0xff1020 });
+      put(box, 0xecffff, 0.296, 0.16, z, 0.01, 0.024, 0.073, { emissive: 0x80dfff });
+      for (const x of [-0.19, 0.19]) {
+        put(wheel, 0x0c1018, x, 0.113, side * 0.12, 0.063, 0.05, 0.063).rotation.x = Math.PI / 2;
+        put(wheel, 0xb4ccdd, x, 0.113, side * 0.146, 0.036, 0.006, 0.036, paint).rotation.x = Math.PI / 2;
+      }
+    }
+    dio.rotation.y = -0.38;
+    ped.userData.tick = (t) => { dio.rotation.y = -0.38 + 0.2 * Math.sin(t * 0.85); };
   } else if (kind === "broom-kimi" || kind === "broom-sonnet" || kind === "broom-gpt6" || kind === "broom-gemini" || kind === "broom-carbon") {
     const turf = put(new THREE.CircleGeometry(0.3, 28), 0x3f6b48, 0, 0.02, 0, 1, 1, 1);
     turf.rotation.x = -Math.PI / 2;

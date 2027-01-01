@@ -330,6 +330,32 @@
     linear-gradient(#7ec8ff 0 46%, #5aa85a 46% 70%, #c9a56a 70%);
 }
 
+.preview-nightshift {
+  background:
+    radial-gradient(ellipse 20% 10% at 50% 79%, #030711, transparent),
+    radial-gradient(ellipse 5% 32% at 43% 78%, #ff344b9c, transparent),
+    radial-gradient(ellipse 5% 32% at 57% 78%, #ff344b9c, transparent),
+    linear-gradient(transparent 48%, #071429 48% 51%, transparent 51%),
+    conic-gradient(from 90deg at 50% 48%, #182b45 15deg, #ffbb73 16deg 17deg,
+      #283f60 18deg 36deg, #92c5df 37deg 38deg, #172a43 39deg 141deg,
+      #92c5df 142deg 143deg, #283f60 144deg 162deg, #ffbb73 163deg 164deg,
+      #182b45 165deg 180deg, transparent 180deg),
+    radial-gradient(ellipse at 50% 55%, #91eaff, #255487 30%, #061027 72%);
+}
+
+.preview-nightshift::before {
+  content: "";
+  position: absolute;
+  width: 90px;
+  height: 36px;
+  left: calc(50% - 45px);
+  bottom: 22%;
+  clip-path: polygon(0 45%, 11% 33%, 23% 4%, 50% 0, 77% 4%, 89% 33%, 100% 45%, 96% 100%, 4% 100%);
+  background:
+    linear-gradient(90deg, #fff5e3, #ff182d 35% 65%, #fff5e3) center 58% / 92% 4px no-repeat,
+    linear-gradient(#8cc9e7, #0a1a33 10% 30%, #4386ac 36%, #14192b 48%, #990f27 60%, #090c16 82%);
+}
+
 .preview-hongkong {
   background:
     linear-gradient(#f4efe4, #f4efe4) 28% 42% / 7% 28% no-repeat,
