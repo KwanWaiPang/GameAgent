@@ -25,6 +25,7 @@ import { WarriorPiece, preloadWarriorAssets, render3DPortraitsAsync, streamWarri
 import { ChinesePassScene, squareToWorld } from "./scene.js";
 import { DuelDirector } from "./duels.js";
 import { audio } from "./audio.js";
+import { voice } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -322,6 +323,49 @@ function updateSidebarFigure(type, color, message) {
   if (message != null) $("dire").textContent = message;
 }
 
+function renderVoiceBanner(info) {
+  const banner = $("voice-banner");
+  if (!banner) return;
+  if (!info || !info.text) {
+    banner.classList.remove("show");
+    return;
+  }
+  const sp = info.speaker || {};
+  const spColor = sp.color || (info.persona === "dark" ? "b" : "w");
+  const pKey = sp.portraitKey || (sp.type ? `m_${sp.type}_${spColor}` : spColor === "b" ? "m_k_b" : "m_k_w");
+  const med = $("voice-med");
+  if (med) med.classList.toggle("r", spColor === "b");
+  const img = $("voice-img");
+  if (img) img.src = portraits[pKey] || portraits.m_k_w || "";
+  const who = $("voice-who");
+  if (who) {
+    who.textContent =
+      sp.name ||
+      (sp.type
+        ? `${spColor === "b" ? L("玄铁军", "Obsidian") : L("白玉军", "Imperial")} · ${pieceName(sp.type)}`
+        : L("军中传令", "Battlefield Herald"));
+  }
+  const txt = $("voice-text");
+  if (txt) txt.textContent = info.text;
+  const live = $("live");
+  if (live) live.textContent = info.text;
+  banner.classList.add("show");
+}
+
+function computeBoardStats() {
+  const vals = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  let materialDiff = 0;
+  let piecesLeft = 0;
+  for (const row of chess.board()) {
+    for (const c of row) {
+      if (!c) continue;
+      piecesLeft++;
+      materialDiff += c.color === "w" ? vals[c.type] : -vals[c.type];
+    }
+  }
+  return { materialDiff, piecesLeft };
+}
+
 function updateStatusUI() {
   const statusEl = $("status");
   statusEl.classList.remove("check");
@@ -454,11 +498,37 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
       : L(`${pieceName(move.piece)} 进驻 ${move.to.toUpperCase()}`, `${pieceName(move.piece)} advances to ${move.to.toUpperCase()}`);
   updateSidebarFigure(move.promotion || move.piece, move.color, caption);
 
+  // Plan contextual voice acting / battlefield commentary for this move!
+  const historyUci = chess.history({ verbose: true }).map((m) => m.from + m.to);
+  const { materialDiff, piecesLeft } = computeBoardStats();
+  const vPlan = voice.planMoveCommentary({
+    move,
+    historyUci,
+    isCheck: chess.isCheck(),
+    isCheckmate: chess.isCheckmate(),
+    isDraw: chess.isDraw(),
+    isStalemate: chess.isStalemate(),
+    playerSide: config.playerSide,
+    mode: config.mode,
+    materialDiff,
+    piecesLeft,
+  });
+
   if (attacker && defender) {
     await duels.playDuel(attacker, defender, move.to, {
       closeUps,
       onShowSkip: () => ($("passer").hidden = false),
       onHideSkip: () => ($("passer").hidden = true),
+      onClash: () => {
+        if (vPlan.onClash) {
+          voice.speak(vPlan.onClash.key, {
+            priority: vPlan.onClash.priority,
+            cooldown: vPlan.onClash.cooldown || 0,
+            delayMs: 260,
+            speaker: vPlan.onClash.speaker,
+          });
+        }
+      },
     });
     if (gen !== gameGen) return true;
     passScene.scene.remove(defender.root);
@@ -480,6 +550,13 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
       const promoted = spawnPiece3D(move.promotion, move.color, move.to);
       duels.spawnSparks(squareToWorld(move.to).add(new THREE.Vector3(0, 1.0, 0)), 0xffe494, 32, 4.5);
       audio.playSpell();
+      if (vPlan.onPromo) {
+        voice.speak(vPlan.onPromo.key, {
+          priority: vPlan.onPromo.priority,
+          delayMs: 140,
+          speaker: vPlan.onPromo.speaker,
+        });
+      }
       pieceMap.set(move.to, promoted);
     } else {
       attacker.square = move.to;
@@ -515,6 +592,16 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
           ? L(`进军第 ${config.generalId + 1} 关`, `Next Stage (${config.generalId + 1}/5)`)
           : L("再战玄武王", "Rematch Sovereign");
       updateSidebarFigure("k", winnerColor, L(g.defeat[0], g.defeat[1]));
+      // Defeated Campaign General delivers their final spoken acknowledgment during the finisher!
+      const gPersona = config.generalId === 5 ? "dark" : config.generalId === 3 ? "sage" : "hero";
+      voice.speak(
+        { zh: g.defeat[0], en: g.defeat[1], persona: gPersona },
+        {
+          priority: 8,
+          delayMs: 260,
+          speaker: { type: g.piece, color: "b", portraitKey: g.portraitKey, name: L(g.name[0], g.name[1]) },
+        }
+      );
     } else {
       $("again").querySelector("span").textContent = L("再战一局", "Play Again");
     }
@@ -528,10 +615,31 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
     }
     const playerWon = config.mode === "duo" || winnerColor === config.playerSide;
     audio.playFanfare(playerWon);
+    if (vPlan.onEnd) {
+      voice.speak(vPlan.onEnd.key, {
+        priority: vPlan.onEnd.priority,
+        delayMs: 220,
+        speaker: vPlan.onEnd.speaker,
+      });
+    }
   } else if (chess.isCheck()) {
     audio.playCheck();
+    if (vPlan.onAfter) {
+      voice.speak(vPlan.onAfter.key, {
+        priority: vPlan.onAfter.priority,
+        delayMs: 220,
+        speaker: vPlan.onAfter.speaker,
+      });
+    }
   } else if (chess.isGameOver()) {
     audio.playDrum(0.8, 74);
+    if (vPlan.onEnd) {
+      voice.speak(vPlan.onEnd.key, {
+        priority: vPlan.onEnd.priority,
+        delayMs: 240,
+        speaker: vPlan.onEnd.speaker,
+      });
+    }
   }
 
   busy = false;
@@ -583,11 +691,12 @@ async function handleSquareInteract(sq) {
   }
 
   // Otherwise select a friendly piece on sq
+  voice.noteUserActivity();
   const p = chess.get(sq);
   if (p && p.color === chess.turn()) {
     selectedSq = sq;
     legalMoves = chess.moves({ square: sq, verbose: true });
-    audio.playSelect();
+    audio.playSelect(audio.spatialPan(squareToWorld(sq), 0));
     updateSidebarFigure(
       p.type,
       p.color,
@@ -648,6 +757,26 @@ function startMatch({ mode, generalId, level, side, room = null }) {
   audio.setIntensity("battle");
   audio.playWarHorn(130.8, 1.35, 0.22);
   audio.playDrum(0.92, 82);
+  voice.resetMatch();
+  if (mode === "camp") {
+    const g = GENERALS[config.generalId];
+    const persona = config.generalId === 5 ? "dark" : config.generalId === 3 ? "sage" : "hero";
+    voice.speak(
+      { zh: g.quote[0], en: g.quote[1], persona },
+      {
+        priority: 4,
+        delayMs: 750,
+        speaker: { type: g.piece, color: "b", portraitKey: g.portraitKey, name: L(g.name[0], g.name[1]) },
+      }
+    );
+  } else {
+    const debutKey = mode === "duo" ? "debut_duo" : config.playerSide === "b" ? "debut_b" : "debut_w";
+    voice.speak(debutKey, {
+      priority: 3,
+      delayMs: 720,
+      speaker: { type: mode === "duo" ? "b" : "k", color: mode === "duo" ? "w" : config.playerSide },
+    });
+  }
   syncAllHUD();
 
   // If AI plays White
@@ -740,6 +869,7 @@ function undoTurn() {
   lastMove = h.length ? { from: h[h.length - 1].from, to: h[h.length - 1].to } : null;
   rebuildBoardFromChess();
   audio.playSelect();
+  voice.onUndo();
   syncAllHUD();
 }
 
@@ -823,6 +953,7 @@ function bindUIEvents() {
   // Language toggles
   for (const btn of document.querySelectorAll("[data-lang]")) {
     btn.addEventListener("click", () => {
+      voice.stopAll();
       setLang(btn.dataset.lang);
       refreshMenuUI();
       if (matchActive) syncAllHUD();
@@ -863,6 +994,33 @@ function bindUIEvents() {
     }
   });
 
+  // Menu voice audition button (试听当前名将/传令语音)
+  $("voice-test")?.addEventListener("click", () => {
+    audio.unlock();
+    voice.unlock();
+    if (!audio.enabled) {
+      audio.setEnabled(true);
+      voice.setMasterEnabled(true);
+      $("son")?.setAttribute("aria-pressed", "true");
+    }
+    if (!voice.voiceEnabled) {
+      voice.setVoiceEnabled(true);
+      $("voix")?.setAttribute("aria-pressed", "true");
+    }
+    const mode = form.querySelector('input[name="mode"]:checked')?.value || "camp";
+    if (mode === "camp") {
+      const gid = parseInt(form.querySelector('input[name="adv"]:checked')?.value || "1", 10);
+      const g = GENERALS[gid] || GENERALS[1];
+      const persona = gid === 5 ? "dark" : gid === 3 ? "sage" : "hero";
+      voice.speak(
+        { zh: g.quote[0], en: g.quote[1], persona },
+        { priority: 5, speaker: { type: g.piece, color: "b", portraitKey: g.portraitKey, name: L(g.name[0], g.name[1]) } }
+      );
+    } else {
+      voice.speak("voice_ready", { priority: 5, speaker: { type: "k", color: "w" } });
+    }
+  });
+
   // Resume active game
   $("resume").addEventListener("click", () => {
     if (!matchActive) return;
@@ -870,6 +1028,8 @@ function bindUIEvents() {
     document.body.dataset.phase = "play";
     passScene.setMenuOrbit(false);
     passScene.resetCamera(0.6);
+    audio.setIntensity("battle");
+    voice.speak("reprise", { priority: 3, delayMs: 320, speaker: { type: "k", color: config.playerSide } });
   });
 
   // Wait-room copy & back
@@ -911,7 +1071,15 @@ function bindUIEvents() {
     const best = computeHint(chess);
     if (!best) return;
     hintMove = { from: best.from, to: best.to };
-    audio.playSelect();
+    audio.playSelect(audio.spatialPan(squareToWorld(best.from), 0));
+    voice.speak(
+      {
+        zh: `军师献策：请调${pieceName(best.piece)}出击！`,
+        en: `Strategist advises: advance your ${pieceName(best.piece)}!`,
+        persona: "sage",
+      },
+      { priority: 3, speaker: { type: "b", color: best.color } }
+    );
     updateSidebarFigure(
       best.piece,
       best.color,
@@ -941,11 +1109,35 @@ function bindUIEvents() {
   });
   $("son").setAttribute("aria-pressed", String(audio.enabled));
   $("son").addEventListener("click", () => {
-    audio.setEnabled(!audio.enabled);
-    $("son").setAttribute("aria-pressed", String(audio.enabled));
+    const next = !audio.enabled;
+    audio.setEnabled(next);
+    voice.setMasterEnabled(next);
+    $("son").setAttribute("aria-pressed", String(next));
+    if (next) {
+      audio.unlock();
+      voice.unlock();
+      audio.playSelect();
+    }
+  });
+  $("voix").setAttribute("aria-pressed", String(voice.voiceEnabled));
+  $("voix").addEventListener("click", () => {
+    const next = !voice.voiceEnabled;
+    voice.setVoiceEnabled(next);
+    $("voix").setAttribute("aria-pressed", String(next));
+    if (next) {
+      audio.unlock();
+      voice.unlock();
+      if (!audio.enabled) {
+        audio.setEnabled(true);
+        voice.setMasterEnabled(true);
+        $("son").setAttribute("aria-pressed", "true");
+      }
+      voice.speak("voice_ready", { priority: 4, speaker: { type: "k", color: config.playerSide } });
+    }
   });
   $("new").addEventListener("click", () => {
     duels.skipCurrent();
+    voice.stopAll();
     audio.setIntensity("menu");
     document.body.classList.remove("salon");
     document.body.dataset.phase = "menu";
@@ -983,16 +1175,43 @@ async function boot() {
 
     passScene = new ChinesePassScene($("gl"));
     duels = new DuelDirector(passScene);
+    audio.setCamera(passScene.camera);
     audio.onDrumBeat((power) => passScene.pulseWarDrums(power));
+    voice.setCallbacks({
+      onDuck: (ducked) => audio.setVoiceDuck(ducked),
+      onSubtitle: (info) => renderVoiceBanner(info),
+      onVoiceStart: (persona) => audio.playVoiceAccent(persona),
+    });
 
-    // Unlock atmospheric Great Wall wind, firelight crackle & ancient Chinese Guqin/Xiao score on first user gesture
+    // Unlock atmospheric Great Wall wind, firelight crackle, ancient score & Web Speech on first gesture
+    const unlockEvents = ["pointerdown", "pointerup", "click", "touchend", "keydown"];
     const unlockAudioOnce = () => {
       audio.unlock();
-      window.removeEventListener("pointerdown", unlockAudioOnce);
-      window.removeEventListener("keydown", unlockAudioOnce);
+      voice.unlock();
+      for (const evName of unlockEvents) {
+        window.removeEventListener(evName, unlockAudioOnce, true);
+      }
     };
-    window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
-    window.addEventListener("keydown", unlockAudioOnce, { passive: true });
+    for (const evName of unlockEvents) {
+      window.addEventListener(evName, unlockAudioOnce, { capture: true, passive: true });
+    }
+
+    // Periodic idle battlefield taunt checker when waiting for human turn
+    setInterval(() => {
+      const waitingHuman =
+        matchActive &&
+        document.body.dataset.phase === "play" &&
+        !busy &&
+        !chess.isGameOver() &&
+        (config.mode === "duo" || chess.turn() === config.playerSide);
+      if (!waitingHuman) return;
+      const enemyColor = config.playerSide === "b" ? "w" : "b";
+      const g = config.mode === "camp" ? GENERALS[config.generalId] : null;
+      const enemySpeaker = g
+        ? { type: g.piece, color: "b", portraitKey: g.portraitKey, name: L(g.name[0], g.name[1]) }
+        : { type: "k", color: enemyColor };
+      voice.tickIdle(true, enemySpeaker);
+    }, 1000);
 
     // Phase 1 (Fast Boot): Load the 12 sculpted & rigged .glb models + terracotta maps with live progress
     try {

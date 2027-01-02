@@ -429,6 +429,18 @@ legend {
   border-color: var(--cinnabar);
 }
 
+.voice-test-btn {
+  margin-right: 4px;
+  font-size: 15px !important;
+  opacity: 0.85;
+  transition: transform 0.14s, opacity 0.14s;
+}
+
+.voice-test-btn:hover {
+  opacity: 1;
+  transform: scale(1.12);
+}
+
 .opt {
   display: flex;
   gap: 8px;
@@ -1144,6 +1156,108 @@ body[data-phase="play"] #bas {
   z-index: 16;
 }
 
+/* Imperial Battlefield Voice Subtitle Ribbon */
+#voice-banner {
+  position: fixed;
+  top: 56px;
+  left: 50%;
+  transform: translate(-50%, -10px);
+  max-width: min(500px, calc(100vw - 520px));
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 14px 8px 10px;
+  z-index: 22;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
+  backdrop-filter: blur(8px);
+}
+
+#voice-banner.show {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+body[data-phase="menu"]:not(.portrait) #voice-banner {
+  left: auto;
+  right: max(18px, env(safe-area-inset-right));
+  top: 58px;
+  max-width: min(440px, calc(100vw - 540px));
+  transform: translateY(-10px);
+}
+
+body[data-phase="menu"]:not(.portrait) #voice-banner.show {
+  transform: translateY(0);
+}
+
+#voice-banner .med {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.voice-body {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+#voice-who {
+  display: block;
+  font: 600 12px/1.15 var(--font-display);
+  letter-spacing: 0.08em;
+  color: #e8be6c;
+  margin-bottom: 2px;
+}
+
+#voice-text {
+  font: 400 14px/1.32 var(--font-body);
+  color: #fff3d6;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+}
+
+.voice-wave {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 18px;
+  flex: none;
+}
+
+.voice-wave i {
+  display: block;
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ffe9a8, #c9943c);
+  animation: voiceWave 0.75s ease-in-out infinite alternate;
+}
+
+.voice-wave i:nth-child(2) {
+  animation-delay: 0.18s;
+  height: 14px;
+}
+
+.voice-wave i:nth-child(3) {
+  animation-delay: 0.34s;
+  height: 9px;
+}
+
+@keyframes voiceWave {
+  from {
+    transform: scaleY(0.35);
+    opacity: 0.65;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
 /* Promotion Modal */
 .card {
   position: fixed;
@@ -1217,6 +1331,9 @@ body[data-phase="play"] #bas {
   }
   #prises {
     flex-basis: 280px;
+  }
+  #voice-banner {
+    max-width: min(440px, calc(100vw - 456px));
   }
 }
 
@@ -1329,4 +1446,31 @@ body.portrait .tuile i {
 
 body.portrait #passer {
   bottom: 148px;
+}
+
+body.portrait[data-phase="menu"] #voice-banner {
+  top: max(10px, env(safe-area-inset-top));
+}
+
+body.portrait #voice-banner {
+  top: 138px;
+  left: var(--g);
+  right: var(--g);
+  max-width: none;
+  min-width: 0;
+  transform: translateY(-8px);
+  padding: 7px 11px 7px 8px;
+}
+
+body.portrait #voice-banner.show {
+  transform: translateY(0);
+}
+
+body.portrait #voice-banner .med {
+  width: 34px;
+  height: 34px;
+}
+
+body.portrait #voice-text {
+  font-size: 13px;
 }

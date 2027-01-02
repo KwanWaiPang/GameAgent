@@ -19,6 +19,8 @@ class ChineseBattleAudio {
     this.enabled = true;
     this.ambStarted = false;
     this.intensity = "menu"; // menu | battle | duel
+    this.voiceDucked = false;
+    this.camera = null;
     this.musicTimer = null;
     this.crackleTimer = null;
     this.duelDrumTimer = null;
@@ -29,10 +31,60 @@ class ChineseBattleAudio {
       const saved = localStorage.getItem("living-chess-cn-sound");
       if (saved === "0") this.enabled = false;
     } catch {}
+
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", () => {
+        if (!this.ctx) return;
+        if (document.hidden || !this.enabled) {
+          this.ctx.suspend().catch(() => {});
+        } else {
+          this.ctx.resume().catch(() => {});
+        }
+      });
+    }
   }
 
   onDrumBeat(fn) {
     this.drumCallback = fn;
+  }
+
+  setCamera(camera) {
+    this.camera = camera;
+  }
+
+  // Compute authentic camera-relative stereo pan (-0.75..+0.75) from a 3D world position!
+  spatialPan(worldPos, fallbackPan = 0) {
+    if (!worldPos || !this.camera) return fallbackPan;
+    const dx = worldPos.x - this.camera.position.x;
+    const dy = worldPos.y - this.camera.position.y;
+    const dz = worldPos.z - this.camera.position.z;
+    const dist = Math.hypot(dx, dy, dz) || 1;
+    const el = this.camera.matrixWorld?.elements;
+    if (!el) return fallbackPan;
+    const pan = ((dx * el[0] + dy * el[1] + dz * el[2]) / dist) * 1.15;
+    return Math.max(-0.75, Math.min(0.75, pan));
+  }
+
+  applyBusGains(tc = 0.16) {
+    if (!this.ctx || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    const baseAmb = this.intensity === "duel" ? 0.52 : this.intensity === "battle" ? 0.85 : 0.72;
+    const ambTarget = this.voiceDucked ? baseAmb * 0.42 : baseAmb;
+    const sfxTarget = this.voiceDucked ? 0.62 : 0.96;
+    if (this.ambBus) {
+      this.ambBus.gain.cancelScheduledValues(t);
+      this.ambBus.gain.setTargetAtTime(ambTarget, t, tc);
+    }
+    if (this.sfxBus) {
+      this.sfxBus.gain.cancelScheduledValues(t);
+      this.sfxBus.gain.setTargetAtTime(sfxTarget, t, tc * 0.8);
+    }
+  }
+
+  // Smoothly duck background music, wind & SFX while general voice lines play!
+  setVoiceDuck(active) {
+    this.voiceDucked = !!active;
+    this.applyBusGains(active ? 0.12 : 0.34);
   }
 
   wire(...nodes) {
@@ -146,14 +198,12 @@ class ChineseBattleAudio {
   setIntensity(mode) {
     this.intensity = mode;
     if (!this.enabled || !this.ctx) return;
-    const t = this.ctx.currentTime;
     if (mode === "duel") {
-      if (this.ambBus) this.ambBus.gain.setTargetAtTime(0.55, t, 0.25);
       this.startDuelDrums();
     } else {
       this.stopDuelDrums();
-      if (this.ambBus) this.ambBus.gain.setTargetAtTime(mode === "battle" ? 0.85 : 0.72, t, 0.4);
     }
+    this.applyBusGains(mode === "duel" ? 0.22 : 0.38);
   }
 
   noiseBuffer(ctx, duration = 0.4, pink = false) {
@@ -551,6 +601,14 @@ class ChineseBattleAudio {
     osc2.type = "sawtooth";
     osc2.frequency.setValueAtTime(baseHz * 1.498, t); // fifth harmonic brass richness
 
+    // Subtle organic lip/breath vibrato for authentic bronze war-horn resonance
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 4.6;
+    const vibG = ctx.createGain();
+    vibG.gain.setValueAtTime(0, t);
+    vibG.gain.linearRampToValueAtTime(baseHz * 0.014, t + 0.45);
+    this.wire(vib, vibG, osc1.frequency);
+
     // Resonant brass horn formant filter
     const lp = ctx.createBiquadFilter();
     lp.type = "lowpass";
@@ -577,12 +635,14 @@ class ChineseBattleAudio {
 
     osc1.start(t);
     osc2.start(t);
+    vib.start(t);
     osc1.stop(t + dur + 0.05);
     osc2.stop(t + dur + 0.05);
+    vib.stop(t + dur + 0.05);
   }
 
   // Crisp Jade Piece Selection Chime (点兵玉佩清响)
-  playSelect() {
+  playSelect(pan = 0) {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -595,7 +655,7 @@ class ChineseBattleAudio {
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.0008, t + dec);
       osc.connect(g);
-      this.connectSfx(g, 0);
+      this.connectSfx(g, pan);
       osc.start(t);
       osc.stop(t + dec + 0.02);
     }
@@ -639,11 +699,14 @@ class ChineseBattleAudio {
   }
 
   // Armored Footstep (甲叶铿锵踏石) OR Multi-Beat Cavalry Hooves (铁骑踏玉)!
-  playStep(isHorse = false, heavy = false) {
+  playStep(isHorse = false, heavy = false, panOverride = null) {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const pan = (Math.random() - 0.5) * 0.4;
+    const pan =
+      panOverride != null
+        ? Math.max(-0.85, Math.min(0.85, panOverride + (Math.random() - 0.5) * 0.12))
+        : (Math.random() - 0.5) * 0.4;
 
     if (isHorse) {
       // Authentic double-beat stone hoof clop ("clip-clop"!)
@@ -693,40 +756,67 @@ class ChineseBattleAudio {
     }
   }
 
-  // Warhorse Dramatic Neigh / Snort on Rear & Charge (战马嘶鸣)
-  playHorseNeigh() {
+  // Warhorse Dramatic Dual-Formant Whinny + Breath Snort on Rear & Charge (战马嘶鸣)
+  playHorseNeigh(pan = 0) {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(790, t + 0.14);
-    osc.frequency.exponentialRampToValueAtTime(340, t + 0.62);
 
-    const trem = ctx.createOscillator();
-    trem.frequency.value = 26;
-    const tremG = ctx.createGain();
-    tremG.gain.value = 42;
-    this.wire(trem, tremG, osc.frequency);
+    // Glottal harmonic source with lively equine pitch contour & laryngeal flutter
+    const src = ctx.createOscillator();
+    src.type = "sawtooth";
+    src.frequency.setValueAtTime(340, t);
+    src.frequency.exponentialRampToValueAtTime(560, t + 0.14);
+    src.frequency.exponentialRampToValueAtTime(410, t + 0.40);
+    src.frequency.exponentialRampToValueAtTime(255, t + 0.72);
 
-    const bp = ctx.createBiquadFilter();
-    bp.type = "bandpass";
-    bp.frequency.setValueAtTime(1250, t);
-    bp.frequency.exponentialRampToValueAtTime(680, t + 0.62);
-    bp.Q.value = 3.8;
+    const flutter = ctx.createOscillator();
+    flutter.frequency.setValueAtTime(25, t);
+    flutter.frequency.linearRampToValueAtTime(19, t + 0.72);
+    const flG = ctx.createGain();
+    flG.gain.value = 34;
+    this.wire(flutter, flG, src.frequency);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.11, t + 0.08);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + 0.66);
+    // Parallel dual-formant equine vocal tract (F1 & F2)
+    const mix = ctx.createGain();
+    mix.gain.setValueAtTime(0.0008, t);
+    mix.gain.linearRampToValueAtTime(0.14, t + 0.07);
+    mix.gain.setValueAtTime(0.11, t + 0.36);
+    mix.gain.exponentialRampToValueAtTime(0.0008, t + 0.76);
 
-    this.wire(osc, bp, g);
-    this.connectSfx(g, 0);
-    osc.start(t);
-    trem.start(t);
-    osc.stop(t + 0.68);
-    trem.stop(t + 0.68);
+    for (const [fStart, fPeak, fEnd, qVal, gainVal] of [
+      [880, 1420, 620, 4.2, 0.85],
+      [2150, 2750, 1520, 5.5, 0.42],
+    ]) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.value = qVal;
+      bp.frequency.setValueAtTime(fStart, t);
+      bp.frequency.exponentialRampToValueAtTime(fPeak, t + 0.15);
+      bp.frequency.exponentialRampToValueAtTime(fEnd, t + 0.72);
+      const fg = ctx.createGain();
+      fg.gain.value = gainVal;
+      this.wire(src, bp, fg, mix);
+    }
+
+    // Nostril breath snort burst at start
+    const snort = ctx.createBufferSource();
+    snort.buffer = this.noiseBuffer(ctx, 0.24, true);
+    const sbp = ctx.createBiquadFilter();
+    sbp.type = "bandpass";
+    sbp.frequency.value = 1150;
+    sbp.Q.value = 1.8;
+    const sg = ctx.createGain();
+    sg.gain.setValueAtTime(0.14, t);
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    this.wire(snort, sbp, sg, mix);
+
+    this.connectSfx(mix, pan);
+    src.start(t);
+    flutter.start(t);
+    snort.start(t);
+    src.stop(t + 0.78);
+    flutter.stop(t + 0.78);
   }
 
   // Layered Forged Steel Blade Clash & Sparks (金铁交鸣 / 双刃架招!)
@@ -768,6 +858,24 @@ class ChineseBattleAudio {
     // Subtle heavy body shock under decisive hits
     if (intensity >= 1.1) {
       this.playDrum(0.45 * intensity, 76, pan);
+    }
+
+    // Authentic steel-on-steel grinding scrape during Queen blade-lock standoff!
+    if (bladeLock) {
+      const scrape = ctx.createBufferSource();
+      scrape.buffer = this.noiseBuffer(ctx, 0.44);
+      const sbp = ctx.createBiquadFilter();
+      sbp.type = "bandpass";
+      sbp.frequency.setValueAtTime(3400, t + 0.04);
+      sbp.frequency.exponentialRampToValueAtTime(1950, t + 0.42);
+      sbp.Q.value = 9.0;
+      const sg = ctx.createGain();
+      sg.gain.setValueAtTime(0.001, t + 0.04);
+      sg.gain.linearRampToValueAtTime(0.11, t + 0.12);
+      sg.gain.exponentialRampToValueAtTime(0.0006, t + 0.46);
+      this.wire(scrape, sbp, sg);
+      this.connectSfx(sg, pan);
+      scrape.start(t + 0.04);
     }
   }
 
@@ -813,31 +921,136 @@ class ChineseBattleAudio {
     n.start(t);
   }
 
-  // Stylized Dramatic Martial Exertion Shout on Finishing Strike (将士发力喝声)
-  playBattleCry(female = false) {
+  // Realistic 3-Formant Martial Exertion Kiai Shout (将士发力喝声 · 喝!/哈!)
+  playBattleCry(female = false, pan = 0) {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const f0 = female ? 340 : 165;
+    const dur = female ? 0.24 : 0.29;
+    const f0 = (female ? 275 : 138) * (0.94 + Math.random() * 0.12);
+
+    // Glottal pulse excitation + aggressive chesty pitch contour
     const osc = ctx.createOscillator();
     osc.type = "sawtooth";
-    osc.frequency.setValueAtTime(f0 * 1.12, t);
-    osc.frequency.exponentialRampToValueAtTime(f0 * 0.78, t + 0.22);
+    osc.frequency.setValueAtTime(f0 * 0.96, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 1.24, t + 0.045);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.78, t + dur);
 
-    const formant = ctx.createBiquadFilter();
-    formant.type = "bandpass";
-    formant.frequency.setValueAtTime(female ? 1150 : 720, t);
-    formant.Q.value = 3.5;
+    // Subtle vocal cord grit/rasp vibrato
+    const rasp = ctx.createOscillator();
+    rasp.frequency.value = female ? 34 : 28;
+    const raspG = ctx.createGain();
+    raspG.gain.value = f0 * 0.045;
+    this.wire(rasp, raspG, osc.frequency);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.085, t + 0.03);
-    g.gain.exponentialRampToValueAtTime(0.0006, t + 0.24);
+    // Breath aspiration burst ("h-" onset before the martial vowel)
+    const asp = ctx.createBufferSource();
+    asp.buffer = this.noiseBuffer(ctx, dur, true);
+    const aspG = ctx.createGain();
+    aspG.gain.setValueAtTime(0.55, t);
+    aspG.gain.exponentialRampToValueAtTime(0.06, t + 0.08);
+    asp.connect(aspG);
 
-    this.wire(osc, formant, g);
-    this.connectSfx(g, 0);
+    const vocalSrc = ctx.createGain();
+    vocalSrc.gain.value = 1.0;
+    osc.connect(vocalSrc);
+    aspG.connect(vocalSrc);
+
+    // 3 Parallel Human Vocal-Tract Formant Filters (F1, F2, F3 for fierce martial /a/-/ʌ/ kiai!)
+    const formants = female
+      ? [[860, 5.5, 0.75], [1420, 7.0, 0.48], [2880, 9.0, 0.20]]
+      : [[680, 5.2, 0.85], [1160, 6.8, 0.52], [2480, 8.5, 0.22]];
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0008, t);
+    env.gain.linearRampToValueAtTime(0.14, t + 0.028);
+    env.gain.setValueAtTime(0.11, t + dur * 0.42);
+    env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+    for (const [hz, qv, amp] of formants) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(hz * 1.06, t);
+      bp.frequency.exponentialRampToValueAtTime(hz * 0.92, t + dur);
+      bp.Q.value = qv;
+      const fg = ctx.createGain();
+      fg.gain.value = amp;
+      this.wire(vocalSrc, bp, fg, env);
+    }
+
+    this.connectSfx(env, pan);
     osc.start(t);
-    osc.stop(t + 0.26);
+    rasp.start(t);
+    asp.start(t);
+    osc.stop(t + dur + 0.04);
+    rasp.stop(t + dur + 0.04);
+  }
+
+  // Defender Armored Impact Gasp / Stagger Grunt (中招闷哼 · 呃!)
+  playPainGrunt(female = false, heavy = false, pan = 0) {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const dur = heavy ? 0.28 : 0.22;
+    const f0 = (female ? 240 : heavy ? 96 : 122) * (0.94 + Math.random() * 0.12);
+
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(f0 * 1.08, t);
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.66, t + dur);
+
+    const breath = ctx.createBufferSource();
+    breath.buffer = this.noiseBuffer(ctx, dur, true);
+    const bg = ctx.createGain();
+    bg.gain.setValueAtTime(0.42, t);
+    bg.gain.exponentialRampToValueAtTime(0.04, t + dur);
+    breath.connect(bg);
+
+    const srcMix = ctx.createGain();
+    srcMix.gain.value = 1.0;
+    osc.connect(srcMix);
+    bg.connect(srcMix);
+
+    // Muffled closed-mouth /ə/-/ʊ/ chest formants
+    const formants = female
+      ? [[610, 5.0, 0.72], [1240, 6.5, 0.36]]
+      : [[460, 4.8, 0.82], [980, 6.2, 0.38]];
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0008, t);
+    env.gain.linearRampToValueAtTime(0.115, t + 0.025);
+    env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+
+    for (const [hz, qv, amp] of formants) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(hz, t);
+      bp.frequency.exponentialRampToValueAtTime(hz * 0.84, t + dur);
+      bp.Q.value = qv;
+      const fg = ctx.createGain();
+      fg.gain.value = amp;
+      this.wire(srcMix, bp, fg, env);
+    }
+
+    this.connectSfx(env, pan);
+    osc.start(t);
+    breath.start(t);
+    osc.stop(t + dur + 0.04);
+  }
+
+  // Ultra-subtle traditional acoustic signature tying spoken lines into the fortress courtyard mix
+  playVoiceAccent(persona = "hero") {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    if (persona === "sage") {
+      this.playGuqinNote(440.0, { volume: 0.042, duration: 1.2, bright: 0.4, pan: 0.15 });
+    } else if (persona === "emperor") {
+      this.playBianzhong(440.0, 0.022, 0);
+    } else if (persona === "dark") {
+      this.playDrum(0.24, 58, 0);
+    } else if (persona === "female") {
+      this.playGuqinNote(587.33, { volume: 0.036, duration: 1.0, bright: 0.5, pan: -0.15 });
+    }
   }
 
   // Heavy Armored Collapse onto Marble + Cascading Plate Clatter (重甲倒地)
@@ -879,7 +1092,7 @@ class ChineseBattleAudio {
   }
 
   // Terracotta Petrification Rumble & Ceramic Fracture / Shatter (化俑石化 / 碎甲)
-  playStone(shatter = false) {
+  playStone(shatter = false, pan = 0) {
     const ctx = this.ensure();
     if (!ctx) return;
     const t = ctx.currentTime;
@@ -894,7 +1107,7 @@ class ChineseBattleAudio {
     g.gain.setValueAtTime(shatter ? 0.42 : 0.26, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     this.wire(n, f, g);
-    this.connectSfx(g, 0);
+    this.connectSfx(g, pan);
     n.start(t);
 
     // Crisp ceramic / stone fracture cracks
@@ -910,10 +1123,10 @@ class ChineseBattleAudio {
       cg.gain.setValueAtTime(shatter ? 0.2 : 0.11, st);
       cg.gain.exponentialRampToValueAtTime(0.0008, st + 0.04);
       this.wire(cn, hp, cg);
-      this.connectSfx(cg, (Math.random() - 0.5) * 0.7);
+      this.connectSfx(cg, Math.max(-0.85, Math.min(0.85, pan + (Math.random() - 0.5) * 0.45)));
       cn.start(st);
     }
-    this.playDrum(shatter ? 1.0 : 0.5, shatter ? 52 : 68);
+    this.playDrum(shatter ? 1.0 : 0.5, shatter ? 52 : 68, pan);
   }
 
   // Rolling Mountain Thunder for Heavenly Thunder Finisher (九霄惊雷)

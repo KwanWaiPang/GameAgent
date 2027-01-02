@@ -349,7 +349,7 @@ export class DuelDirector {
       }
       if (el - lastStep > (jump ? 0.17 : 0.23)) {
         lastStep = el;
-        audio.playStep(jump, isHeavy);
+        audio.playStep(jump, isHeavy, audio.spatialPan(piece.root.position, 0));
       }
     }, runToken);
 
@@ -399,7 +399,7 @@ export class DuelDirector {
       rookMove.piece.root.rotation.y = rookMove.piece.baseYaw;
       rookMove.piece.setPose("idle");
     }
-    audio.playDrum(0.45, 96);
+    audio.playDrum(0.45, 96, audio.spatialPan(targetPos, 0));
     this.activeRun = null;
   }
 
@@ -407,12 +407,20 @@ export class DuelDirector {
   // Unique choreography per piece (Pawn shield-bash + spear-thrust, Cavalry rearing halberd slam,
   // Strategist floating Bagua talisman array, Rook shield-ram + overhead Modao earth-splitter,
   // Queen blade-lock standoff + 360° Wuxia spinning cleave, King dragon-authority slash).
-  async playDuel(attacker, defender, destSq, { closeUps = true, onShowSkip = null, onHideSkip = null } = {}) {
+  async playDuel(attacker, defender, destSq, { closeUps = true, onShowSkip = null, onHideSkip = null, onClash = null } = {}) {
     const runToken = { cancelled: false };
     this.activeRun = runToken;
     const destPos = squareToWorld(destSq);
     const defPos = defender.root.position.clone();
     const attStart = attacker.root.position.clone();
+    const panOf = (v, fb = 0) => audio.spatialPan(v, fb);
+    let clashFired = false;
+    const triggerClashVoice = () => {
+      if (!clashFired && !runToken.cancelled) {
+        clashFired = true;
+        onClash?.();
+      }
+    };
     const isSpell = attacker.type === "b";
     const isKnight = attacker.type === "n";
     const isQueen = attacker.type === "q";
@@ -466,7 +474,7 @@ export class DuelDirector {
       if (!runToken.cancelled) {
         attacker.setPose("ready");
         defender.setPose("ready");
-        audio.playDrawBlade(0.2);
+        audio.playDrawBlade(panOf(attacker.root.position, 0.2));
         await this.wait(0.25, runToken);
       }
       if (!runToken.cancelled) {
@@ -506,7 +514,9 @@ export class DuelDirector {
         this.untrack(orb);
 
         if (!runToken.cancelled) {
-          audio.playStone(false);
+          audio.playPainGrunt(defender.type === "q", ["r", "k", "n"].includes(defender.type), panOf(defPos, 0));
+          audio.playStone(false, panOf(defPos, 0));
+          triggerClashVoice();
           this.passScene.addShake(0.2);
           this.spawnSparks(defPos.clone().add(new THREE.Vector3(0, 1.2, 0)), fxCol, 42, 5.4);
           this.spawnShockwave(defPos, fxCol, 2.0);
@@ -530,7 +540,7 @@ export class DuelDirector {
 
         if (!runToken.cancelled) {
           defender.setPose("fall");
-          audio.playBodyFall(false);
+          audio.playBodyFall(false, panOf(defPos, 0));
           await this.wait(0.42, runToken);
           defender.root.visible = false;
           this.passScene.addFallenStatue(defender);
@@ -541,7 +551,7 @@ export class DuelDirector {
       // === MELEE / CAVALRY MARTIAL ARTS DUEL (阵前兵器绝技交锋) ===
       const duelSpacing = isKnight ? 1.48 : 1.28;
       const duelSpot = flatDist > duelSpacing + 0.15 ? defPos.clone().addScaledVector(dir, -duelSpacing) : attStart.clone();
-      if (isKnight) audio.playHorseNeigh();
+      if (isKnight) audio.playHorseNeigh(panOf(attacker.root.position, -0.2));
 
       await Promise.all([
         this.movePieceTo(attacker, duelSpot, runToken, { jump: isKnight, speed: isKnight ? 6.0 : 5.0 }),
@@ -553,7 +563,7 @@ export class DuelDirector {
         await this.faceYaw(attacker, attYaw, 0.14, runToken);
         attacker.setPose("ready");
         defender.setPose("ready");
-        audio.playDrawBlade(-0.2);
+        audio.playDrawBlade(panOf(attacker.root.position, -0.2));
         this.spawnDust(duelSpot, 0xcabca4, 8);
         await this.wait(0.32, runToken);
       }
@@ -567,7 +577,7 @@ export class DuelDirector {
           await this.slidePiece(attacker, dir.clone().multiplyScalar(0.28), 0.18, runToken);
           if (!runToken.cancelled) {
             const bashPt = attacker.root.position.clone().lerp(defPos, 0.55).add(new THREE.Vector3(0, 1.15, 0));
-            audio.playShieldBash(0);
+            audio.playShieldBash(panOf(bashPt, 0));
             this.passScene.addShake(isRook ? 0.22 : 0.14);
             this.spawnSparks(bashPt, 0xffdf92, 24, 4.4);
             this.spawnShockwave(defPos, slashCol, 1.35);
@@ -580,12 +590,12 @@ export class DuelDirector {
           frameDuelCam(-0.22, 3.15, 1.62, 0.45);
           attacker.setPose("attack");
           defender.setPose("defend");
-          audio.playWhoosh(false, -0.2);
+          audio.playWhoosh(false, panOf(attacker.root.position, -0.2));
           this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.35);
           await this.wait(0.26, runToken);
           if (!runToken.cancelled) {
             const clashPt = attacker.root.position.clone().lerp(defPos, 0.5).add(new THREE.Vector3(0, 1.28, 0));
-            audio.playClang(1.15, true, 0);
+            audio.playClang(1.15, true, panOf(clashPt, 0));
             this.passScene.addShake(0.18);
             this.spawnSparks(clashPt, 0xffe89e, 38, 5.2);
             this.passScene.fxLight.color.setHex(0xffd87e);
@@ -605,12 +615,12 @@ export class DuelDirector {
           frameDuelCam(0.32, 3.85, 1.88, 0.5);
           attacker.setPose("attack");
           defender.setPose("defend");
-          audio.playHorseNeigh();
-          audio.playWhoosh(true, -0.2);
+          audio.playHorseNeigh(panOf(attacker.root.position, -0.15));
+          audio.playWhoosh(true, panOf(attacker.root.position, -0.2));
           await this.wait(0.32, runToken);
           if (!runToken.cancelled) {
             const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.35, 0));
-            audio.playClang(1.15, false, 0);
+            audio.playClang(1.15, false, panOf(clashPt, 0));
             this.passScene.addShake(0.20);
             this.spawnSparks(clashPt, 0xffe69c, 34, 5.2);
             this.spawnShockwave(defPos, slashCol, 1.55);
@@ -624,12 +634,12 @@ export class DuelDirector {
           frameDuelCam(0.28, 3.45, 1.72, 0.5);
           attacker.setPose("attack");
           defender.setPose("defend");
-          audio.playWhoosh(isHeavy, -0.15);
+          audio.playWhoosh(isHeavy, panOf(attacker.root.position, -0.15));
           this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.4);
           await this.wait(0.28, runToken);
           if (!runToken.cancelled) {
             const clashPt = attacker.root.position.clone().lerp(defPos, 0.5).add(new THREE.Vector3(0, 1.24, 0));
-            audio.playClang(1.05, false, 0);
+            audio.playClang(1.05, false, panOf(clashPt, 0));
             this.passScene.addShake(0.15);
             this.spawnSparks(clashPt, 0xffe494, 30, 4.8);
             defender.setPose("stagger");
@@ -642,12 +652,12 @@ export class DuelDirector {
       if (isNobleDuel && !runToken.cancelled) {
         defender.setPose("attack");
         attacker.setPose("defend");
-        audio.playWhoosh(false, 0.25);
+        audio.playWhoosh(false, panOf(defPos, 0.25));
         this.spawnSlashArc(defPos, defYaw, defSlashCol, -0.36);
         await this.wait(0.28, runToken);
         if (!runToken.cancelled) {
           const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.22, 0));
-          audio.playClang(0.95, false, 0.15);
+          audio.playClang(0.95, false, panOf(clashPt, 0.15));
           this.passScene.addShake(0.12);
           this.spawnSparks(clashPt, 0xffbe6e, 28, 4.6);
           await this.hitstop([attacker, defender], 0.045, runToken);
@@ -668,8 +678,8 @@ export class DuelDirector {
         const windupSec = finishClip === "heavyslam" ? 0.42 : finishClip === "spinslash" ? 0.34 : 0.30;
 
         attacker.setPose(finishClip);
-        audio.playBattleCry(isQueen);
-        audio.playWhoosh(true, -0.1);
+        audio.playBattleCry(isQueen, panOf(attacker.root.position, -0.12));
+        audio.playWhoosh(true, panOf(attacker.root.position, -0.1));
         this.spawnSlashArc(attacker.root.position, attYaw, slashCol, finishClip === "spinslash" ? 0.08 : -0.48);
         if (finishClip === "spinslash") {
           setTimeout(() => {
@@ -681,7 +691,9 @@ export class DuelDirector {
 
       if (!runToken.cancelled) {
         const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.2, 0));
-        audio.playClang(1.38, false, 0);
+        audio.playClang(1.38, false, panOf(hitPt, 0));
+        audio.playPainGrunt(defender.type === "q", ["r", "k", "n"].includes(defender.type), panOf(defPos, 0));
+        triggerClashVoice();
         this.passScene.addShake(isHeavy ? 0.32 : 0.24);
         this.spawnSparks(hitPt, slashCol, 48, 6.2);
         this.spawnShockwave(defPos, slashCol, isHeavy ? 2.2 : 1.75);
@@ -694,8 +706,8 @@ export class DuelDirector {
 
         if (!runToken.cancelled) {
           defender.setPose("fall");
-          audio.playBodyFall(isHeavy || ["r", "k", "n"].includes(defender.type));
-          audio.playStone(false);
+          audio.playBodyFall(isHeavy || ["r", "k", "n"].includes(defender.type), panOf(defPos, 0));
+          audio.playStone(false, panOf(defPos, 0));
           this.spawnDust(defPos, 0xb8aa94, 22);
 
           // Petrify fallen warrior into ancient Qin terracotta as they collapse!
@@ -746,6 +758,7 @@ export class DuelDirector {
     onShowSkip?.();
 
     const pos = loserKing.root.position.clone();
+    const pan = audio.spatialPan(pos, 0);
     const isWhiteWin = winnerColor === "w";
     const key = finisherKey === "auto" ? (isWhiteWin ? "heaven" : "abyss") : finisherKey;
 
@@ -760,7 +773,7 @@ export class DuelDirector {
     if (!runToken.cancelled) {
       if (key === "surrender") {
         // 1. 解甲归降 (The Surrender)
-        audio.playDrum(0.9, 64);
+        audio.playDrum(0.9, 64, pan);
         loserKing.setPose("kneel");
         await this.wait(1.3, runToken);
       } else if (key === "heaven") {
@@ -782,7 +795,7 @@ export class DuelDirector {
           this.passScene.fxLight.intensity = Math.sin(t * Math.PI) * 28;
         }, runToken);
         if (!runToken.cancelled) {
-          audio.playStone(true);
+          audio.playStone(true, pan);
           this.passScene.addShake(0.28);
           this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffe896, 65, 6.2);
           loserKing.root.visible = false;
@@ -790,7 +803,7 @@ export class DuelDirector {
         }
       } else if (key === "abyss") {
         // 2b. 玄墨深渊 (Obsidian Abyssal Seal — Black Auto)
-        audio.playDrum(1.0, 52);
+        audio.playDrum(1.0, 52, pan);
         this.passScene.setAtmosphere({ fogTint: 0x160912, bgHex: 0x0e060b, exposure: 0.92, moonIntensity: 0.7, warmIntensity: 0.35 });
         const ring = this.spawnBaguaRing(pos, this.baguaRedTex, 1.7);
         const pillar = this.spawnLightPillar(pos, 0x9c1828, 0.95, 9);

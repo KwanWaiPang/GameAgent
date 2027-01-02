@@ -134,6 +134,7 @@
 
     <fieldset class="un">
       <div class="langue" role="group" aria-label="Language">
+        <button type="button" id="voice-test" class="voice-test-btn" data-a="a_voixTest" aria-label="试听将领语音" title="试听将领语音">🔊</button>
         <button type="button" data-lang="zh" aria-pressed="true">中</button>
         <button type="button" data-lang="en" aria-pressed="false">EN</button>
       </div>
@@ -280,9 +281,20 @@
       <button type="button" id="top" class="tuile" aria-pressed="false"><i>⊞</i><span data-t="dessus">俯瞰</span></button>
       <button type="button" id="pres" class="tuile" aria-pressed="true"><i>⚔</i><span data-t="gros">决斗特写</span></button>
       <button type="button" id="son" class="tuile" aria-pressed="true"><i>♪</i><span data-t="son">金鼓声效</span></button>
+      <button type="button" id="voix" class="tuile" aria-pressed="true"><i>🎙</i><span data-t="voix">将领语音</span></button>
       <button type="button" id="new" class="tuile"><i>☰</i><span data-t="nouvelle">军帐菜单</span></button>
     </div>
   </footer>
+
+  <!-- IMPERIAL BATTLEFIELD VOICE SUBTITLE RIBBON -->
+  <div id="voice-banner" class="lacquer-panel frame-gold" aria-live="polite">
+    <i id="voice-med" class="med p"><img id="voice-img" alt="" /></i>
+    <div class="voice-body">
+      <b id="voice-who"></b>
+      <p id="voice-text"></p>
+    </div>
+    <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
 
   <!-- SKIP DUEL / FINISHER BUTTON -->
   <button type="button" id="passer" class="bouton" hidden><span data-t="passer">跳过演出</span></button>
