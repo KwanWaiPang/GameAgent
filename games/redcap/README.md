@@ -21,6 +21,7 @@ The hero is **Azhuan (阿砖)**. Eight worlds: Grassland (`1-1`), Brick Cavern (
 | X / J / Shift · Virtual `B` | Sprint; shoot fireballs in Fire form |
 | P / Esc · Topbar Pause | Pause menu |
 | M · Topbar Audio | Cycle audio (Full / SFX only / Mute) |
+| F · Topbar Fullscreen | Toggle fullscreen pixel-perfect view |
 
 ## Run & Test
 

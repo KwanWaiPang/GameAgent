@@ -1,16 +1,57 @@
 /**
- * Lightweight pixel-art particle, floating score, firework, and ambient weather system.
+ * Pixel-perfect particle, floating score, firework, and ambient weather system.
+ * All world particles render strictly on the integer pixel grid (zero blurry anti-aliased arcs);
+ * floating score popups render in the high-DPI overlay pass for crystal-clear readability.
  */
 
 import { VIEW_W, VIEW_H } from "./physics.js";
 
-const STAR_COLORS = ["#fff8e8", "#f8d030", "#ff7850", "#70e8ff", "#90f060"];
+const STAR_COLORS = ["#fffaf0", "#ffd838", "#ff6e58", "#72e8ff", "#86ea58"];
 const FIREWORK_PALETTES = [
-  ["#fff8e8", "#f8d030", "#fc9838"],
-  ["#fff8e8", "#ff6888", "#e52521"],
-  ["#fff8e8", "#70e8ff", "#3d73c8"],
-  ["#fff8e8", "#90f060", "#3cb043"],
+  ["#fffaf0", "#ffd838", "#ff922e"],
+  ["#fffaf0", "#ff7898", "#e83028"],
+  ["#fffaf0", "#72e8ff", "#366ed8"],
+  ["#fffaf0", "#86ea58", "#36b848"],
 ];
+
+/**
+ * Draw a crisp 1px midpoint integer pixel circle (replaces blurry anti-aliased ctx.arc).
+ */
+function drawPixelRing(ctx, cx, cy, r, color) {
+  const radius = Math.max(1, Math.round(r));
+  let x = radius;
+  let y = 0;
+  let err = 1 - x;
+  ctx.fillStyle = color;
+  while (x >= y) {
+    ctx.fillRect(cx + x, cy + y, 1, 1);
+    ctx.fillRect(cx + y, cy + x, 1, 1);
+    ctx.fillRect(cx - y, cy + x, 1, 1);
+    ctx.fillRect(cx - x, cy + y, 1, 1);
+    ctx.fillRect(cx - x, cy - y, 1, 1);
+    ctx.fillRect(cx - y, cy - x, 1, 1);
+    ctx.fillRect(cx + y, cy - x, 1, 1);
+    ctx.fillRect(cx + x, cy - y, 1, 1);
+    y++;
+    if (err < 0) {
+      err += 2 * y + 1;
+    } else {
+      x--;
+      err += 2 * (y - x) + 1;
+    }
+  }
+}
+
+/**
+ * Draw a crisp 5-pixel cross star sparkle on the integer pixel grid.
+ */
+function drawPixelCross(ctx, x, y, coreColor, armColor) {
+  ctx.fillStyle = armColor;
+  ctx.fillRect(x - 1, y, 3, 1);
+  ctx.fillRect(x, y - 1, 1, 3);
+  ctx.fillStyle = coreColor;
+  ctx.fillRect(x, y, 1, 1);
+}
 
 export class ParticleSystem {
   constructor() {
@@ -32,30 +73,30 @@ export class ParticleSystem {
   initAmbient(themeName) {
     this.ambient = [];
     if (themeName === "ice") {
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < 36; i++) {
         this.ambient.push({
           kind: "snow",
           x: Math.random() * VIEW_W,
           y: Math.random() * VIEW_H,
-          vx: -0.18 - Math.random() * 0.25,
-          vy: 0.35 + Math.random() * 0.45,
-          size: i % 3 === 0 ? 2 : 1,
+          vx: -0.18 - Math.random() * 0.24,
+          vy: 0.34 + Math.random() * 0.44,
+          size: i % 4 === 0 ? 2 : 1,
           phase: Math.random() * Math.PI * 2,
         });
       }
     } else if (themeName === "night") {
-      for (let i = 0; i < 18; i++) {
+      for (let i = 0; i < 20; i++) {
         this.ambient.push({
           kind: "firefly",
           x: Math.random() * VIEW_W,
-          y: 42 + Math.random() * 145,
-          vx: (Math.random() - 0.5) * 0.25,
+          y: 38 + Math.random() * 150,
+          vx: (Math.random() - 0.5) * 0.24,
           vy: (Math.random() - 0.5) * 0.18,
           phase: Math.random() * Math.PI * 2,
         });
       }
     } else if (themeName === "castle" || themeName === "lava") {
-      const count = themeName === "lava" ? 26 : 16;
+      const count = themeName === "lava" ? 28 : 18;
       for (let i = 0; i < count; i++) {
         this.ambient.push({
           kind: "ember",
@@ -68,26 +109,26 @@ export class ParticleSystem {
         });
       }
     } else if (themeName === "water") {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 22; i++) {
         this.ambient.push({
           kind: "bubble",
           x: Math.random() * VIEW_W,
           y: 36 + Math.random() * (VIEW_H - 48),
-          vy: -0.28 - Math.random() * 0.32,
+          vy: -0.26 - Math.random() * 0.32,
           size: i % 4 === 0 ? 3 : 2,
           phase: Math.random() * Math.PI * 2,
         });
       }
     } else if (themeName === "grassland" || themeName === "sky") {
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 12; i++) {
         this.ambient.push({
           kind: "petal",
           x: Math.random() * VIEW_W,
-          y: 30 + Math.random() * 150,
+          y: 28 + Math.random() * 156,
           vx: -0.22 - Math.random() * 0.18,
           vy: 0.12 + Math.random() * 0.16,
           phase: Math.random() * Math.PI * 2,
-          color: themeName === "sky" ? "#fff8e8" : i % 2 === 0 ? "#ffe090" : "#ffffff",
+          color: themeName === "sky" ? "#fffaf0" : i % 3 === 0 ? "#ff98b8" : i % 2 === 0 ? "#ffe488" : "#fffaf0",
         });
       }
     }
@@ -104,7 +145,7 @@ export class ParticleSystem {
     this.hitstop = Math.max(this.hitstop, dur);
   }
 
-  scoreText(x, y, text, color = "#fff8e8") {
+  scoreText(x, y, text, color = "#fffaf0") {
     this.items.push({
       kind: "text",
       x,
@@ -112,8 +153,8 @@ export class ParticleSystem {
       text: String(text),
       color,
       vy: -0.55,
-      t: 0.78,
-      maxT: 0.78,
+      t: 0.82,
+      maxT: 0.82,
     });
   }
 
@@ -122,7 +163,7 @@ export class ParticleSystem {
       this.items.push({
         kind: "dust",
         x: x + (Math.random() - 0.5) * 6,
-        y: y - 2,
+        y: y - 3,
         vx: (i % 2 ? 1 : -1) * (spread * (0.6 + Math.random() * 0.6)),
         vy: -0.35 - Math.random() * 0.35,
         t: 0.24 + Math.random() * 0.08,
@@ -138,10 +179,25 @@ export class ParticleSystem {
       y: y - 1,
       vx: dir * (0.4 + Math.random() * 0.6),
       vy: -0.5 - Math.random() * 0.5,
-      color: "#fff8e8",
+      color: "#fffaf0",
       size: 2,
       t: 0.2,
       maxT: 0.2,
+    });
+  }
+
+  fireTrail(x, y, hot = true) {
+    this.items.push({
+      kind: "spark",
+      x: x + (Math.random() - 0.5) * 2,
+      y: y + (Math.random() - 0.5) * 2,
+      vx: (Math.random() - 0.5) * 0.25,
+      vy: -0.25 - Math.random() * 0.25,
+      color: hot ? "#ffd838" : "#ff6e58",
+      size: 1,
+      grav: 0.01,
+      t: 0.16,
+      maxT: 0.16,
     });
   }
 
@@ -170,7 +226,7 @@ export class ParticleSystem {
   coinPop(x, y) {
     this.items.push({
       kind: "coinPop",
-      x: x + 1,
+      x: x + 3,
       y: y - 8,
       vy: -3.5,
       t: 0.48,
@@ -189,7 +245,8 @@ export class ParticleSystem {
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - 0.3,
         color: colors[i % colors.length],
-        size: i % 2 === 0 ? 2 : 1,
+        size: i % 3 === 0 ? 3 : i % 2 === 0 ? 2 : 1,
+        cross: i % 3 === 0,
         t: 0.34 + Math.random() * 0.16,
         maxT: 0.5,
       });
@@ -203,15 +260,25 @@ export class ParticleSystem {
       y,
       r: 3,
       maxR: 13,
-      color: "#fff8e8",
+      color: "#fffaf0",
       t: 0.18,
       maxT: 0.18,
     });
-    this.sparkleBurst(x, y, 5, ["#fff8e8", "#f8d030"]);
+    this.sparkleBurst(x, y, 6, ["#fffaf0", "#ffd838"]);
   }
 
   fireBurst(x, y) {
-    this.sparkleBurst(x, y, 7, ["#fff8e8", "#f8d030", "#fc9838", "#e52521"]);
+    this.items.push({
+      kind: "ring",
+      x,
+      y,
+      r: 2,
+      maxR: 9,
+      color: "#ffd838",
+      t: 0.14,
+      maxT: 0.14,
+    });
+    this.sparkleBurst(x, y, 8, ["#fffaf0", "#ffd838", "#ff922e", "#e83028"]);
   }
 
   waterBubble(x, y) {
@@ -238,9 +305,9 @@ export class ParticleSystem {
       t: 0.28,
       maxT: 0.28,
     });
-    for (let i = 0; i < 14; i++) {
-      const ang = (Math.PI * 2 * i) / 14 + Math.random() * 0.2;
-      const spd = 0.8 + Math.random() * 1.6;
+    for (let i = 0; i < 16; i++) {
+      const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.18;
+      const spd = 0.8 + Math.random() * 1.65;
       this.items.push({
         kind: "spark",
         x,
@@ -249,6 +316,7 @@ export class ParticleSystem {
         vy: Math.sin(ang) * spd,
         color: pal[i % pal.length],
         size: i % 3 === 0 ? 2 : 1,
+        cross: i % 4 === 0,
         grav: 0.04,
         t: 0.55 + Math.random() * 0.25,
         maxT: 0.8,
@@ -335,22 +403,34 @@ export class ParticleSystem {
       const x = Math.round(a.x);
       const y = Math.round(a.y);
       if (a.kind === "snow") {
-        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        ctx.fillStyle = a.size > 1 ? "#fffaf0" : "#d8f2ff";
         ctx.fillRect(x, y, a.size, a.size);
       } else if (a.kind === "firefly") {
-        const glow = 0.35 + 0.65 * Math.abs(Math.sin(a.phase));
-        ctx.fillStyle = `rgba(180,255,140,${(glow * 0.35).toFixed(2)})`;
-        ctx.fillRect(x - 1, y - 1, 3, 3);
-        ctx.fillStyle = `rgba(248,255,190,${glow.toFixed(2)})`;
+        const bright = Math.sin(a.phase) > -0.15;
+        if (bright) {
+          ctx.fillStyle = "rgba(150, 255, 130, 0.32)";
+          ctx.fillRect(x - 1, y, 3, 1);
+          ctx.fillRect(x, y - 1, 1, 3);
+        }
+        ctx.fillStyle = bright ? "#f4ffb4" : "#78c870";
         ctx.fillRect(x, y, 1, 1);
       } else if (a.kind === "ember") {
-        ctx.fillStyle = a.hot ? "#f8d030" : "#fc7028";
-        ctx.fillRect(x, y, 1, 2);
+        ctx.fillStyle = a.hot ? "#ffd838" : "#ff6e30";
+        ctx.fillRect(x, y, 1, a.hot ? 2 : 1);
       } else if (a.kind === "bubble") {
-        ctx.fillStyle = "rgba(216,244,255,0.55)";
-        ctx.fillRect(x, y, a.size, a.size);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(x, y, 1, 1);
+        if (a.size >= 3) {
+          ctx.fillStyle = "#92cef2";
+          ctx.fillRect(x, y, 3, 3);
+          ctx.fillStyle = "#1c5a96";
+          ctx.fillRect(x + 1, y + 1, 1, 1);
+          ctx.fillStyle = "#fffaf0";
+          ctx.fillRect(x, y, 1, 1);
+        } else {
+          ctx.fillStyle = "#bce8ff";
+          ctx.fillRect(x, y, 2, 2);
+          ctx.fillStyle = "#fffaf0";
+          ctx.fillRect(x, y, 1, 1);
+        }
       } else if (a.kind === "petal") {
         ctx.fillStyle = a.color;
         ctx.fillRect(x, y, 2, 1);
@@ -358,9 +438,15 @@ export class ParticleSystem {
     }
   }
 
-  drawWorld(ctx, camX, atlas, time) {
+  /**
+   * Draw strictly pixel-aligned world particles into the 256x240 pixel buffer.
+   * If includeTexts is true (e.g. legacy caller), draws low-res text; normally false
+   * because drawFloatingTexts renders crisp native-DPI score popups on the backing canvas.
+   */
+  drawWorld(ctx, camX, atlas, time, includeTexts = false) {
+    const viewCamX = Math.round(camX);
     for (const p of this.items) {
-      const sx = Math.round(p.x - camX);
+      const sx = Math.round(p.x) - viewCamX;
       const sy = Math.round(p.y);
       if (p.kind === "debris") {
         const img = p.theme === "ice" ? atlas.iceDebris : p.theme === "castle" ? atlas.stoneDebris : atlas.debris;
@@ -368,37 +454,54 @@ export class ParticleSystem {
       } else if (p.kind === "coinPop") {
         const cf = ["a", "b", "c", "b"][Math.floor(time * 16) % 4];
         const img = atlas.coin[cf] || atlas.coin.a;
-        if (img) ctx.drawImage(img, sx, sy);
+        if (img) {
+          ctx.drawImage(img, sx, sy);
+          if (p.t > p.maxT * 0.5) drawPixelCross(ctx, sx + 5, sy - 2, "#fffaf0", "#ffd838");
+        }
       } else if (p.kind === "dust") {
-        const alpha = Math.max(0, p.t / p.maxT);
-        ctx.save();
-        ctx.globalAlpha = alpha * 0.85;
-        if (atlas.dust) ctx.drawImage(atlas.dust, sx, sy);
-        ctx.restore();
+        if (p.t > p.maxT * 0.35 && atlas.dust) {
+          ctx.drawImage(atlas.dust, sx, sy);
+        } else {
+          ctx.fillStyle = "#e6f7ff";
+          ctx.fillRect(sx + 1, sy + 1, 2, 2);
+        }
       } else if (p.kind === "spark") {
-        ctx.fillStyle = p.color;
-        ctx.fillRect(sx, sy, p.size, p.size);
+        if (p.cross && p.t > p.maxT * 0.45) {
+          drawPixelCross(ctx, sx, sy, "#fffaf0", p.color);
+        } else {
+          ctx.fillStyle = p.color;
+          const sz = Math.min(2, p.size);
+          ctx.fillRect(sx, sy, sz, sz);
+        }
       } else if (p.kind === "ring") {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.t / p.maxT) * 0.85;
-        ctx.strokeStyle = p.color;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(sx, sy, p.r, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        if (p.t > 0) {
+          drawPixelRing(ctx, sx, sy, p.r, p.color);
+        }
       } else if (p.kind === "waterBubble") {
-        ctx.fillStyle = "rgba(220,248,255,0.75)";
+        ctx.fillStyle = "#bce8ff";
         ctx.fillRect(sx, sy, 2, 2);
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = "#fffaf0";
         ctx.fillRect(sx, sy, 1, 1);
-      } else if (p.kind === "text") {
+      } else if (p.kind === "text" && includeTexts) {
         ctx.font = "bold 7px monospace";
         ctx.fillStyle = "#101018";
         ctx.fillText(p.text, sx + 1, sy + 1);
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, sx, sy);
       }
+    }
+  }
+
+  /**
+   * Render crisp high-DPI floating score & checkpoint popups directly on the backing canvas.
+   */
+  drawFloatingTexts(hdCtx, camX, drawTextFn, scale = 1, shake = { x: 0, y: 0 }) {
+    const viewCamX = Math.round(camX);
+    for (const p of this.items) {
+      if (p.kind !== "text") continue;
+      const lx = Math.round(p.x) - viewCamX + shake.x;
+      const ly = Math.round(p.y) + shake.y;
+      drawTextFn(hdCtx, p.text, lx, ly, p.color, 6.5, "left", true, scale);
     }
   }
 }

@@ -7,6 +7,8 @@ if (canvas) {
 
   const btnAudio = document.getElementById("btn-audio");
   const btnPause = document.getElementById("btn-pause");
+  const btnFullscreen = document.getElementById("btn-fullscreen");
+  const stageShell = document.querySelector(".stage-shell") || document.documentElement;
 
   const syncAudioLabel = () => {
     if (!btnAudio) return;
@@ -15,8 +17,29 @@ if (canvas) {
     btnAudio.textContent = `${icon} ${label}`;
   };
 
+  const syncFullscreenLabel = () => {
+    if (!btnFullscreen) return;
+    const isFs = !!document.fullscreenElement;
+    btnFullscreen.textContent = isFs ? "🗗 退出全屏" : "⛶ 全屏";
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (stageShell.requestFullscreen) {
+        await stageShell.requestFullscreen();
+      }
+    } catch {
+      /* ignore fullscreen permission errors */
+    }
+    syncFullscreenLabel();
+    requestAnimationFrame(() => game.fit());
+  };
+
   game.onAudioStateChange = syncAudioLabel;
   syncAudioLabel();
+  syncFullscreenLabel();
 
   btnAudio?.addEventListener("click", () => {
     game.cycleAudioMode();
@@ -28,10 +51,26 @@ if (canvas) {
     canvas.focus?.();
   });
 
+  btnFullscreen?.addEventListener("click", () => {
+    toggleFullscreen();
+    canvas.focus?.();
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    syncFullscreenLabel();
+    game.fit();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "KeyF" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      toggleFullscreen();
+    }
+  });
+
   // Bind multi-touch virtual gamepad with smooth thumb-slide support across D-pad
   const padEl = document.getElementById("touch-controls");
   const dpadEl = document.getElementById("dpad-cluster");
-  const activePointers = new Map(); // pointerId -> { act, btn }
+  const activePointers = new Map(); // pointerId -> { act, btn, isDpad }
 
   const refreshButtons = () => {
     const heldActs = new Set();
@@ -98,6 +137,7 @@ if (canvas) {
     refreshButtons();
   });
 
-  // Re-fit canvas once touch controls finish layout
+  // Re-fit canvas once touch controls and web fonts finish layout
   requestAnimationFrame(() => game.fit());
+  document.fonts?.ready?.then(() => game.fit());
 }

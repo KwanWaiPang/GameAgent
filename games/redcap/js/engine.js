@@ -1,13 +1,14 @@
 /**
  * Redcap (红帽阿砖) core game engine.
  * Fixed-timestep 60Hz simulation, SMB-crafted kinematics, 8 distinct worlds,
- * checkpoints, firebars, castle bosses, fireworks, and keyboard + touch support.
+ * checkpoints, firebars, castle bosses, fireworks, keyboard + touch support,
+ * and a two-pass DPR-aware pixel-perfect + HD UI rendering pipeline.
  */
 
 import { buildAtlas } from "./sprites.js";
 import { STAGES, parseLevel } from "./levels.js";
 import { audio } from "./audio.js";
-import { computeFitScale } from "./fit.js";
+import { computeCanvasMetrics } from "./fit.js";
 import {
   TILE,
   VIEW_W,
@@ -30,14 +31,21 @@ import {
 } from "./physics.js";
 import { ParticleSystem } from "./particles.js";
 import {
+  drawText,
   drawSkyAndParallax,
-  drawHUD,
-  drawTitleScreen,
-  drawIntroScreen,
-  drawPauseOverlay,
-  drawGameOverScreen,
-  drawWinScreen,
-  drawClearBanner,
+  drawHUDPixels,
+  drawHUDText,
+  drawTitlePixels,
+  drawTitleText,
+  drawIntroPixels,
+  drawIntroText,
+  drawPausePixels,
+  drawPauseText,
+  drawGameOverPixels,
+  drawGameOverText,
+  drawWinPixels,
+  drawWinText,
+  drawClearBannerText,
 } from "./ui.js";
 
 const STOMP_PTS = [100, 200, 400, 800, 1000, 2000, 4000, 8000];
@@ -67,6 +75,7 @@ export class Game {
     this.atlas = buildAtlas();
     this.particles = new ParticleSystem();
 
+    // Logical 256x240 pure pixel-art world buffer
     this.off = document.createElement("canvas");
     this.off.width = VIEW_W;
     this.off.height = VIEW_H;
@@ -97,6 +106,7 @@ export class Game {
     // Runtime world state
     this.t = 0;
     this.camX = 0;
+    this.viewCamX = 0;
     this.ents = [];
     this.fireballs = [];
     this.bossFire = [];
@@ -122,15 +132,42 @@ export class Game {
     this.collapseX = 0;
     this.collapseCool = 0;
     this.acc = 0;
+    this.metrics = null;
 
     this.fit();
-    window.addEventListener("resize", () => this.fit());
+    this.bindViewportObservers();
     window.__REDCAP__ = this;
     this.bindInput();
 
     this._loop = this.loop.bind(this);
     this.last = performance.now();
     requestAnimationFrame(this._loop);
+  }
+
+  /** Observe window resize, container resize, fullscreen, orientation, and monitor DPR changes. */
+  bindViewportObservers() {
+    const onResize = () => this.fit();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    document.addEventListener?.("fullscreenchange", onResize);
+
+    if (typeof ResizeObserver === "function" && this.canvas.parentElement) {
+      this._ro = new ResizeObserver(() => this.fit());
+      this._ro.observe(this.canvas.parentElement);
+    }
+
+    const watchDpr = () => {
+      if (typeof window.matchMedia !== "function") return;
+      const dpr = window.devicePixelRatio || 1;
+      const mql = window.matchMedia(`(resolution: ${dpr}dppx)`);
+      const handler = () => {
+        mql.removeEventListener?.("change", handler);
+        this.fit();
+        watchDpr();
+      };
+      mql.addEventListener?.("change", handler);
+    };
+    watchDpr();
   }
 
   /** External virtual gamepad API (used by app.js touch controls). */
@@ -205,17 +242,17 @@ export class Game {
     this.canvas.addEventListener("pointerdown", (e) => {
       audio.resume();
       const r = this.canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
       const vx = ((e.clientX - r.left) / r.width) * VIEW_W;
       const vy = ((e.clientY - r.top) / r.height) * VIEW_H;
 
       if (this.mode === "title") {
-        // Check menu rows at y ~ 80..144
         if (vx >= 36 && vx <= 220 && vy >= 80 && vy <= 146) {
-          const row = Math.min(2, Math.max(0, Math.floor((vy - 82) / 20)));
+          const row = Math.min(2, Math.max(0, Math.floor((vy - 84) / 19)));
           this.menuIndex = row;
           if (row === 1) {
             if (vx < 105) this.tap.add("ArrowLeft");
-            else if (vx > 155) this.tap.add("ArrowRight");
+            else if (vx > 165) this.tap.add("ArrowRight");
             else this.tap.add("Enter");
           } else {
             this.tap.add("Enter");
@@ -226,14 +263,14 @@ export class Game {
       } else if (this.mode === "intro") {
         this.tap.add("Space");
       } else if (this.paused) {
-        if (vx >= 54 && vx <= 202 && vy >= 84 && vy <= 172) {
+        if (vx >= 50 && vx <= 206 && vy >= 84 && vy <= 172) {
           const row = Math.min(3, Math.max(0, Math.floor((vy - 86) / 18)));
           this.pauseIndex = row;
           this.tap.add("Enter");
         }
       } else if (this.mode === "over") {
-        if (vy >= 148 && vy <= 190) {
-          this.endIndex = vy < 170 ? 0 : 1;
+        if (vy >= 148 && vy <= 192) {
+          this.endIndex = vy < 171 ? 0 : 1;
         }
         this.tap.add("Enter");
       } else if (this.mode === "win") {
@@ -252,27 +289,45 @@ export class Game {
 
   fit() {
     const p = this.canvas.parentElement;
-    const isNarrow = window.innerWidth <= 760;
-    const topbar = document.querySelector(".topbar");
-    const pad = document.querySelector(".touch-controls");
-    const help = document.querySelector(".redcap-help");
-    const padH = pad && getComputedStyle(pad).display !== "none" ? pad.offsetHeight + 10 : 0;
-    const helpH = help && getComputedStyle(help).display !== "none" ? help.offsetHeight + 10 : 0;
-    const chrome = (topbar?.offsetHeight || 0) + padH + helpH + (isNarrow ? 26 : 48);
-    const availW = Math.min(p?.clientWidth || window.innerWidth || 960, window.innerWidth || 960, 1024);
-    const availH = Math.max(160, (window.innerHeight || 800) - chrome);
+    const dpr = window.devicePixelRatio || 1;
+    let availCssW = 0;
+    let availCssH = 0;
 
-    // Keep crisp integer backing buffer via computeFitScale; on tiny mobile viewports allow CSS aspect fit
-    const scale = computeFitScale(availW, availH, VIEW_W, VIEW_H, 4);
-    this.canvas.width = VIEW_W * Math.max(2, scale);
-    this.canvas.height = VIEW_H * Math.max(2, scale);
-    const cssScale = Math.min(availW / VIEW_W, availH / VIEW_H);
-    const displayW = isNarrow ? Math.floor(VIEW_W * Math.max(1, cssScale)) : VIEW_W * scale;
-    const displayH = isNarrow ? Math.floor(VIEW_H * Math.max(1, cssScale)) : VIEW_H * scale;
-    this.canvas.style.width = `${displayW}px`;
-    this.canvas.style.height = `${displayH}px`;
-    this.scale = scale;
+    if (p && p.clientWidth > 0 && p.clientHeight > 0) {
+      const cs = typeof getComputedStyle === "function" ? getComputedStyle(p) : {};
+      const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      availCssW = Math.max(120, p.clientWidth - padX);
+      availCssH = Math.max(120, p.clientHeight - padY);
+    } else {
+      // Fallback for headless tests or pre-layout initialization
+      const topbar = document.querySelector?.(".topbar");
+      const pad = document.querySelector?.(".touch-controls");
+      const help = document.querySelector?.(".redcap-help");
+      const padH = pad && getComputedStyle(pad).display !== "none" ? (pad.offsetHeight || 0) + 10 : 0;
+      const helpH = help && getComputedStyle(help).display !== "none" ? (help.offsetHeight || 0) + 8 : 0;
+      const chrome = (topbar?.offsetHeight || 0) + padH + helpH + 36;
+      availCssW = Math.max(160, p?.clientWidth || window.innerWidth || 960);
+      availCssH = Math.max(160, (window.innerHeight || 800) - chrome);
+    }
+
+    const m = computeCanvasMetrics(availCssW, availCssH, dpr, VIEW_W, VIEW_H, 12);
+    const resized = this.canvas.width !== m.backingW || this.canvas.height !== m.backingH;
+    if (resized) {
+      this.canvas.width = m.backingW;
+      this.canvas.height = m.backingH;
+    }
+    this.canvas.style.width = `${m.displayW}px`;
+    this.canvas.style.height = `${m.displayH}px`;
+    this.scale = m.renderScale;
+    this.metrics = m;
+    this.octx.imageSmoothingEnabled = false;
     this.ctx.imageSmoothingEnabled = false;
+
+    // Setting canvas.width/height clears the backing bitmap; immediately repaint so resizes never flash blank
+    if (resized && (this.level || this.mode === "title" || this.mode === "over")) {
+      this.draw();
+    }
   }
 
   startStage(i = this.stageIndex, keepPower = false, resetCheckpoint = true) {
@@ -304,6 +359,7 @@ export class Game {
     }
     this.player = this.makePlayer(sp.x, sp.y, pw);
     this.camX = Math.max(0, Math.min(sp.x - 64, Math.max(0, this.level.w * TILE - VIEW_W)));
+    this.viewCamX = Math.round(this.camX);
 
     this.invuln = 0;
     this.star = 0;
@@ -492,8 +548,8 @@ export class Game {
       this.coins -= 100;
       this.lives += 1;
       audio.sfx("oneup");
-      this.particles.scoreText(this.player.x, this.player.y - 10, "1UP", "#84e858");
-      this.particles.sparkleBurst(this.player.x + 6, this.player.y, 10, ["#84e858", "#fffaf0", "#ffd838"]);
+      this.particles.scoreText(this.player.x, this.player.y - 10, "1UP", "#86ea58");
+      this.particles.sparkleBurst(this.player.x + 6, this.player.y, 10, ["#86ea58", "#fffaf0", "#ffd838"]);
     }
   }
 
@@ -539,7 +595,8 @@ export class Game {
         audio.sfx("break");
         this.particles.shake(2.2, 0.12);
         this.addScore(50, tx * TILE, ty * TILE);
-        const debrisTheme = this.level.theme.key === "ice" ? "ice" : this.level.theme.castleBg ? "castle" : "brick";
+        const debrisTheme =
+          this.level.theme.key === "ice" ? "ice" : this.level.theme.castleBg ? "castle" : "brick";
         this.particles.brickDebris(tx * TILE, ty * TILE, debrisTheme);
       } else {
         audio.sfx("bump");
@@ -636,7 +693,7 @@ export class Game {
     if (this.stompCombo >= 8) {
       this.lives += 1;
       audio.sfx("oneup");
-      this.particles.scoreText(e.x, e.y - 4, "1UP", "#84e858");
+      this.particles.scoreText(e.x, e.y - 4, "1UP", "#86ea58");
     } else {
       this.addScore(n, e.x, e.y - 4, this.stompCombo >= 3 ? "#ffd838" : "#fffaf0");
     }
@@ -652,12 +709,10 @@ export class Game {
     }
     if (e.type === "turtle" && e.shell) {
       if (e.spin !== 0) {
-        // Stomping a moving shell STOPS it!
         e.spin = 0;
         e.vx = 0;
         e.wakeT = 6.0;
       } else {
-        // Stomping a stationary shell kicks it!
         e.spin = (this.player.x + this.player.w / 2 < e.x + e.w / 2 ? 1 : -1) * 4.1;
         e.vx = e.spin;
         e.shellCombo = 0;
@@ -803,7 +858,10 @@ export class Game {
     // ---- STAGE INTRO ----
     if (this.mode === "intro") {
       this.introT -= dt;
-      if (this.introT <= 0 || (this.introT < 1.3 && (this.pressed("Space") || this.pressed("Enter") || this.pressed("KeyZ")))) {
+      if (
+        this.introT <= 0 ||
+        (this.introT < 1.3 && (this.pressed("Space") || this.pressed("Enter") || this.pressed("KeyZ")))
+      ) {
         this.mode = "play";
         this.invuln = Math.max(this.invuln, 1.4);
       }
@@ -905,7 +963,6 @@ export class Game {
     this.clearT -= dt;
 
     if (this.clearPhase === "collapse") {
-      // Collapse castle bridge tiles 'b' right-to-left!
       this.collapseCool -= dt;
       if (this.collapseCool <= 0) {
         this.collapseCool = 0.085;
@@ -922,7 +979,6 @@ export class Game {
           }
         }
         if (!found) {
-          // Drop boss into lava!
           const boss = this.ents.find((e) => e.type === "boss" && !e.dead);
           if (boss) {
             boss.falling = true;
@@ -934,7 +990,6 @@ export class Game {
           audio.sfx("stageClear");
         }
       }
-      // Animate falling boss
       const boss = this.ents.find((e) => e.type === "boss" && !e.dead);
       if (boss && boss.falling) {
         boss.vy += 0.25;
@@ -962,7 +1017,6 @@ export class Game {
       return;
     }
 
-    // Walk toward castle door & tally time bonus + fireworks
     const boss = this.ents.find((e) => e.type === "boss" && !e.dead);
     if (boss && boss.falling) {
       boss.vy += 0.25;
@@ -1016,29 +1070,26 @@ export class Game {
     const right = this.held("ArrowRight", "KeyD");
     const down = this.held("ArrowDown", "KeyS");
     const jumpHeld = this.held("Space", "KeyZ") || this.held("KeyK", "ArrowUp");
-    const jumpTapped = this.pressed("Space") || this.pressed("KeyZ") || this.pressed("KeyK") || this.pressed("ArrowUp");
+    const jumpTapped =
+      this.pressed("Space") || this.pressed("KeyZ") || this.pressed("KeyK") || this.pressed("ArrowUp");
     const runHeld = this.held("ShiftLeft", "KeyX") || this.held("KeyJ");
     const fireTapped = this.pressed("KeyX") || this.pressed("KeyJ") || this.pressed("ShiftLeft");
 
     const wet = this.inWater(p);
     const tileAt = (tx, ty) => this.tile(tx, ty);
 
-    // Safe crouch & ceiling headroom check
     updateCrouchState(p, down && !wet, tileAt);
 
-    // Coyote time & jump input buffer
     if (p.onGround) p.coyote = PHYS.coyoteTime;
     else p.coyote = Math.max(0, p.coyote - dt);
 
     if (jumpTapped) p.buffer = PHYS.jumpBuffer;
     else p.buffer = Math.max(0, p.buffer - dt);
 
-    // Detect icy surface underneath feet
     const footTx = Math.floor((p.x + p.w / 2) / TILE);
     const footTy = Math.floor((p.y + p.h + 1) / TILE);
     const ice = !wet && ICY.has(this.tile(footTx, footTy));
 
-    // Horizontal acceleration / friction / skid
     const maxSpd = wet ? (runHeld ? PHYS.maxSwimRun : PHYS.maxSwim) : runHeld ? PHYS.maxRun : PHYS.maxWalk;
     let acc = runHeld ? PHYS.runAcc : PHYS.walkAcc;
     if (ice && p.onGround) acc *= PHYS.iceAccMul;
@@ -1073,7 +1124,6 @@ export class Game {
         p.vx *= 0.96;
       }
     } else if (p.onGround) {
-      // Sliding crouch friction (extra slippy on ice!)
       const duckDecel = ice ? PHYS.iceDecel * 0.85 : decel * 0.85;
       if (p.vx > 0) p.vx = Math.max(0, p.vx - duckDecel);
       if (p.vx < 0) p.vx = Math.min(0, p.vx + duckDecel);
@@ -1084,7 +1134,6 @@ export class Game {
       p.walk += 0.12 + Math.abs(p.vx) * 0.095;
     }
 
-    // Swimming vs Land Jumping
     if (wet) {
       if (p.swimT > 0) p.swimT -= dt;
       if (jumpTapped) {
@@ -1099,7 +1148,6 @@ export class Game {
       }
       p.vy = Math.min(PHYS.swimMaxFall, p.vy + PHYS.swimGrav);
     } else {
-      // Coyote time + Jump buffer!
       if (p.buffer > 0 && p.coyote > 0) {
         const absVx = Math.abs(p.vx);
         p.vy = computeJumpVelocity(absVx);
@@ -1110,7 +1158,6 @@ export class Game {
         this.particles.dust(p.x + p.w / 2, p.y + p.h, 2, 0.55);
       }
 
-      // Variable jump height & apex hang time
       let grav = PHYS.gravFall;
       if (p.vy < 0) {
         if (jumpHeld) {
@@ -1132,7 +1179,6 @@ export class Game {
       onBump: (tx, ty, who) => this.bump(tx, ty, who),
     });
 
-    // Touchdown & skid visual feedback
     if (p.onGround && !wasGround && preVy > 1.6) {
       this.particles.dust(p.x + p.w / 2, p.y + p.h, 3, 0.6);
     }
@@ -1141,7 +1187,6 @@ export class Game {
       if (Math.floor(this.t * 20) % 6 === 0) audio.sfx("skid");
     }
 
-    // Pit death & tile hazards (lava / spikes)
     if (p.y > this.level.h * TILE + 12) {
       this.killPlayer();
       return;
@@ -1152,14 +1197,13 @@ export class Game {
     const feetCh = this.tile(midTx, lowTy);
     const midCh = this.tile(midTx, midTy);
     if (feetCh === "L" || midCh === "L") {
-      this.killPlayer(); // Lava is lethal!
+      this.killPlayer();
       return;
     }
     if (HAZARD.has(feetCh) || HAZARD.has(midCh)) {
       this.hurt();
     }
 
-    // Fireball shooting (Fire阿砖)
     if (p.power === "fire" && fireTapped && !p.duck) {
       if (this.fireballs.length < 2) {
         audio.sfx("fire");
@@ -1200,12 +1244,15 @@ export class Game {
         continue;
       }
 
-      // ---- GROUND ENEMIES ----
-      if (e.type === "walker" || e.type === "spiny" || (e.type === "turtle" && !e.shell) || (e.type === "turtle" && e.spin)) {
+      if (
+        e.type === "walker" ||
+        e.type === "spiny" ||
+        (e.type === "turtle" && !e.shell) ||
+        (e.type === "turtle" && e.spin)
+      ) {
         if (e.type === "turtle" && e.kickGrace > 0) e.kickGrace -= dt;
         if (e.type === "turtle" && e.spin) e.vx = e.spin;
 
-        // Red turtle smart ledge-turning AI!
         if (e.type === "turtle" && e.color === "red" && !e.shell && e.onGround) {
           const leadX = e.vx > 0 ? e.x + e.w + 2 : e.x - 2;
           const underCh = this.tile(Math.floor(leadX / TILE), Math.floor((e.y + e.h + 2) / TILE));
@@ -1217,7 +1264,6 @@ export class Game {
         e.vy = Math.min(PHYS.maxFall, e.vy + PHYS.gravFall);
         const hitX = moveBody(e, e.vx, 0, tileAt);
         if (hitX) {
-          // Spinning shell bumps bricks / ? blocks from the side!
           if (e.type === "turtle" && e.spin) {
             const bx = hitX === "right" ? Math.floor((e.x + e.w + 1) / TILE) : Math.floor((e.x - 1) / TILE);
             const by = Math.floor((e.y + e.h / 2) / TILE);
@@ -1235,7 +1281,6 @@ export class Game {
         if (e.y > this.level.h * TILE + 16) e.dead = true;
       }
 
-      // Stationary turtle shell wake-up timer
       if (e.type === "turtle" && e.shell && !e.spin) {
         if (e.kickGrace > 0) e.kickGrace -= dt;
         e.vy = Math.min(PHYS.maxFall, e.vy + PHYS.gravFall);
@@ -1249,7 +1294,6 @@ export class Game {
         }
       }
 
-      // ---- AERIAL & AQUATIC ENEMIES ----
       if (e.type === "flyer") {
         e.x += e.vx;
         e.y = e.baseY + Math.sin(e.t * 3.4) * 14;
@@ -1278,7 +1322,6 @@ export class Game {
         }
       }
 
-      // ---- LAVA PODOBOO (with rhythmic pause below lava) ----
       if (e.type === "podoboo") {
         if (e.waitT > 0) {
           e.waitT -= dt;
@@ -1290,6 +1333,9 @@ export class Game {
         } else {
           e.vy += 0.16;
           e.y += e.vy;
+          if (Math.floor(e.t * 20) % 3 === 0) {
+            this.particles.fireTrail(e.x + 6, e.y + 10, false);
+          }
           if (e.y >= e.homeY) {
             e.y = e.homeY;
             e.vy = 0;
@@ -1298,7 +1344,6 @@ export class Game {
         }
       }
 
-      // ---- CANNON & CANNONBALL ----
       if (e.type === "cannon") {
         e.cool -= dt;
         const dist = Math.abs(p.x - e.x);
@@ -1317,7 +1362,6 @@ export class Game {
         if (e.x < this.camX - 40 || e.x > this.camX + VIEW_W + 40) e.dead = true;
       }
 
-      // ---- ROTATING FIREBAR ----
       if (e.type === "firebar") {
         e.angle += e.speed * dt;
         const cx = e.x + 8;
@@ -1331,7 +1375,6 @@ export class Game {
         }
       }
 
-      // ---- CASTLE BOSS (焰甲卫士 / 焰甲领主) ----
       if (e.type === "boss") {
         if (!e.active && p.x > e.x - 196) {
           e.active = true;
@@ -1343,7 +1386,6 @@ export class Game {
           e.face = p.x < e.x ? -1 : 1;
           e.vy = Math.min(PHYS.maxFall, e.vy + 0.2);
 
-          // Patrol bridge bounds
           const spd = e.variant === "lord" ? 0.8 : 0.58;
           if (e.x <= e.minX) e.vx = spd;
           else if (e.x >= e.maxX) e.vx = -spd;
@@ -1351,14 +1393,12 @@ export class Game {
           e.onGround = false;
           moveBody(e, 0, e.vy, tileAt);
 
-          // Periodic jump
           e.jumpCool -= dt;
           if (e.jumpCool <= 0 && e.onGround) {
             e.vy = e.variant === "lord" ? -4.5 : -3.8;
             e.jumpCool = e.variant === "lord" ? 1.7 : 2.3;
           }
 
-          // Periodic magma breath
           e.fireCool -= dt;
           if (e.fireCool <= 0) {
             e.roarT = 0.35;
@@ -1396,7 +1436,6 @@ export class Game {
         }
       }
 
-      // ---- MOVING PLATFORMS (Horizontal & Vertical) ----
       if (e.type === "platform") {
         const oldX = e.x;
         const oldY = e.y;
@@ -1419,7 +1458,6 @@ export class Game {
         }
       }
 
-      // ---- SPRINGBOARD ----
       if (e.type === "spring") {
         if (e.animT > 0) e.animT -= dt;
         if (p.vy > 0 && aabb(p, e)) {
@@ -1431,16 +1469,14 @@ export class Game {
         }
       }
 
-      // ---- CHECKPOINT FLAG ----
       if (e.type === "checkpoint" && !e.activated && aabb(p, e)) {
         e.activated = true;
         this.checkpoint = { x: e.x, y: e.y + 8 };
         audio.sfx("checkpoint");
-        this.particles.sparkleBurst(e.x + 8, e.y + 6, 12, ["#ffd838", "#ff6b57", "#fffaf0"]);
-        this.particles.scoreText(e.x - 10, e.y - 6, "CHECKPOINT!", "#84e858");
+        this.particles.sparkleBurst(e.x + 8, e.y + 6, 12, ["#ffd838", "#ff6e58", "#fffaf0"]);
+        this.particles.scoreText(e.x - 10, e.y - 6, "CHECKPOINT!", "#86ea58");
       }
 
-      // ---- POWER-UPS & COINS ----
       if (["mushroom", "oneup", "star", "flower"].includes(e.type)) {
         if (e.emerge > 0) {
           e.emerge -= dt;
@@ -1462,7 +1498,7 @@ export class Game {
       if (e.type === "coin" && aabb(p, e)) {
         e.dead = true;
         this.addCoin();
-        this.particles.sparkleBurst(e.x + 5, e.y + 6, 4, ["#ffd838", "#fffaf0"]);
+        this.particles.sparkleBurst(e.x + 5, e.y + 6, 5, ["#ffd838", "#fffaf0"]);
       }
 
       if (e.type === "mushroom" && e.emerge <= 0.1 && aabb(p, e)) {
@@ -1493,7 +1529,7 @@ export class Game {
         }
         this.power = p.power;
         this.particles.sparkleBurst(p.x + 6, p.y + 10, 12, ["#fffaf0", "#ffd838", "#ff7030"]);
-        this.addScore(1000, e.x, e.y, "#ff9430");
+        this.addScore(1000, e.x, e.y, "#ff922e");
       }
 
       if (e.type === "star" && e.emerge <= 0.1 && aabb(p, e)) {
@@ -1509,11 +1545,10 @@ export class Game {
         e.dead = true;
         this.lives += 1;
         audio.sfx("oneup");
-        this.particles.sparkleBurst(e.x + 7, e.y + 7, 10, ["#84e858", "#fffaf0"]);
-        this.particles.scoreText(e.x, e.y - 4, "1UP", "#84e858");
+        this.particles.sparkleBurst(e.x + 7, e.y + 7, 10, ["#86ea58", "#fffaf0"]);
+        this.particles.scoreText(e.x, e.y - 4, "1UP", "#86ea58");
       }
 
-      // ---- GOAL FLAGPOLE ----
       if (e.type === "flag" && aabb(p, { x: e.x - 2, y: e.y, w: 14, h: e.h })) {
         const ratio = Math.max(0, Math.min(1, (p.y - e.y) / 104));
         const pts = ratio < 0.16 ? 5000 : ratio < 0.36 ? 2000 : ratio < 0.56 ? 800 : ratio < 0.78 ? 400 : 100;
@@ -1532,7 +1567,6 @@ export class Game {
         return;
       }
 
-      // ---- CASTLE GOLDEN AXE ----
       if (e.type === "axe" && aabb(p, e)) {
         e.dead = true;
         this.mode = "clear";
@@ -1552,7 +1586,6 @@ export class Game {
         return;
       }
 
-      // ---- HOSTILE COLLISION ----
       const hostile =
         ["walker", "spiny", "turtle", "flyer", "piranha", "fish", "podoboo", "cannonball"].includes(e.type) &&
         !e.dead &&
@@ -1570,7 +1603,6 @@ export class Game {
           this.particles.stompRing(e.x + e.w / 2, e.y + e.h / 2);
           audio.sfx("kick");
         } else if (e.type === "turtle" && e.shell && e.spin === 0) {
-          // Kick stationary shell from either side!
           e.spin = (p.x + p.w / 2 < e.x + e.w / 2 ? 1 : -1) * 4.1;
           e.vx = e.spin;
           e.shellCombo = 0;
@@ -1584,7 +1616,6 @@ export class Game {
         }
       }
 
-      // ---- SPINNING SHELL BOWLING ----
       if (e.type === "turtle" && e.spin) {
         for (const o of this.ents) {
           if (o === e || o.dead) continue;
@@ -1595,7 +1626,7 @@ export class Game {
             if (e.shellCombo >= 7) {
               this.lives += 1;
               audio.sfx("oneup");
-              this.particles.scoreText(o.x, o.y - 4, "1UP", "#84e858");
+              this.particles.scoreText(o.x, o.y - 4, "1UP", "#86ea58");
             } else {
               this.addScore(pts, o.x, o.y - 4, "#ffd838");
             }
@@ -1632,6 +1663,9 @@ export class Game {
     for (const f of this.fireballs) {
       f.t -= dt;
       f.vy = Math.min(4.2, f.vy + 0.3);
+      if (Math.floor(f.t * 30) % 2 === 0) {
+        this.particles.fireTrail(f.x + 3, f.y + 3, true);
+      }
 
       const hitX = moveBody(f, f.vx, 0, tileAt);
       if (hitX) {
@@ -1658,11 +1692,10 @@ export class Game {
           this.damageBoss(e, 1);
           break;
         }
-        // Fireballs defeat walkers, turtles, spinies, flyers, piranhas & fish!
         if (["walker", "turtle", "spiny", "flyer", "piranha", "fish"].includes(e.type) && aabb(f, e)) {
           e.dead = true;
           f.t = 0;
-          this.addScore(200, e.x, e.y, "#ff9430");
+          this.addScore(200, e.x, e.y, "#ff922e");
           this.particles.fireBurst(e.x + e.w / 2, e.y + e.h / 2);
           audio.sfx("kick");
           break;
@@ -1673,11 +1706,13 @@ export class Game {
       (f) => f.t > 0 && f.y < this.level.h * TILE + 12 && f.x > this.camX - 24 && f.x < this.camX + VIEW_W + 24,
     );
 
-    // Boss fire projectiles
     for (const bf of this.bossFire) {
       bf.t -= dt;
       bf.x += bf.vx;
       bf.y += bf.vy;
+      if (Math.floor(bf.t * 24) % 2 === 0) {
+        this.particles.fireTrail(bf.x + 4, bf.y + 4, false);
+      }
       if (aabb(p, bf)) {
         bf.t = 0;
         this.hurt();
@@ -1686,11 +1721,11 @@ export class Game {
     this.bossFire = this.bossFire.filter((b) => b.t > 0 && b.x > this.camX - 24 && b.x < this.camX + VIEW_W + 24);
   }
 
-  // ==================== RENDERING ====================
+  // ==================== TWO-PASS PIXEL-PERFECT + HD UI RENDERING ====================
   drawImg(img, x, y, flip = false) {
     if (!img) return;
     const ctx = this.octx;
-    const sx = Math.round(x - this.camX);
+    const sx = Math.round(x) - this.viewCamX;
     const sy = Math.round(y);
     if (flip) {
       ctx.save();
@@ -1708,7 +1743,6 @@ export class Game {
     const th = this.level.theme;
     switch (ch) {
       case "#": {
-        // Auto-tile top surface vs subsoil!
         const above = this.tile(tx, ty - 1);
         if (th.ground === "grass" && above === "#") return A.subsoil;
         return A[th.ground] || A.grass;
@@ -1734,7 +1768,7 @@ export class Game {
       }
       case "x":
       case "h":
-        return null; // Truly invisible until bumped from below!
+        return null;
       case "I":
         return A.ice;
       case "c":
@@ -1743,10 +1777,10 @@ export class Game {
         return Math.floor(this.t * 4) % 2 === 0 ? A.lava.a : A.lava.b;
       case "~": {
         const above = this.tile(tx, ty - 1);
-        if (above !== "~") {
+        if (above === ".") {
           return Math.floor(this.t * 3.5) % 2 === 0 ? A.waterTop.a : A.waterTop.b;
         }
-        return null; // Water body rendered via subtle translucent tint
+        return null;
       }
       case "^":
         return A.spike;
@@ -1764,82 +1798,105 @@ export class Game {
   }
 
   draw() {
-    const ctx = this.octx;
-    ctx.imageSmoothingEnabled = false;
+    const octx = this.octx;
+    const hdCtx = this.ctx;
+    octx.imageSmoothingEnabled = false;
+    hdCtx.imageSmoothingEnabled = false;
+
+    const hdScale = Math.max(1, this.canvas.width / VIEW_W);
+    let shake = { x: 0, y: 0 };
+
+    // Pass 1: Draw 100% pure integer pixel-art world & UI pixel plaques/icons onto 256x240 buffer
     if (this.mode === "title") {
-      drawTitleScreen(ctx, this);
+      drawTitlePixels(octx, this);
     } else if (this.mode === "intro") {
-      drawIntroScreen(ctx, this);
+      drawIntroPixels(octx, this);
     } else if (this.mode === "over") {
-      drawGameOverScreen(ctx, this);
+      drawGameOverPixels(octx, this);
     } else if (this.mode === "win") {
-      drawWinScreen(ctx, this);
-      this.particles.drawWorld(ctx, 0, this.atlas, this.t);
+      drawWinPixels(octx, this);
+      this.particles.drawWorld(octx, 0, this.atlas, this.t, false);
     } else {
-      this.drawWorld();
+      shake = this.drawWorldPixels();
     }
-    this.ctx.imageSmoothingEnabled = false;
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    this.ctx.drawImage(this.off, 0, 0, this.canvas.width, this.canvas.height);
+
+    // Blit 256x240 pixel-art buffer onto integer-scaled physical backing canvas with nearest-neighbor
+    hdCtx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    hdCtx.drawImage(this.off, 0, 0, this.canvas.width, this.canvas.height);
+
+    // Pass 2: Render razor-sharp high-DPI typography directly onto the backing canvas
+    if (this.mode === "title") {
+      drawTitleText(hdCtx, this, hdScale);
+    } else if (this.mode === "intro") {
+      drawIntroText(hdCtx, this, hdScale);
+    } else if (this.mode === "over") {
+      drawGameOverText(hdCtx, this, hdScale);
+    } else if (this.mode === "win") {
+      drawWinText(hdCtx, this, hdScale);
+    } else {
+      this.particles.drawFloatingTexts(hdCtx, this.viewCamX, drawText, hdScale, shake);
+      drawHUDText(hdCtx, this, hdScale);
+      drawClearBannerText(hdCtx, this, hdScale);
+      if (this.paused) drawPauseText(hdCtx, this, hdScale);
+    }
   }
 
-  drawWorld() {
+  drawWorldPixels() {
     const ctx = this.octx;
     const th = this.level.theme;
     const shake = this.particles.getShakeOffset();
+    this.viewCamX = Math.round(this.camX);
 
     ctx.save();
     ctx.translate(shake.x, shake.y);
 
-    drawSkyAndParallax(ctx, this.level, this.camX, this.t, this.atlas);
+    drawSkyAndParallax(ctx, this.level, this.viewCamX, this.t, this.atlas);
 
-    // Subtle underwater tint fill for water levels
     if (this.level.waterFill) {
-      ctx.fillStyle = "rgba(32, 130, 210, 0.24)";
+      ctx.fillStyle = "rgba(28, 124, 206, 0.22)";
       ctx.fillRect(0, 32, VIEW_W, VIEW_H - 32);
     }
 
-    // Draw foreground bushes behind tiles
-    if (th.bush) {
+    // Foreground bushes (native 1:1 sprite, including moonlit night bushes!)
+    if (th.bush || th.key === "night") {
       const gy = (this.level.h - 2) * TILE;
-      const off = Math.floor(this.camX * 0.72) % 108;
+      const bushImg = th.key === "night" ? this.atlas.bushNight : this.atlas.bush;
+      const off = Math.floor(this.viewCamX * 0.72) % 108;
       for (let x = -108; x < VIEW_W + 108; x += 108) {
-        ctx.drawImage(this.atlas.bush, Math.round(x - off + 24), gy - 8);
+        ctx.drawImage(bushImg, x - off + 24, gy - bushImg.height);
       }
     }
 
-    // Draw Piranha plants BEFORE pipe tiles so they emerge from inside pipes!
+    // Piranha plants behind pipes
     for (const e of this.ents) {
       if (e.type === "piranha") this.drawEnt(e);
     }
 
-    // Draw visible tiles
-    const x0 = Math.max(0, Math.floor(this.camX / TILE) - 1);
-    const x1 = Math.min(this.level.w - 1, Math.floor((this.camX + VIEW_W) / TILE) + 1);
+    // Visible tiles on snapped integer camera grid
+    const x0 = Math.max(0, Math.floor(this.viewCamX / TILE) - 1);
+    const x1 = Math.min(this.level.w - 1, Math.floor((this.viewCamX + VIEW_W) / TILE) + 1);
     for (let y = 0; y < this.level.h; y++) {
       for (let x = x0; x <= x1; x++) {
         const ch = this.level.grid[y][x];
         const spr = this.tileSprite(ch, x, y);
         if (!spr) continue;
         const bump = this.bumps.find((b) => b.tx === x && b.ty === y);
-        const yoff = bump ? -Math.sin((1 - bump.t / 0.13) * Math.PI) * 4.5 : 0;
-        ctx.drawImage(spr, Math.round(x * TILE - this.camX), Math.round(y * TILE + yoff));
+        const yoff = bump ? -Math.round(Math.sin((1 - bump.t / 0.13) * Math.PI) * 4.5) : 0;
+        ctx.drawImage(spr, x * TILE - this.viewCamX, y * TILE + yoff);
       }
     }
 
-    // End-of-stage Fortress
+    // Native 48x48 End-of-stage Fortress (drawn 1:1, zero stretching!)
     if (th.castleEnd) {
-      const cx = Math.round((this.level.w - 8) * TILE - this.camX);
-      const cy = (this.level.h - 2) * TILE - 48;
-      ctx.drawImage(this.atlas.castle, cx, cy, 48, 48);
+      const cx = (this.level.w - 8) * TILE - this.viewCamX;
+      const cy = (this.level.h - 2) * TILE - this.atlas.castle.height;
+      ctx.drawImage(this.atlas.castle, cx, cy);
     }
 
-    // Draw entities (excluding piranha already drawn behind pipes)
     for (const e of this.ents) {
       if (e.type !== "piranha") this.drawEnt(e);
     }
 
-    // Fireballs & Boss fire
     for (const f of this.fireballs) {
       const img = Math.floor(this.t * 16) % 2 === 0 ? this.atlas.fireball.a : this.atlas.fireball.b;
       this.drawImg(img, f.x - 2, f.y - 2);
@@ -1850,15 +1907,16 @@ export class Game {
     }
 
     this.drawPlayer();
-    this.particles.drawWorld(ctx, this.camX, this.atlas, this.t);
+    this.particles.drawWorld(ctx, this.viewCamX, this.atlas, this.t, false);
     this.particles.drawAmbient(ctx);
 
     ctx.restore();
 
-    // Unshaken HUD & Overlays
-    drawHUD(ctx, this);
-    drawClearBanner(ctx, this);
-    if (this.paused) drawPauseOverlay(ctx, this);
+    // Unshaken HUD & Pause pixel frames
+    drawHUDPixels(ctx, this);
+    if (this.paused) drawPausePixels(ctx, this);
+
+    return shake;
   }
 
   drawEnt(e) {
@@ -1910,8 +1968,23 @@ export class Game {
       }
       return;
     } else if (e.type === "boss") {
+      const isLord = e.variant === "lord";
       const hurt = e.hurtT > 0 && Math.floor(this.t * 24) % 2 === 0;
-      const pack = hurt ? (e.face < 0 ? A.bossHurt : A.bossHurtL) : e.face < 0 ? A.boss : A.bossL;
+      const pack = hurt
+        ? e.face < 0
+          ? isLord
+            ? A.bossLordHurt
+            : A.bossHurt
+          : isLord
+            ? A.bossLordHurtL
+            : A.bossHurtL
+        : e.face < 0
+          ? isLord
+            ? A.bossLord
+            : A.boss
+          : isLord
+            ? A.bossLordL
+            : A.bossL;
       img = e.roarT > 0 ? pack.roar : frame ? pack.a : pack.b;
       this.drawImg(img, e.x - 1, e.y - (img.height - e.h));
       return;
@@ -1943,16 +2016,17 @@ export class Game {
       return;
     } else if (e.type === "flag") {
       const ctx = this.octx;
-      const px = Math.round(e.x - this.camX + 7);
+      const px = Math.round(e.x) - this.viewCamX + 7;
       const top = Math.round(e.y);
       const bottom = (this.level.h - 2) * TILE;
-      ctx.fillStyle = "#161218";
+      ctx.fillStyle = "#141018";
       ctx.fillRect(px - 1, top, 4, bottom - top);
       ctx.fillStyle = "#fffaf0";
       ctx.fillRect(px, top, 2, bottom - top);
-      // Golden finial orb
+      ctx.fillStyle = "#141018";
+      ctx.fillRect(px - 3, top - 5, 8, 6);
       ctx.fillStyle = "#ffd838";
-      ctx.fillRect(px - 2, top - 4, 6, 5);
+      ctx.fillRect(px - 2, top - 4, 6, 4);
       ctx.fillStyle = "#fffaf0";
       ctx.fillRect(px - 1, top - 3, 2, 2);
       const cloth = Math.floor(this.t * 6) % 2 === 0 ? A.flag.a : A.flag.b;
@@ -1960,17 +2034,18 @@ export class Game {
       return;
     } else if (e.type === "platform") {
       const ctx = this.octx;
-      const sx = Math.round(e.x - this.camX);
+      const sx = Math.round(e.x) - this.viewCamX;
       const sy = Math.round(e.y);
       const isIron = this.level.theme.castleBg;
-      ctx.fillStyle = "#161218";
+      ctx.fillStyle = "#141018";
       ctx.fillRect(sx, sy, e.w, e.h);
-      ctx.fillStyle = isIron ? "#6e727c" : "#d29046";
+      ctx.fillStyle = isIron ? "#727886" : "#d89448";
       ctx.fillRect(sx + 1, sy + 1, e.w - 2, e.h - 2);
-      ctx.fillStyle = isIron ? "#a8b0bc" : "#ffd838";
+      ctx.fillStyle = isIron ? "#aeb8c8" : "#ffd838";
       ctx.fillRect(sx + 1, sy + 1, e.w - 2, 2);
-      // Rivets
-      ctx.fillStyle = "#161218";
+      ctx.fillStyle = isIron ? "#424654" : "#7c4622";
+      ctx.fillRect(sx + 1, sy + e.h - 2, e.w - 2, 1);
+      ctx.fillStyle = "#141018";
       for (let rx = 4; rx < e.w - 3; rx += 10) {
         ctx.fillRect(sx + rx, sy + 4, 2, 2);
       }
@@ -1978,13 +2053,19 @@ export class Game {
     }
 
     if (img) {
-      this.drawImg(img, e.x - (img.width - e.w) / 2, e.y - (img.height - e.h), flip);
+      this.drawImg(img, e.x - Math.floor((img.width - e.w) / 2), e.y - (img.height - e.h), flip);
     }
   }
 
   drawPlayer() {
     const p = this.player;
-    if (this.invuln > 0 && this.growT <= 0 && this.shrinkT <= 0 && Math.floor(this.t * 20) % 2 === 0 && this.mode === "play") {
+    if (
+      this.invuln > 0 &&
+      this.growT <= 0 &&
+      this.shrinkT <= 0 &&
+      Math.floor(this.t * 20) % 2 === 0 &&
+      this.mode === "play"
+    ) {
       return;
     }
 
@@ -1993,7 +2074,8 @@ export class Game {
     if (this.growT > 0.15) big = Math.floor(this.t * 20) % 2 === 0;
     if (this.shrinkT > 0) big = Math.floor(this.t * 20) % 2 === 0;
 
-    let pack, packL;
+    let pack;
+    let packL;
     if (this.star > 0) {
       const si = Math.floor(this.t * 16) % this.atlas.starSmall.length;
       pack = big ? this.atlas.starBig[si] : this.atlas.starSmall[si];
@@ -2023,6 +2105,6 @@ export class Game {
     const img = use[pose] || use.idle;
     if (!img) return;
     const y = p.y + p.h - img.height;
-    this.drawImg(img, p.x - (img.width - p.w) / 2, y);
+    this.drawImg(img, p.x - Math.floor((img.width - p.w) / 2), y);
   }
 }

@@ -422,4 +422,25 @@ test("full Game engine regression across all 8 stages, items, combat, water, bos
   stepGame(game, 320);
   assert.equal(game.mode, "win", "clearing 2-4 must transition to Victory screen");
   game.draw();
+
+  // 10. DPR & Multi-Resolution Pixel-Perfect Fit + Native Sprite Grid Verification
+  assert.equal(game.atlas.castle.width, 48);
+  assert.equal(game.atlas.castle.height, 48);
+  assert.equal(game.atlas.hudCoin.a.width, 8);
+  assert.equal(game.atlas.hudCoin.a.height, 8);
+  assert.equal(game.atlas.coin.a.width, 10);
+  assert.equal(game.atlas.coin.a.height, 12);
+  assert.ok(game.atlas.big.idle.height >= 26, "Big hero sprite matches BIG_H hitbox");
+
+  // Simulate 4K Retina (1920x1080 CSS @ DPR 2.0)
+  canvas.parentElement = { clientWidth: 1860, clientHeight: 970 };
+  globalThis.window.devicePixelRatio = 2;
+  game.fit();
+  assert.equal(game.scale, 8);
+  assert.equal(canvas.width, 2048);
+  assert.equal(canvas.height, 1920);
+  assert.equal(canvas.style.width, "1024px");
+  assert.equal(canvas.style.height, "960px");
+  assert.equal(game.ctx.imageSmoothingEnabled, false);
+  assert.equal(game.octx.imageSmoothingEnabled, false);
 });
