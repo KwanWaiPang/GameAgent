@@ -36,6 +36,7 @@ HUMANOID_JOINTS = [
     "PlumeR",     # Right pheasant plume / crown streamer
     "Cape1",
     "Cape2",
+    "Cape3",
     "ShoulderL",  # +X (Left)
     "ForearmL",
     "HandL",
@@ -92,23 +93,24 @@ def make_humanoid_skeleton(piece: str, color: str):
     female = piece == "q"
     heavy = piece == "r"
     king = piece == "k"
-    scale = {"p": 0.90, "b": 1.00, "r": 1.04, "q": 0.98, "k": 1.08}[piece]
+    scale = {"p": 0.90, "b": 0.99, "r": 1.03, "q": 0.98, "k": 1.06}[piece]
     s = scale
 
-    hip_y = 0.88 * s
-    spine_y = 1.07 * s
-    chest_y = 1.27 * s
-    neck_y = 1.43 * s
-    head_y = 1.495 * s
-    sh_x = (0.184 if female else (0.246 if heavy else (0.220 if king else 0.206))) * s
-    sh_y = 1.38 * s
-    elb_y = 1.12 * s
-    hand_y = 0.88 * s
-    hip_x = (0.095 if female else (0.128 if heavy else 0.112)) * s
-    knee_y = 0.47 * s
+    # Heroic 7.8-head adult proportions (longer athletic legs, sleek waist, natural neck!)
+    hip_y = 0.95 * s
+    spine_y = 1.14 * s
+    chest_y = 1.34 * s
+    neck_y = 1.50 * s
+    head_y = 1.540 * s
+    sh_x = (0.174 if female else (0.236 if heavy else (0.214 if king else 0.198))) * s
+    sh_y = 1.445 * s
+    elb_y = 1.185 * s
+    hand_y = 0.935 * s
+    hip_x = (0.092 if female else (0.124 if heavy else 0.108)) * s
+    knee_y = 0.515 * s
     foot_y = 0.08 * s
 
-    wpn_len = {"p": 1.38, "b": 1.08, "r": 1.34, "q": 1.06 if color == "w" else 1.28, "k": 1.12}[piece] * s
+    wpn_len = {"p": 1.38, "b": 1.08, "r": 1.36, "q": 1.08 if color == "w" else 1.28, "k": 1.14}[piece] * s
 
     wp = {
         "Root": (0.0, 0.0, 0.0),
@@ -117,21 +119,22 @@ def make_humanoid_skeleton(piece: str, color: str):
         "Chest": (0.0, chest_y, 0.0),
         "Neck": (0.0, neck_y, 0.0),
         "Head": (0.0, head_y, 0.0),
-        "Hair1": (0.0, head_y + 0.12 * s, -0.10 * s),
-        "Hair2": (0.0, head_y - 0.18 * s, -0.15 * s),
-        "PlumeL": (0.06 * s, head_y + 0.26 * s, -0.02 * s),
-        "PlumeR": (-0.06 * s, head_y + 0.26 * s, -0.02 * s),
+        "Hair1": (0.0, head_y + 0.10 * s, -0.09 * s),
+        "Hair2": (0.0, head_y - 0.18 * s, -0.14 * s),
+        "PlumeL": (0.05 * s, head_y + 0.22 * s, -0.02 * s),
+        "PlumeR": (-0.05 * s, head_y + 0.22 * s, -0.02 * s),
         "Cape1": (0.0, sh_y + 0.01 * s, -0.12 * s),
-        "Cape2": (0.0, hip_y, -0.20 * s),
+        "Cape2": (0.0, hip_y + 0.04 * s, -0.19 * s),
+        "Cape3": (0.0, knee_y + 0.06 * s, -0.24 * s),
         "ShoulderL": (+sh_x, sh_y, 0.0),
-        "ForearmL": (+sh_x + 0.02 * s, elb_y, 0.0),
-        "HandL": (+sh_x + 0.02 * s, hand_y, 0.03 * s),
-        "Offhand": (+sh_x + 0.03 * s, hand_y, 0.06 * s),
+        "ForearmL": (+sh_x + 0.018 * s, elb_y, 0.0),
+        "HandL": (+sh_x + 0.018 * s, hand_y, 0.03 * s),
+        "Offhand": (+sh_x + 0.028 * s, hand_y, 0.06 * s),
         "ShoulderR": (-sh_x, sh_y, 0.0),
-        "ForearmR": (-sh_x - 0.02 * s, elb_y, 0.0),
-        "HandR": (-sh_x - 0.02 * s, hand_y, 0.03 * s),
-        "Weapon": (-sh_x - 0.02 * s, hand_y, 0.05 * s),
-        "WeaponTip": (-sh_x - 0.02 * s, hand_y + wpn_len, 0.06 * s),
+        "ForearmR": (-sh_x - 0.018 * s, elb_y, 0.0),
+        "HandR": (-sh_x - 0.018 * s, hand_y, 0.03 * s),
+        "Weapon": (-sh_x - 0.018 * s, hand_y, 0.05 * s),
+        "WeaponTip": (-sh_x - 0.018 * s, hand_y + wpn_len, 0.06 * s),
         "ThighL": (+hip_x, hip_y - 0.02 * s, 0.0),
         "ShinL": (+hip_x, knee_y, 0.01 * s),
         "FootL": (+hip_x, foot_y, 0.01 * s),
@@ -153,6 +156,7 @@ def make_humanoid_skeleton(piece: str, color: str):
         "PlumeR": "Head",
         "Cape1": "Chest",
         "Cape2": "Cape1",
+        "Cape3": "Cape2",
         "ShoulderL": "Chest",
         "ForearmL": "ShoulderL",
         "HandL": "ForearmL",
@@ -282,6 +286,8 @@ def palette_for(color: str, female: bool = False):
 # Shared Chinese Headgear Sculptor (6 Archetypes x 2 Armies = 12 Unique Crowns/Helms!)
 # ---------------------------------------------------------------------------
 def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float, pal: dict):
+    # Scale headgear snugly to the sleek 7.8-head adult skull (0.84x relative to body scale)!
+    s = s * 0.845
     J = m.J
     jh = (J["Head"], 0, 0, 0)
     dark = color == "b"
@@ -464,16 +470,15 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
             brow_rim.append((math.sin(a) * 0.130 * s, head_y + 0.155 * s + math.cos(a) * 0.012 * s, math.cos(a) * 0.138 * s + 0.008 * s, 0.013 * s, 0.014 * s))
         m.add_tube_along_curve(pal["gold"], brow_rim, 8, lambda _t: (jh, (1, 0, 0, 0)))
         m.add_sphere(pal["gem"], (0.0, head_y + 0.212 * s, 0.128 * s), (0.018 * s, 0.022 * s, 0.014 * s), jh, segs_u=10, segs_v=8)
-        # Heroic top helm plume tuft emerging from the golden finial!
-        m.add_loft(
-            pal["plume"],
-            [
-                (0.0, head_y + 0.355 * s, -0.02 * s, 0.044 * s, 0.044 * s),
-                (0.0, head_y + 0.415 * s, 0.0, 0.016 * s, 0.016 * s),
-            ],
-            10,
-            lambda _y, _t: (jh, (1, 0, 0, 0)),
-        )
+        # Sweeping arched crimson horsehair general crest plume curving heroically backward (NO cone!)
+        pl_rows = []
+        for ir in range(7):
+            t = ir / 6.0
+            py = head_y + (0.405 + math.sin(t * math.pi * 0.72) * 0.09 - t * t * 0.22) * s
+            pz = (-0.01 - t * 0.28) * s
+            pw = (0.016 + math.sin(t * math.pi) * 0.032) * s
+            pl_rows.append([(-pw, py, pz), (0.0, py + 0.016 * s, pz), (pw, py, pz)])
+        m.add_thick_sheet(pal["plume"], pl_rows, lambda t: ((J["Head"], J["PlumeL"], 0, 0), (1.0 - t * 0.6, t * 0.6, 0, 0)), thickness=0.018 * s)
         # Flared Lamellar Cheek & Neck-Guard Curtain (重甲顿项护颈)
         ng_rows = []
         for ir in range(5):
@@ -496,14 +501,14 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
 
     elif piece == "q":
         # QUEEN / FEMALE MARSHAL — HERO PIECE matching preview.jpg!!
-        # Sculpted Hair Cap + Delicate 3D Side Hair Locks framing her cheekbones!
+        # Sculpted Hair Cap + Swept Organic Temple Hair Locks hugging cheekbones & ears (NO stiff chopsticks!)
         m.add_sphere("hair", (0.0, head_y + 0.175 * s, -0.014 * s), (0.094 * s, 0.090 * s, 0.106 * s), jh, segs_u=18, segs_v=12)
         for side in (-1.0, 1.0):
             lock = [
-                (side * 0.072 * s, head_y + 0.19 * s, 0.052 * s, 0.020 * s, 0.015 * s),
-                (side * 0.088 * s, head_y + 0.12 * s, 0.044 * s, 0.018 * s, 0.016 * s),
-                (side * 0.084 * s, head_y + 0.02 * s, 0.036 * s, 0.014 * s, 0.014 * s),
-                (side * 0.075 * s, head_y - 0.08 * s, 0.020 * s, 0.006 * s, 0.007 * s),
+                (side * 0.056 * s, head_y + 0.195 * s, 0.068 * s, 0.020 * s, 0.013 * s),
+                (side * 0.088 * s, head_y + 0.145 * s, 0.036 * s, 0.018 * s, 0.016 * s),
+                (side * 0.092 * s, head_y + 0.065 * s, -0.008 * s, 0.016 * s, 0.015 * s),
+                (side * 0.084 * s, head_y - 0.035 * s, -0.045 * s, 0.008 * s, 0.008 * s),
             ]
             m.add_tube_along_curve("hair", catmull_rom_sample(lock, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
 
@@ -1079,42 +1084,26 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             sz -= 0.06 * ((-ca - 0.5) * 2.0)
         return (1.0, sz, 0.0)
 
-    torso_mat = pal["robe"] if scholar else pal["armor"]
-    m.add_loft(torso_mat, torso_rings, 24, torso_skin, uv_repeat_u=3.0, uv_repeat_v=2.2, shape_fn=torso_shape)
+    torso_mat = pal["robe"] if scholar else pal["plate"]
+    m.add_loft(torso_mat, torso_rings, 26, torso_skin, uv_repeat_u=2.0, uv_repeat_v=1.6, shape_fn=torso_shape)
 
-    # Sculpted Armored Shoulder Yoke / Trapezius Collar bridging smoothly from neck to pauldrons (ZERO shoulder gaps!)
-    yoke_rx = (0.21 if female else (0.265 if heavy else (0.238 if king else 0.222))) * s
-    m.add_loft(
-        pal["gold"] if (king or female) else pal["plate"],
-        [
-            (0.0, chest_y + 0.07 * s, 0.0, yoke_rx, 0.125 * s),
-            (0.0, neck_y - 0.02 * s, 0.0, 0.115 * s, 0.098 * s),
-            (0.0, neck_y + 0.035 * s, -0.005 * s, 0.092 * s, 0.090 * s),
-        ],
-        20,
-        lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.78, 0.22, 0, 0)),
-        cap_bottom=False,
-        cap_top=False,
-    )
-
-    # Ming-Guang Heart-Protecting Circular Mirror Plate (明光护心圆镜) & Gilded Chest Trim!
+    # 3D Sculpted Ming-Guang Plate Cuirass (立领护项 + 明光双镜胸甲 + 四层叠片腹甲) on all armored warriors!
     if scholar:
         # Smooth Contoured Cross-Collar Hanfu Lapel Band (交领右衽滚边) + Draped Cloud Shoulder Mantle (云肩)!
         for side in (-1.0, 1.0):
             lapel = [
-                (side * 0.088 * s, neck_y - 0.01 * s, 0.062 * s, 0.018 * s, 0.014 * s),
-                (side * 0.056 * s, chest_y + 0.04 * s, 0.138 * s, 0.020 * s, 0.014 * s),
+                (side * 0.086 * s, neck_y - 0.01 * s, 0.062 * s, 0.018 * s, 0.014 * s),
+                (side * 0.054 * s, chest_y + 0.04 * s, 0.138 * s, 0.020 * s, 0.014 * s),
                 (side * 0.008 * s, spine_y + 0.09 * s, 0.134 * s, 0.020 * s, 0.014 * s),
                 (-side * 0.048 * s, spine_y + 0.01 * s, 0.118 * s, 0.016 * s, 0.012 * s),
             ]
             m.add_tube_along_curve(pal["accent"], catmull_rom_sample(lapel, 2), 8, lambda _t: ((J["Chest"], J["Spine"], 0, 0), (0.75, 0.25, 0, 0)))
-        # Graceful scalloped Cloud-Collar Shoulder Mantle (织锦云肩 — eliminates square shoulder edge!)
         m.add_loft(
             pal["accent"],
             [
-                (0.0, chest_y + 0.06 * s, 0.0, 0.242 * s, 0.156 * s),
-                (0.0, chest_y + 0.135 * s, 0.0, 0.220 * s, 0.142 * s),
-                (0.0, neck_y - 0.01 * s, 0.0, 0.104 * s, 0.094 * s),
+                (0.0, chest_y + 0.05 * s, 0.0, 0.236 * s, 0.152 * s),
+                (0.0, chest_y + 0.130 * s, 0.0, 0.214 * s, 0.140 * s),
+                (0.0, neck_y - 0.01 * s, 0.0, 0.100 * s, 0.092 * s),
             ],
             22,
             lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.82, 0.18, 0, 0)),
@@ -1122,65 +1111,54 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             cap_top=False,
         )
     else:
-        # Ornate embossed Golden Heart-Mirror (明光护心宝镜) + Crossed Ming-Guang Gilded Harness Straps!
-        mirror_z = (0.148 if female else (0.165 if heavy else 0.152)) * s
-        m.add_sphere(pal["gold"], (0.0, chest_y + 0.025 * s, mirror_z), (0.072 * s, 0.072 * s, 0.024 * s), (J["Chest"], 0, 0, 0), segs_u=16, segs_v=10)
-        m.add_sphere(pal["gem"] if (king or female) else pal["armor"], (0.0, chest_y + 0.025 * s, mirror_z + 0.018 * s), (0.032 * s, 0.032 * s, 0.014 * s), (J["Chest"], 0, 0, 0), segs_u=12, segs_v=8)
-        # Twin gilded Ming-Guang shoulder-to-mirror armor harness straps
-        for side in (-1.0, 1.0):
-            strap = [
-                (side * 0.125 * s, neck_y - 0.03 * s, 0.075 * s, 0.014 * s, 0.010 * s),
-                (side * 0.078 * s, chest_y + 0.06 * s, mirror_z - 0.010 * s, 0.014 * s, 0.010 * s),
-                (side * 0.030 * s, chest_y + 0.02 * s, mirror_z, 0.012 * s, 0.009 * s),
-            ]
-            m.add_tube_along_curve(pal["gold"], strap, 6, lambda _t: ((J["Chest"], 0, 0, 0), (1, 0, 0, 0)))
+        m.add_mingguang_cuirass(
+            pal["plate"], pal["armor"], pal["gold"], pal["gem"],
+            hip_y, spine_y, chest_y, neck_y, s,
+            female=female, heavy=heavy, king=king,
+        )
 
     # Sculpted Waist Girdle (蹀躞带) + Ornate Beast-Head Jade Belt Buckle (兽面玉带扣) + Hanging Jade Pendants (玉佩)!
-    waist_rx = (0.132 if female else (0.188 if heavy else 0.162)) * s
-    waist_rz = (0.112 if female else (0.136 if heavy else 0.124)) * s
+    waist_rx = (0.124 if female else (0.182 if heavy else 0.156)) * s
+    waist_rz = (0.108 if female else (0.134 if heavy else 0.122)) * s
     m.add_loft(
         pal["accent"] if (king or female or scholar) else "leather",
         [
-            (0.0, spine_y - 0.075 * s, 0.0, waist_rx * 1.04, waist_rz * 1.04),
-            (0.0, spine_y + 0.015 * s, 0.0, waist_rx, waist_rz),
+            (0.0, spine_y - 0.072 * s, 0.0, waist_rx * 1.04, waist_rz * 1.04),
+            (0.0, spine_y + 0.012 * s, 0.0, waist_rx, waist_rz),
         ],
-        20,
+        22,
         lambda _y, _t: ((J["Spine"], J["Hips"], 0, 0), (0.55, 0.45, 0, 0)),
         cap_bottom=False,
         cap_top=False,
     )
-    m.add_sphere(pal["gold"], (0.0, spine_y - 0.03 * s, waist_rz + 0.016 * s), (0.058 * s, 0.048 * s, 0.024 * s), (J["Spine"], J["Hips"], 0, 0), (0.5, 0.5, 0, 0), segs_u=12, segs_v=8)
-    # Ceremonial Jade Belt Pendants / Flowing Silk Waist Ribbons (玉佩飘带) for King, Queen, & Strategist!
+    m.add_sphere(pal["gold"], (0.0, spine_y - 0.03 * s, waist_rz + 0.018 * s), (0.056 * s, 0.046 * s, 0.024 * s), (J["Spine"], J["Hips"], 0, 0), (0.5, 0.5, 0, 0), segs_u=12, segs_v=8)
     if king or female or scholar:
         for side in (-1.0, 1.0):
             rib = []
             for ir in range(6):
                 t = ir / 5.0
-                rx = side * (waist_rx * 0.96 + t * 0.08 * s + math.sin(t * 3.5) * 0.015 * s)
-                ry = spine_y - 0.06 * s - t * 0.52 * s
+                rx = side * (waist_rx * 0.98 + t * 0.08 * s + math.sin(t * 3.5) * 0.014 * s)
+                ry = spine_y - 0.06 * s - t * 0.54 * s
                 rz = waist_rz * 0.55 - t * 0.10 * s
-                rw = (0.022 + t * 0.012) * s
+                rw = (0.020 + t * 0.012) * s
                 rib.append([(rx, ry, rz - rw), (rx, ry, rz + rw)])
             m.add_thick_sheet(pal["accent"] if not dark else pal["gold"], rib, lambda t: ((J["Hips"], J["Cape2"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)), thickness=0.008 * s)
-            m.add_sphere(pal["gem"], (side * (waist_rx * 0.98), spine_y - 0.12 * s, waist_rz * 0.58), (0.020 * s, 0.028 * s, 0.014 * s), (J["Hips"], 0, 0, 0), segs_u=8, segs_v=6)
+            m.add_sphere(pal["gem"], (side * (waist_rx * 0.98), spine_y - 0.12 * s, waist_rz * 0.58), (0.018 * s, 0.026 * s, 0.014 * s), (J["Hips"], 0, 0, 0), segs_u=8, segs_v=6)
 
     # Iconic 4 General Back War-Flags (四面靠旗) for the Towering Siege Rook (重甲车 / 镇关重将)!
     if heavy:
         m.add_general_back_flags(pal["accent"], pal["gold"], (0.0, chest_y + 0.04 * s, 0.0), s, J["Chest"], count=4)
 
-    # 2. Layered Lamellar Battle Skirt (甲裙) + Pleated Flowing Silk Battle Robe (战袍下摆)!
-    if female or scholar or king:
-        # Sweeping sculpted pleated floor-length / calf-length split silk battle skirt!
-        skirt_len = (0.76 if female else (0.78 if scholar else 0.74)) * s
+    # 2. Flowing Battle Skirt: Full Draped Hanfu for Strategist; DRAMATIC OPEN-FRONT SPLIT WAR-SKIRT for Queen & King (matches preview.jpg!)
+    if scholar:
+        skirt_len = 0.84 * s
         skirt_rings = []
-        for ir in range(8):
-            t = ir / 7.0
+        for ir in range(9):
+            t = ir / 8.0
             sy = lerp(hip_y + 0.02 * s, hip_y + 0.02 * s - skirt_len, t)
-            rx = lerp(waist_rx * 0.98, waist_rx * (2.15 if female else 1.85), t ** 0.85)
-            rz = lerp(waist_rz * 1.02, waist_rz * (2.05 if female else 1.78), t ** 0.85)
+            rx = lerp(waist_rx * 0.98, waist_rx * 1.88, t ** 0.85)
+            rz = lerp(waist_rz * 1.02, waist_rz * 1.78, t ** 0.85)
             skirt_rings.append((0.0, sy, -0.02 * s * t, rx, rz))
-
-        # Build left/right thigh-weighted silk skirt so stepping legs push the silk naturally with ZERO poke-through!
         sm_sk = m.sub(pal["robe"])
         sg_sk = sm_sk.next_smooth_group()
         segs_sk = 28
@@ -1196,7 +1174,6 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
                 fold = 1.0 + math.sin(ang * 9.0) * 0.065 * t + math.cos(ang * 5.0) * 0.035 * t
                 px = cx + sa * rx * fold
                 pz = cz + ca * rz * fold
-                # Smooth left-vs-right thigh weight so left hem follows ThighL and right hem follows ThighR!
                 side_l = smoothstep(-0.35, 0.35, sa)
                 w_hip = max(0.18, 1.0 - t * 0.82)
                 rem = 1.0 - w_hip
@@ -1207,8 +1184,46 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
         for ri in range(n_sk - 1):
             for si in range(segs_sk):
                 sm_sk.add_quad(sk_grid[ri][si], sk_grid[ri][si + 1], sk_grid[ri + 1][si + 1], sk_grid[ri + 1][si])
+    elif female or king:
+        # Sweeping OPEN-FRONT SPLIT BATTLE SKIRT (exposes armored knee-guards & tall battle boots in front like preview.jpg!)
+        # Skinned consistently to (Hips, ThighL, ThighR) ONLY — with matching border trim weights so ZERO strings detach!
+        skirt_len = (0.86 if female else 0.82) * s
+        sk_rows = []
+        for ir in range(9):
+            tv = ir / 8.0
+            sy = hip_y + 0.01 * s - tv * skirt_len
+            rx = lerp(waist_rx * 1.08, waist_rx * (2.24 if female else 1.96), tv ** 0.82)
+            rz = lerp(waist_rz * 1.08, waist_rz * (2.14 if female else 1.90), tv ** 0.82)
+            z_sweep = -(tv ** 1.3) * 0.16 * s
+            split_ang = lerp(0.46, 0.88 if female else 0.72, tv ** 0.78)
+            row = []
+            for ic in range(19):
+                u = ic / 18.0
+                ang = lerp(split_ang, TAU - split_ang, u)
+                sa, ca = math.sin(ang), math.cos(ang)
+                pleat = 1.0 + math.sin(u * math.pi * 8.0) * 0.062 * (tv ** 0.75)
+                row.append((sa * rx * pleat, sy, z_sweep + ca * rz * pleat))
+            sk_rows.append(row)
 
-    # Sculpted Iconic 4-Panel Flared Ming/Tang Battle Armor Tassets (四片包边甲裙 + 腹吞甲) over robe/thighs!
+        def split_skirt_skin(tv: float):
+            w_h = max(0.28, 1.0 - tv * 0.72)
+            rem = 1.0 - w_h
+            return ((J["Hips"], J["ThighL"], J["ThighR"], 0), (w_h, rem * 0.5, rem * 0.5, 0.0))
+
+        m.add_thick_sheet(
+            pal["robe"],
+            sk_rows,
+            split_skirt_skin,
+            thickness=0.013 * s,
+            uv_repeat_u=2.2,
+            uv_repeat_v=1.6,
+        )
+        # Matching gilded trim along split front edges (tv = 0..1) and bottom hem (constant tv = 1.0!) — ZERO detachment!
+        for side_edge in ([sk_rows[r][0] for r in range(9)], [sk_rows[r][-1] for r in range(9)]):
+            m.add_tube_along_curve(pal["gold"], [(*p, 0.008 * s, 0.008 * s) for p in side_edge], 6, split_skirt_skin)
+        m.add_tube_along_curve(pal["gold"], [(*p, 0.008 * s, 0.008 * s) for p in sk_rows[-1]], 6, lambda _u: split_skirt_skin(1.0))
+
+    # Sculpted Layered 3D Feathered Hip Faulds & Tassets (分层鎏金叶状甲裙) over robe/thighs!
     if not scholar:
         m.add_layered_armor_tassets(
             pal["armor"], pal["gold"], pal["accent"],
@@ -1216,46 +1231,55 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             female=female, heavy=(heavy or king),
         )
 
-    # 3. Sculpted Gravity-Draped Pleated Imperial War Cape (自然垂坠褶皱披风 — NO stiff diagonal board!)
+    # 3. Sculpted 3-Bone Sinuous Gravity-Draped Silk Imperial War Cape (三节自然垂坠披风 — silky S-folds!)
     if king or female or heavy or scholar:
-        c_len = (1.18 if king else (1.14 if female else (1.04 if heavy else 0.98))) * s
+        c_len = (1.30 if king else (1.28 if female else (1.12 if heavy else 1.06))) * s
         cape_mat = pal["robe"] if (female and not dark) else pal["accent"]
         c_rows = []
-        for ir in range(9):
-            tv = ir / 8.0
+        for ir in range(11):
+            tv = ir / 10.0
             cy = wp["Cape1"][1] - tv * c_len
-            # Natural gravity drape: curves smoothly out over shoulders then hangs gracefully behind heels!
-            cz = wp["Cape1"][2] - (math.sin(tv * math.pi * 0.62) * 0.18 + tv * 0.11) * s
-            cw = (0.18 + tv * (0.28 if (king or female) else 0.22)) * s
+            # Sinuous natural silk drape: curves closely over back, then billows softly out behind heels!
+            cz = wp["Cape1"][2] - (math.sin(tv * math.pi * 0.65) * 0.14 + (tv ** 1.35) * 0.24) * s
+            cw = (0.17 + (tv ** 0.85) * (0.34 if (king or female) else 0.25)) * s
             row = []
-            for ic in range(11):
-                u = (ic / 10.0) * 2.0 - 1.0
-                # Deep organic vertical silk pleats & curved shoulder wrap
-                arch = -(1.0 - u * u) * 0.045 * s * (1.0 - tv * 0.35)
-                pleat = math.sin(u * math.pi * 4.0) * 0.028 * s * (tv ** 0.7)
+            for ic in range(13):
+                u = (ic / 12.0) * 2.0 - 1.0
+                arch = -(1.0 - u * u) * 0.048 * s * (1.0 - tv * 0.4)
+                pleat = math.sin(u * math.pi * 5.0) * 0.032 * s * (tv ** 0.7)
                 row.append((u * cw, cy, cz + arch + pleat))
             c_rows.append(row)
+
+        def cape_skin(tv: float):
+            if tv < 0.35:
+                w = smoothstep(0.0, 0.35, tv)
+                return ((J["Chest"], J["Cape1"], 0, 0), (1.0 - w * 0.85, w * 0.85, 0.0, 0.0))
+            if tv < 0.70:
+                w = smoothstep(0.35, 0.70, tv)
+                return ((J["Cape1"], J["Cape2"], 0, 0), (1.0 - w, w, 0.0, 0.0))
+            w = smoothstep(0.70, 1.0, tv)
+            return ((J["Cape2"], J["Cape3"], 0, 0), (1.0 - w, w, 0.0, 0.0))
+
         m.add_thick_sheet(
             cape_mat,
             c_rows,
-            lambda tv: ((J["Chest"], J["Cape1"], J["Cape2"], 0), (max(0.0, 0.5 - tv * 1.4), max(0.0, 1.0 - abs(tv - 0.45) * 1.8), max(0.0, (tv - 0.28) * 1.38), 0.0)),
-            thickness=0.013 * s,
-            uv_repeat_u=1.4,
-            uv_repeat_v=1.5,
+            cape_skin,
+            thickness=0.012 * s,
+            uv_repeat_u=1.5,
+            uv_repeat_v=1.6,
         )
-        # Embroidered 3D gilded bottom hem piping along flowing cape edge!
         m.add_tube_along_curve(
             pal["gold"],
-            [(*p, 0.010 * s, 0.010 * s) for p in c_rows[-1]],
+            [(*p, 0.009 * s, 0.009 * s) for p in c_rows[-1]],
             6,
-            lambda _t: ((J["Cape2"], 0, 0, 0), (1, 0, 0, 0)),
+            lambda _t: ((J["Cape3"], 0, 0, 0), (1, 0, 0, 0)),
         )
 
-    # 4. High-Resolution Sculpted Anatomical Human Head + Iconic Chinese Headgear!
+    # 4. High-Resolution 52x36 Sculpted Adult Human Head + Iconic Chinese Headgear!
     m.sculpt_human_head(pal["face"], head_y, neck_y, s, female=female)
     add_headgear(m, piece, color, head_y, s, pal)
 
-    # 5. Anatomically Sculpted Arms + Layered Beast Pauldrons + Vambraces + Sculpted Hands!
+    # 5. Anatomically Sculpted Arms + Layered Pauldrons + Sculpted Vambraces + ARTICULATED GAUNTLET HANDS!
     for side, s_name, f_name, h_name in (
         (+1.0, "ShoulderL", "ForearmL", "HandL"),
         (-1.0, "ShoulderR", "ForearmR", "HandR"),
@@ -1271,52 +1295,70 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
                 heavy=(heavy or king), spiked=(dark and piece in ("q", "k", "r")), crenelated=heavy,
             )
 
-        # Upper arm (fitted imperial sleeve, draped flowing Hanfu sleeve for Strategist!)
-        arm_r = (0.068 if scholar else (0.072 if heavy else (0.052 if female else 0.062))) * s
+        # Anatomically tapered upper arm (deltoid -> muscular bicep swell -> tapered elbow!)
+        arm_r = (0.064 if scholar else (0.068 if heavy else (0.048 if female else 0.058))) * s
         upper_rings = [
-            (ex, ey - 0.01 * s, ez, arm_r * (1.18 if scholar else 0.84), arm_r * (1.18 if scholar else 0.84)),
-            ((sx + ex) * 0.5, (sy + ey) * 0.5, sz, arm_r * 1.02, arm_r * 1.00),
-            (sx, sy + 0.01 * s, sz, arm_r * 0.96, arm_r * 0.96),
+            (ex, ey - 0.01 * s, ez, arm_r * (1.16 if scholar else 0.78), arm_r * (1.16 if scholar else 0.78)),
+            (lerp(ex, sx, 0.35), lerp(ey, sy, 0.35), sz, arm_r * 1.00, arm_r * 0.98),
+            (lerp(ex, sx, 0.65), lerp(ey, sy, 0.65), sz, arm_r * 1.06, arm_r * 1.02),
+            (sx, sy + 0.01 * s, sz, arm_r * 0.94, arm_r * 0.94),
         ]
         m.add_loft(
-            pal["robe"],
+            pal["robe"] if (scholar or not dark) else pal["plate"],
             upper_rings,
-            14,
-            lambda _y, t, a=j_sh, b=j_fa: ((a, b, 0, 0), (0.2 + 0.8 * t, 0.8 * (1.0 - t), 0, 0)),
+            16,
+            lambda _y, t, a=j_sh, b=j_fa: ((a, b, 0, 0), (0.18 + 0.82 * t, 0.82 * (1.0 - t), 0, 0)),
         )
-        # Sculpted Bronze Elbow Guard (护肘甲) on armored warriors!
+        # Sculpted Bronze Armored Rerebrace Band & Winged Elbow Couter (护肘翼甲)!
         if not scholar:
-            m.add_sphere(pal["gold"], (ex + side * 0.025 * s, ey, ez - 0.032 * s), (0.042 * s, 0.044 * s, 0.034 * s), (j_sh, j_fa, 0, 0), (0.45, 0.55, 0, 0), segs_u=10, segs_v=8)
+            mid_u = (lerp(ex, sx, 0.45), lerp(ey, sy, 0.45), sz)
+            m.add_loft(
+                pal["gold"],
+                [(mid_u[0], mid_u[1] - 0.014 * s, mid_u[2], arm_r * 1.08, arm_r * 1.06), (mid_u[0], mid_u[1] + 0.014 * s, mid_u[2], arm_r * 1.08, arm_r * 1.06)],
+                14,
+                lambda _y, _t, a=j_sh, b=j_fa: ((a, b, 0, 0), (0.75, 0.25, 0, 0)),
+                cap_bottom=False,
+                cap_top=False,
+            )
+            m.add_sphere(pal["gold"], (ex + side * 0.022 * s, ey, ez - 0.032 * s), (0.040 * s, 0.044 * s, 0.034 * s), (j_sh, j_fa, 0, 0), (0.45, 0.55, 0, 0), segs_u=12, segs_v=8)
 
-        # Forearm & Sculpted Armored Vambrace (护臂甲) / Draped Curved Hanfu Sleeve for Strategist!
-        fa_r = (0.078 if scholar else (0.062 if heavy else (0.044 if female else 0.054))) * s
+        # Sculpted Tapered Armored Vambrace (护臂甲) with longitudinal gilded ridge & flared wrist cuff!
+        fa_r = (0.074 if scholar else (0.058 if heavy else (0.042 if female else 0.052))) * s
         fa_rings = [
-            (hx, hy + 0.02 * s, hz, fa_r * (1.22 if scholar else 0.72), fa_r * (1.28 if scholar else 0.74)),
-            ((ex + hx) * 0.5, (ey + hy) * 0.5, (ez + hz) * 0.5, fa_r * 0.98, fa_r * 0.98),
-            (ex, ey + 0.01 * s, ez, fa_r * 0.94, fa_r * 0.94),
+            (hx, hy + 0.018 * s, hz, fa_r * (1.24 if scholar else 0.68), fa_r * (1.30 if scholar else 0.70)),
+            (lerp(hx, ex, 0.35), lerp(hy, ey, 0.35), lerp(hz, ez, 0.35), fa_r * 0.86, fa_r * 0.88),
+            (lerp(hx, ex, 0.72), lerp(hy, ey, 0.72), lerp(hz, ez, 0.72), fa_r * 1.02, fa_r * 1.02),
+            (ex, ey + 0.01 * s, ez, fa_r * 0.92, fa_r * 0.92),
         ]
         m.add_loft(
             pal["robe"] if scholar else pal["plate"],
             fa_rings,
-            14,
-            lambda _y, t, a=j_fa, b=j_hd: ((a, b, 0, 0), (0.18 + 0.82 * t, 0.82 * (1.0 - t), 0, 0)),
+            16,
+            lambda _y, t, a=j_fa, b=j_hd: ((a, b, 0, 0), (0.16 + 0.84 * t, 0.84 * (1.0 - t), 0, 0)),
         )
-        # Elegant Draped Jade/Gold Sleeve Cuff Trim on Strategist OR Gilded Wrist Cuff on Warriors!
+        if not scholar:
+            # Crisp 3D gilded spine & flared vambrace wrist collar (like preview.jpg!)
+            m.add_tube_along_curve(
+                pal["gold"],
+                [(ex + side * fa_r * 0.95, ey - 0.01 * s, ez, 0.009 * s, 0.009 * s), (hx + side * fa_r * 0.74, hy + 0.03 * s, hz, 0.008 * s, 0.008 * s)],
+                6,
+                lambda t, a=j_fa, b=j_hd: ((a, b, 0, 0), (1.0 - t * 0.7, t * 0.7, 0, 0)),
+            )
         m.add_loft(
             pal["accent"] if scholar else pal["gold"],
-            [(hx, hy + 0.015 * s, hz, fa_r * (1.26 if scholar else 0.84), fa_r * (1.32 if scholar else 0.84)), (hx, hy + 0.055 * s, hz, fa_r * (1.20 if scholar else 0.88), fa_r * (1.24 if scholar else 0.88))],
-            12,
+            [(hx, hy + 0.012 * s, hz, fa_r * (1.26 if scholar else 0.84), fa_r * (1.32 if scholar else 0.86)), (hx, hy + 0.056 * s, hz, fa_r * (1.20 if scholar else 0.90), fa_r * (1.24 if scholar else 0.90))],
+            14,
             lambda _y, _t, a=j_hd: ((a, 0, 0, 0), (1, 0, 0, 0)),
             cap_bottom=False,
             cap_top=False,
         )
 
-        # Sculpted Gauntleted Hand / Fist (palm + curled fingers + thumb!)
-        hand_mat = pal["face"] if scholar else ("leather" if dark else pal["gold"])
-        m.add_sphere(hand_mat, (hx, hy - 0.018 * s, hz + 0.005 * s), (0.032 * s, 0.042 * s, 0.034 * s), (j_hd, 0, 0, 0), segs_u=10, segs_v=8)
-        m.add_sphere(hand_mat, (hx - side * 0.018 * s, hy - 0.012 * s, hz + 0.028 * s), (0.016 * s, 0.024 * s, 0.020 * s), (j_hd, 0, 0, 0), segs_u=8, segs_v=6)
+        # Articulated Sculpted Armored Gauntlet Hand (palm + knuckle guard + thumb + 4 fingers!)
+        hand_mat = pal["face"] if scholar else (pal["plate"] if dark else "leather")
+        is_gripping = (side < 0) or (piece in ("p", "r", "b", "k"))
+        m.add_sculpted_hand(hand_mat, pal["gold"], side, (hx, hy, hz), s, j_hd, gripping=is_gripping)
 
-    # 6. Anatomically Sculpted Legs, Embossed Knee-Guards (护膝), Greaves (护胫) & Cloud-Toe War Boots (云头战靴)!
+    # 6. Tall Sculpted Athletic Legs, Winged Knee-Guards (护膝翼甲), Fluted Armored Greaves & War Boots!
     for side, t_name, s_name, f_name in (
         (+1.0, "ThighL", "ShinL", "FootL"),
         (-1.0, "ThighR", "ShinR", "FootR"),
@@ -1325,36 +1367,47 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
         tx, ty, tz = wp[t_name]
         kx, ky, kz = wp[s_name]
         fx, fy, fz = wp[f_name]
-        leg_s = 0.82 if female else (1.14 if heavy else 1.0)
+        leg_s = 0.84 if female else (1.12 if heavy else 1.0)
 
-        # Thigh
+        # Sculpted thigh cuisse (armored front cuisse plates on dark/armored warriors, ivory breeches on White Marshal!)
         thigh_rings = [
-            (kx, ky - 0.01 * s, kz, 0.064 * s * leg_s, 0.068 * s * leg_s),
-            (tx, (ty + ky) * 0.5, (tz + kz) * 0.5, 0.084 * s * leg_s, 0.088 * s * leg_s),
+            (kx, ky - 0.01 * s, kz, 0.060 * s * leg_s, 0.064 * s * leg_s),
+            (tx, lerp(ky, ty, 0.35), lerp(kz, tz, 0.35), 0.076 * s * leg_s, 0.080 * s * leg_s),
+            (tx, lerp(ky, ty, 0.72), lerp(kz, tz, 0.72), 0.088 * s * leg_s, 0.092 * s * leg_s),
             (tx, ty + 0.02 * s, tz, 0.092 * s * leg_s, 0.094 * s * leg_s),
         ]
-        m.add_loft(pal["robe"], thigh_rings, 14, lambda _y, t, a=jt, b=js: ((a, b, 0, 0), (0.2 + 0.8 * t, 0.8 * (1.0 - t), 0, 0)))
+        m.add_loft(pal["plate"] if (dark and not scholar) else pal["robe"], thigh_rings, 16, lambda _y, t, a=jt, b=js: ((a, b, 0, 0), (0.18 + 0.82 * t, 0.82 * (1.0 - t), 0, 0)))
 
-        # Embossed Golden Beast Knee-Guard (护膝)
+        # Sculpted Winged Knee-Cop (护膝宝甲 — central domed cop + outer protective wing + gilded trim!)
         if not scholar:
-            m.add_sphere(pal["gold"], (kx, ky + 0.015 * s, kz + 0.065 * s * leg_s), (0.052 * s * leg_s, 0.056 * s * leg_s, 0.032 * s), (jt, js, 0, 0), (0.4, 0.6, 0, 0), segs_u=12, segs_v=8)
+            m.add_sphere(pal["gold"], (kx, ky + 0.015 * s, kz + 0.064 * s * leg_s), (0.052 * s * leg_s, 0.060 * s * leg_s, 0.032 * s), (jt, js, 0, 0), (0.4, 0.6, 0, 0), segs_u=14, segs_v=10)
+            m.add_sphere(pal["plate"], (kx + side * 0.052 * s * leg_s, ky + 0.015 * s, kz + 0.024 * s), (0.024 * s * leg_s, 0.044 * s * leg_s, 0.038 * s), (jt, js, 0, 0), (0.4, 0.6, 0, 0), segs_u=10, segs_v=8)
 
-        # Sculpted Calf & Armored Shin Greave (护胫甲)
+        # Tall Anatomical Calf & Sculpted Fluted Armored Shin Greave (护胫甲 + 鎏金胫脊)!
         shin_rings = [
-            (fx, fy + 0.02 * s, fz, 0.048 * s * leg_s, 0.054 * s * leg_s),
-            (kx, lerp(fy, ky, 0.56), lerp(fz, kz, 0.56) - 0.012 * s, 0.068 * s * leg_s, 0.074 * s * leg_s),  # anatomical calf swell!
-            (kx, ky + 0.01 * s, kz, 0.064 * s * leg_s, 0.068 * s * leg_s),
+            (fx, fy + 0.02 * s, fz, 0.045 * s * leg_s, 0.050 * s * leg_s),
+            (kx, lerp(fy, ky, 0.34), lerp(fz, kz, 0.34) - 0.006 * s, 0.056 * s * leg_s, 0.062 * s * leg_s),
+            (kx, lerp(fy, ky, 0.62), lerp(fz, kz, 0.62) - 0.014 * s, 0.066 * s * leg_s, 0.072 * s * leg_s),
+            (kx, ky + 0.01 * s, kz, 0.060 * s * leg_s, 0.065 * s * leg_s),
         ]
-        m.add_loft(pal["plate"] if not scholar else "leather", shin_rings, 14, lambda _y, t, a=js, b=jf: ((a, b, 0, 0), (0.15 + 0.85 * t, 0.85 * (1.0 - t), 0, 0)))
+        m.add_loft(pal["plate"] if not scholar else "leather", shin_rings, 16, lambda _y, t, a=js, b=jf: ((a, b, 0, 0), (0.14 + 0.86 * t, 0.86 * (1.0 - t), 0, 0)))
+        if not scholar:
+            # Crisp 3D gilded front shin spine & ankle boot-collar!
+            m.add_tube_along_curve(
+                pal["gold"],
+                [(kx, ky - 0.03 * s, kz + 0.068 * s * leg_s, 0.010 * s, 0.010 * s), (fx, fy + 0.04 * s, fz + 0.054 * s * leg_s, 0.009 * s, 0.009 * s)],
+                6,
+                lambda t, a=js, b=jf: ((a, b, 0, 0), (1.0 - t * 0.75, t * 0.75, 0, 0)),
+            )
 
-        # Grounded Sculpted Upturned Chinese War Boot (云头战靴, soles flat on Y = 0.0!)
+        # Grounded Sculpted Tall Armored War Boot (云头战靴, flat sole at Y = 0.0!)
         boot_ctrl = [
-            (fx, 0.045 * s, fz - 0.042 * s, 0.048 * s * leg_s, 0.045 * s),
-            (fx, 0.045 * s, fz + 0.035 * s, 0.054 * s * leg_s, 0.045 * s),
-            (fx, 0.040 * s, fz + 0.115 * s, 0.044 * s * leg_s, 0.038 * s),
-            (fx, 0.054 * s, fz + 0.158 * s, 0.024 * s * leg_s, 0.024 * s),  # upturned Chinese cloud-toe!
+            (fx, 0.042 * s, fz - 0.044 * s, 0.046 * s * leg_s, 0.042 * s),
+            (fx, 0.044 * s, fz + 0.036 * s, 0.052 * s * leg_s, 0.044 * s),
+            (fx, 0.038 * s, fz + 0.118 * s, 0.042 * s * leg_s, 0.036 * s),
+            (fx, 0.052 * s, fz + 0.162 * s, 0.022 * s * leg_s, 0.022 * s),
         ]
-        m.add_tube_along_curve("leather" if dark else pal["gold"], boot_ctrl, 12, lambda _t, c=jf: ((c, 0, 0, 0), (1, 0, 0, 0)))
+        m.add_tube_along_curve(pal["plate"] if dark else pal["gold"], boot_ctrl, 12, lambda _t, c=jf: ((c, 0, 0, 0), (1, 0, 0, 0)))
 
     # 7. Signature Ancient Chinese Weapons & Offhand!
     add_weapons(m, piece, color, s, pal)
@@ -1385,35 +1438,36 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
     head_y = wp["Head"][1]
     sz_c = wp["Hips"][2]
 
-    # Armored Rider Torso
+    # Armored Rider Torso (Burnished Plate + Sculpted Ming-Guang Twin Mirrors & Waist Girdle!)
     torso_rings = [
         (0.0, hip_y - 0.04 * rs, sz_c, 0.152 * rs, 0.118 * rs),
-        (0.0, spine_y + 0.02 * rs, sz_c, 0.140 * rs, 0.112 * rs),
-        (0.0, chest_y + 0.04 * rs, sz_c + 0.008 * rs, 0.195 * rs, 0.142 * rs),
-        (0.0, neck_y - 0.01 * rs, sz_c, 0.084 * rs, 0.080 * rs),
+        (0.0, spine_y + 0.02 * rs, sz_c, 0.138 * rs, 0.110 * rs),
+        (0.0, chest_y + 0.04 * rs, sz_c + 0.008 * rs, 0.196 * rs, 0.142 * rs),
+        (0.0, neck_y - 0.01 * rs, sz_c, 0.082 * rs, 0.078 * rs),
     ]
     m.add_loft(
-        pal["armor"],
+        pal["plate"],
         torso_rings,
-        20,
+        22,
         lambda y, _t: ((J["Chest"], J["Spine"], 0, 0), (0.85, 0.15, 0, 0)) if y > spine_y + 0.06 * rs else ((J["Hips"], J["Spine"], 0, 0), (0.65, 0.35, 0, 0)),
         uv_repeat_u=2.0,
         uv_repeat_v=1.5,
     )
-    # Armored Rider Shoulder Collar Yoke & Heart-Mirror + Waist Belt & Tassets draping cleanly over saddle!
+    # Armored Rider Gorget Collar (snug!) + Majestic Central Heart-Mirror Medallion!
     m.add_loft(
-        pal["gold"],
+        pal["plate"],
         [
-            (0.0, chest_y + 0.06 * rs, sz_c, 0.215 * rs, 0.124 * rs),
-            (0.0, neck_y - 0.01 * rs, sz_c, 0.108 * rs, 0.094 * rs),
-            (0.0, neck_y + 0.03 * rs, sz_c, 0.088 * rs, 0.084 * rs),
+            (0.0, chest_y + 0.06 * rs, sz_c, 0.205 * rs, 0.120 * rs),
+            (0.0, neck_y - 0.025 * rs, sz_c, 0.094 * rs, 0.084 * rs),
+            (0.0, neck_y - 0.006 * rs, sz_c, 0.064 * rs, 0.064 * rs),
         ],
-        18,
-        lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.8, 0.2, 0, 0)),
+        20,
+        lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.78, 0.22, 0, 0)),
         cap_bottom=False,
-        cap_top=False,
+        cap_top=True,
     )
-    m.add_sphere(pal["gold"], (0.0, chest_y + 0.02 * rs, sz_c + 0.146 * rs), (0.066 * rs, 0.066 * rs, 0.022 * rs), (J["Chest"], 0, 0, 0), segs_u=14, segs_v=8)
+    m.add_sphere(pal["gold"], (0.0, chest_y + 0.025 * rs, sz_c + 0.144 * rs), (0.058 * rs, 0.060 * rs, 0.022 * rs), (J["Chest"], 0, 0, 0), segs_u=14, segs_v=8)
+    m.add_sphere(pal["gem"], (0.0, chest_y + 0.025 * rs, sz_c + 0.160 * rs), (0.026 * rs, 0.030 * rs, 0.015 * rs), (J["Chest"], 0, 0, 0), segs_u=10, segs_v=8)
     m.add_loft(
         pal["accent"],
         [
@@ -1436,29 +1490,32 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
     c_rows = []
     for ir in range(7):
         tv = ir / 6.0
-        cy = wp["Cape1"][1] - tv * 0.78 * rs
+        cy = wp["Cape1"][1] - tv * 0.80 * rs
         cz = wp["Cape1"][2] - (tv * 0.34 + tv * tv * 0.16) * rs
-        cw = (0.18 + tv * 0.22) * rs
+        cw = (0.18 + tv * 0.24) * rs
         row = []
-        for ic in range(7):
-            u = (ic / 6.0) * 2.0 - 1.0
-            row.append((u * cw, cy, cz - (1.0 - u * u) * 0.04 * rs))
+        for ic in range(9):
+            u = (ic / 8.0) * 2.0 - 1.0
+            pleat = math.sin(u * math.pi * 4.0) * 0.022 * rs * tv
+            row.append((u * cw, cy, cz - (1.0 - u * u) * 0.04 * rs + pleat))
         c_rows.append(row)
     m.add_thick_sheet(
         pal["accent"],
         c_rows,
         lambda tv: ((J["Chest"], J["Cape1"], J["Cape2"], 0), (max(0.0, 0.5 - tv * 1.4), max(0.0, 1.0 - abs(tv - 0.45) * 1.8), max(0.0, (tv - 0.28) * 1.38), 0.0)),
-        thickness=0.014 * rs,
+        thickness=0.013 * rs,
     )
+    m.add_tube_along_curve(pal["gold"], [(*p, 0.008 * rs, 0.008 * rs) for p in c_rows[-1]], 6, lambda _t: ((J["Cape2"], 0, 0, 0), (1, 0, 0, 0)))
 
-    # Rider Arms + Layered Pauldrons (Left holds horse reins, Right wields Halberd!)
+    # Rider Arms + Layered Pauldrons + Sculpted Articulated Gauntlet Hands (Left holds reins, Right wields Halberd!)
     for side, sn, fn, hn in ((+1.0, "ShoulderL", "ForearmL", "HandL"), (-1.0, "ShoulderR", "ForearmR", "HandR")):
         j_sh, j_fa, j_hd = J[sn], J[fn], J[hn]
         p_sh, p_el, p_hd = wp[sn], wp[fn], wp[hn]
         m.add_sculpted_pauldron(pal["armor"], pal["gold"], side, p_sh, rs, j_sh, J["Chest"], heavy=False, spiked=dark)
-        m.add_tube_along_curve(pal["robe"], [(*p_sh, 0.062 * rs, 0.062 * rs), (*p_el, 0.052 * rs, 0.052 * rs)], 12, lambda t, a=j_sh, b=j_fa: ((a, b, 0, 0), (1.0 - t * 0.6, t * 0.6, 0, 0)))
-        m.add_tube_along_curve(pal["armor"], [(*p_el, 0.054 * rs, 0.054 * rs), (*p_hd, 0.042 * rs, 0.042 * rs)], 12, lambda t, a=j_fa, b=j_hd: ((a, b, 0, 0), (1.0 - t * 0.7, t * 0.7, 0, 0)))
-        m.add_sphere("leather" if dark else pal["gold"], p_hd, (0.032 * rs, 0.036 * rs, 0.036 * rs), (j_hd, 0, 0, 0), segs_u=10, segs_v=8)
+        m.add_tube_along_curve(pal["plate"] if dark else pal["robe"], [(*p_sh, 0.058 * rs, 0.058 * rs), (*p_el, 0.048 * rs, 0.048 * rs)], 12, lambda t, a=j_sh, b=j_fa: ((a, b, 0, 0), (1.0 - t * 0.6, t * 0.6, 0, 0)))
+        m.add_sphere(pal["gold"], p_el, (0.036 * rs, 0.038 * rs, 0.034 * rs), (j_sh, j_fa, 0, 0), (0.45, 0.55, 0, 0), segs_u=10, segs_v=8)
+        m.add_tube_along_curve(pal["plate"], [(*p_el, 0.050 * rs, 0.050 * rs), (*p_hd, 0.038 * rs, 0.038 * rs)], 12, lambda t, a=j_fa, b=j_hd: ((a, b, 0, 0), (1.0 - t * 0.7, t * 0.7, 0, 0)))
+        m.add_sculpted_hand(pal["plate"] if dark else "leather", pal["gold"], side, p_hd, rs, j_hd, gripping=True)
 
     # Dual Leather Reins flowing cleanly from Left Hand to BOTH sides of Horse's Bronze Bit Rings!
     hl = wp["HandL"]
@@ -1498,361 +1555,585 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
 
 
 # ---------------------------------------------------------------------------
+# Dense 24-FPS Eased Skeletal Animation Resampler (Fluid Martial Arts Motion!)
+# Converts sparse key poses (t, x, y, z[, ease]) into smooth 24-FPS curves with
+# coil (anticipation), whip (explosive strike), overshoot, and cubic Hermite easing!
+# ---------------------------------------------------------------------------
+def _apply_ease(u: float, kind: str) -> float:
+    u = max(0.0, min(1.0, u))
+    if kind == "linear":
+        return u
+    if kind == "coil":
+        return u * u * (0.35 + 0.65 * u)
+    if kind == "whip":
+        inv = 1.0 - u
+        return 1.0 - inv * inv * inv
+    if kind == "snap":
+        inv = 1.0 - u
+        return 1.0 - inv * inv * inv * inv
+    if kind == "overshoot":
+        t = u - 1.0
+        return 1.0 + 2.1 * (t * t * t) + 1.1 * (t * t)
+    # Default smooth cubic ease-in-out
+    return u * u * (3.0 - 2.0 * u)
+
+
+def resample_track(keys: list[tuple], fps: int = 24) -> list[tuple[float, float, float, float]]:
+    if len(keys) <= 1:
+        return [(k[0], k[1], k[2], k[3]) for k in keys]
+    out: list[tuple[float, float, float, float]] = []
+    for i in range(len(keys) - 1):
+        k0 = keys[i]
+        k1 = keys[i + 1]
+        t0, x0, y0, z0 = k0[0], k0[1], k0[2], k0[3]
+        t1, x1, y1, z1 = k1[0], k1[1], k1[2], k1[3]
+        ease = k1[4] if len(k1) >= 5 else "smooth"
+        dt = max(1e-4, t1 - t0)
+        steps = max(2, int(round(dt * fps)))
+        for st in range(steps):
+            f = st / steps
+            u = _apply_ease(f, ease)
+            out.append((round(t0 + dt * f, 4), lerp(x0, x1, u), lerp(y0, y1, u), lerp(z0, z1, u)))
+    kl = keys[-1]
+    out.append((round(kl[0], 4), kl[1], kl[2], kl[3]))
+    return out
+
+
+def make_smooth_clip(name: str, rot: dict, pos: dict | None = None, fps: int = 24) -> dict:
+    return {
+        "name": name,
+        "rot": {j: resample_track(ks, fps=fps) for j, ks in rot.items()},
+        "pos": {j: resample_track(ks, fps=fps) for j, ks in (pos or {}).items()},
+    }
+
+
+# ---------------------------------------------------------------------------
 # Skeletal Animation Clips (Facing +Z: rx<0 swings hanging arm/leg FORWARD!)
 # ---------------------------------------------------------------------------
 def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> list[dict]:
     hip_y = wp["Hips"][1]
-    is_shield = piece in ("p", "r")
-    is_sword = piece in ("q", "k") and not (piece == "q" and color == "b")
 
-    def clip(name: str, rot: dict, pos: dict | None = None):
-        return {"name": name, "rot": rot, "pos": pos or {}}
+    def clip(name: str, rot: dict, pos: dict | None = None, fps: int = 24):
+        return make_smooth_clip(name, rot, pos, fps=fps)
 
-    # Distinct Expressive Heroic Idle Stance per Archetype — ZERO shoulder clipping, UPRIGHT shields!
-    # Remember: arm forward pitch = r_sh[0] + r_fa[0] (negative pitches forward/up);
-    # adding positive rx on Weapon/Offhand counter-rotates it back upright/forward cleanly!
+    # Distinct Expressive Heroic Idle Stance per Archetype:
+    # Arms sit naturally CLOSE to the torso (rz ~ ±0.10..0.16, NEVER stiff T-pose sticks!),
+    # elbows relaxed & poised, weapons angled cleanly forward/outward, shields upright!
     if piece == "q" and color == "w":
-        # White Marshal: Wuxia Ready Sword Stance — Jian pointing heroically forward & slightly right, clear of shoulder!
-        r_sh_idle = (-0.34, 0.08, -0.30)
-        r_fa_idle = (-0.54, 0.0, 0.08)
-        wpn_idle = (1.12, 0.0, 0.18)
-        l_sh_idle = (-0.30, -0.18, 0.28)
-        l_fa_idle = (-0.48, 0.0, -0.16)
-        off_idle = (0.55, 0.0, 0.0)
+        # White Marshal: Graceful Wuxia Jian poise — sword angled heroically forward, offhand relaxed & poised!
+        r_sh_idle = (-0.28, 0.10, -0.14)
+        r_fa_idle = (-0.62, 0.0, 0.06)
+        wpn_idle = (1.16, 0.0, 0.14)
+        l_sh_idle = (-0.20, -0.16, 0.12)
+        l_fa_idle = (-0.54, 0.0, -0.14)
+        off_idle = (0.52, 0.0, 0.0)
     elif piece == "q" and color == "b":
-        # Black Marshal: Menacing Crimson Guandao held cleanly forward-outward at ready guard!
-        r_sh_idle = (-0.28, 0.10, -0.32)
-        r_fa_idle = (-0.46, 0.0, 0.06)
-        wpn_idle = (0.98, 0.0, 0.22)
-        l_sh_idle = (-0.32, -0.20, 0.26)
-        l_fa_idle = (-0.52, 0.0, -0.18)
-        off_idle = (0.55, 0.0, 0.0)
+        # Black Marshal: Commanding Crimson Glaive held cleanly outside shoulder, poised open left hand!
+        r_sh_idle = (-0.24, 0.12, -0.16)
+        r_fa_idle = (-0.52, 0.0, 0.06)
+        wpn_idle = (1.00, 0.0, 0.18)
+        l_sh_idle = (-0.24, -0.18, 0.14)
+        l_fa_idle = (-0.56, 0.0, -0.16)
+        off_idle = (0.52, 0.0, 0.0)
     elif piece == "b":
-        # Strategist: Serene Scholar Poise — Bagua Staff upright, Crane Feather Fan upright across chest!
-        r_sh_idle = (-0.22, 0.0, -0.24)
-        r_fa_idle = (-0.42, 0.0, 0.04)
-        wpn_idle = (0.72, 0.0, 0.18)
-        l_sh_idle = (-0.42, -0.24, 0.18)
-        l_fa_idle = (-0.72, 0.0, -0.26)
-        off_idle = (1.15, 0.18, 0.16)
+        # Strategist: Serene Scholar Poise — Bagua Staff upright, Crane Feather Fan gracefully across chest!
+        r_sh_idle = (-0.20, 0.04, -0.14)
+        r_fa_idle = (-0.48, 0.0, 0.04)
+        wpn_idle = (0.76, 0.0, 0.12)
+        l_sh_idle = (-0.44, -0.26, 0.12)
+        l_fa_idle = (-0.78, 0.0, -0.24)
+        off_idle = (1.18, 0.18, 0.14)
     elif piece == "r":
-        # Siege Rook: Immovable Wall — Towering Taotie Shield UPRIGHT protecting front, Modao held boldly outside shoulder!
-        r_sh_idle = (-0.24, 0.06, -0.28)
-        r_fa_idle = (-0.46, 0.0, 0.05)
-        wpn_idle = (0.86, 0.0, 0.22)
-        l_sh_idle = (-0.36, -0.22, 0.22)
-        l_fa_idle = (-0.52, 0.0, -0.20)
-        off_idle = (0.84, 0.12, -0.06)
+        # Siege Rook: Immovable Fortress Guardian — Upright Taotie Tower Shield braced in front, Modao ready!
+        r_sh_idle = (-0.22, 0.08, -0.16)
+        r_fa_idle = (-0.52, 0.0, 0.04)
+        wpn_idle = (0.90, 0.0, 0.18)
+        l_sh_idle = (-0.36, -0.24, 0.14)
+        l_fa_idle = (-0.58, 0.0, -0.22)
+        off_idle = (0.90, 0.14, -0.06)
     elif piece == "k":
-        # Emperor: Imperial Sovereignty — Dragon Jian angled heroically forward-outward, Jade Seal upright!
-        r_sh_idle = (-0.26, 0.06, -0.28)
-        r_fa_idle = (-0.48, 0.0, 0.06)
-        wpn_idle = (1.02, 0.0, 0.20)
-        l_sh_idle = (-0.34, -0.16, 0.20)
-        l_fa_idle = (-0.58, 0.0, -0.16)
-        off_idle = (0.88, 0.0, 0.0)
+        # Emperor: Imperial Sovereignty — Dragon Jian poised boldly forward, Jade Seal upheld!
+        r_sh_idle = (-0.22, 0.08, -0.15)
+        r_fa_idle = (-0.54, 0.0, 0.06)
+        wpn_idle = (1.04, 0.0, 0.16)
+        l_sh_idle = (-0.34, -0.18, 0.13)
+        l_fa_idle = (-0.64, 0.0, -0.18)
+        off_idle = (0.92, 0.0, 0.0)
     else:
-        # Pawn Spearman: Alert Guard — Round Shield UPRIGHT angled forward, Red-Tasseled Spear couched forward!
-        r_sh_idle = (-0.24, 0.04, -0.26)
-        r_fa_idle = (-0.46, 0.0, 0.05)
-        wpn_idle = (0.94, 0.0, 0.18)
-        l_sh_idle = (-0.36, -0.22, 0.22)
-        l_fa_idle = (-0.52, 0.0, -0.20)
-        off_idle = (0.84, 0.10, -0.05)
+        # Pawn Spearman: Alert Guard — Round Shield braced upright, Red-Tasseled Spear couched forward!
+        r_sh_idle = (-0.22, 0.06, -0.14)
+        r_fa_idle = (-0.50, 0.0, 0.04)
+        wpn_idle = (0.96, 0.0, 0.14)
+        l_sh_idle = (-0.36, -0.24, 0.14)
+        l_fa_idle = (-0.56, 0.0, -0.22)
+        off_idle = (0.88, 0.12, -0.06)
 
     clips = []
 
-    # 1. Idle (Grounded Athletic Martial Stance with subtle breathing, cape & plume sway)
-    hips_yaw = 0.22 if piece in ("q", "r", "p") else 0.15
+    # 1. Idle (3.2s Organic Living Warrior Breathing, Subtle Weight Shift, Cape & Plume Sway!)
+    hips_yaw = 0.24 if piece in ("q", "r", "p") else 0.16
     clips.append(clip(
         "Idle",
         rot={
-            "Hips": [(0.0, 0.0, hips_yaw, 0.0), (1.0, 0.0, hips_yaw - 0.03, 0.0), (2.0, 0.0, hips_yaw, 0.0)],
-            "Spine": [(0.0, 0.04, 0.04, 0.0), (1.0, 0.01, 0.02, 0.0), (2.0, 0.04, 0.04, 0.0)],
-            "Chest": [(0.0, 0.03, 0.04, 0.0), (1.0, -0.01, 0.02, 0.0), (2.0, 0.03, 0.04, 0.0)],
-            "Head": [(0.0, -0.02, -hips_yaw - 0.06, 0.0), (1.0, 0.01, -hips_yaw - 0.02, 0.0), (2.0, -0.02, -hips_yaw - 0.06, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (1.0, r_sh_idle[0] - 0.04, r_sh_idle[1], r_sh_idle[2] - 0.02), (2.0, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (1.0, r_fa_idle[0] - 0.04, r_fa_idle[1], r_fa_idle[2]), (2.0, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (1.0, wpn_idle[0] + 0.03, wpn_idle[1], wpn_idle[2]), (2.0, *wpn_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (1.0, l_sh_idle[0] - 0.03, l_sh_idle[1], l_sh_idle[2]), (2.0, *l_sh_idle)],
-            "ForearmL": [(0.0, *l_fa_idle), (1.0, l_fa_idle[0] - 0.03, l_fa_idle[1], l_fa_idle[2]), (2.0, *l_fa_idle)],
-            "Offhand": [(0.0, *off_idle), (1.0, off_idle[0] + 0.04, off_idle[1], off_idle[2]), (2.0, *off_idle)],
-            "ThighL": [(0.0, -0.18, -0.08, 0.07), (1.0, -0.20, -0.08, 0.07), (2.0, -0.18, -0.08, 0.07)],
-            "ShinL": [(0.0, 0.22, 0.0, 0.0), (1.0, 0.26, 0.0, 0.0), (2.0, 0.22, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.12, 0.08, -0.07), (1.0, 0.14, 0.08, -0.07), (2.0, 0.12, 0.08, -0.07)],
-            "ShinR": [(0.0, 0.14, 0.0, 0.0), (1.0, 0.17, 0.0, 0.0), (2.0, 0.14, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.06, 0.0, 0.02), (1.0, 0.14, 0.0, -0.02), (2.0, 0.06, 0.0, 0.02)],
-            "Cape2": [(0.0, 0.05, 0.0, -0.03), (1.0, 0.12, 0.0, 0.03), (2.0, 0.05, 0.0, -0.03)],
-            "Hair1": [(0.0, 0.04, 0.0, 0.02), (1.0, 0.10, 0.0, -0.02), (2.0, 0.04, 0.0, 0.02)],
-            "PlumeL": [(0.0, 0.04, 0.0, 0.03), (1.0, 0.10, 0.0, -0.03), (2.0, 0.04, 0.0, 0.03)],
-            "PlumeR": [(0.0, 0.04, 0.0, -0.03), (1.0, 0.10, 0.0, 0.03), (2.0, 0.04, 0.0, -0.03)],
+            "Hips": [(0.0, 0.0, hips_yaw, 0.01), (0.8, 0.01, hips_yaw - 0.025, -0.01), (1.6, 0.0, hips_yaw - 0.04, -0.015), (2.4, 0.01, hips_yaw - 0.015, 0.005), (3.2, 0.0, hips_yaw, 0.01)],
+            "Spine": [(0.0, 0.04, -0.05, 0.0), (1.6, 0.00, -0.02, 0.01), (3.2, 0.04, -0.05, 0.0)],
+            "Chest": [(0.0, 0.03, -0.06, 0.0), (1.6, -0.02, -0.03, -0.01), (3.2, 0.03, -0.06, 0.0)],
+            "Neck": [(0.0, -0.02, -0.04, 0.0), (1.6, 0.01, 0.02, 0.0), (3.2, -0.02, -0.04, 0.0)],
+            "Head": [(0.0, -0.02, -hips_yaw + 0.08, 0.0), (1.1, 0.01, -hips_yaw + 0.14, 0.02), (2.2, -0.01, -hips_yaw + 0.02, -0.01), (3.2, -0.02, -hips_yaw + 0.08, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (1.6, r_sh_idle[0] - 0.05, r_sh_idle[1] + 0.02, r_sh_idle[2] - 0.02), (3.2, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (1.6, r_fa_idle[0] - 0.05, r_fa_idle[1], r_fa_idle[2]), (3.2, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (1.6, wpn_idle[0] + 0.04, wpn_idle[1], wpn_idle[2]), (3.2, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (1.6, l_sh_idle[0] - 0.04, l_sh_idle[1], l_sh_idle[2] + 0.02), (3.2, *l_sh_idle)],
+            "ForearmL": [(0.0, *l_fa_idle), (1.6, l_fa_idle[0] - 0.04, l_fa_idle[1], l_fa_idle[2]), (3.2, *l_fa_idle)],
+            "Offhand": [(0.0, *off_idle), (1.6, off_idle[0] + 0.04, off_idle[1], off_idle[2]), (3.2, *off_idle)],
+            "ThighL": [(0.0, -0.20, -0.08, 0.06), (1.6, -0.23, -0.08, 0.06), (3.2, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (1.6, 0.29, 0.0, 0.0), (3.2, 0.24, 0.0, 0.0)],
+            "FootL": [(0.0, -0.04, 0.0, 0.0), (1.6, -0.06, 0.0, 0.0), (3.2, -0.04, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.14, 0.10, -0.06), (1.6, 0.16, 0.10, -0.06), (3.2, 0.14, 0.10, -0.06)],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (1.6, 0.18, 0.0, 0.0), (3.2, 0.14, 0.0, 0.0)],
+            "FootR": [(0.0, -0.26, 0.0, 0.0), (1.6, -0.30, 0.0, 0.0), (3.2, -0.26, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.06, 0.0, 0.02), (1.6, 0.14, 0.02, -0.02), (3.2, 0.06, 0.0, 0.02)],
+            "Cape2": [(0.0, 0.04, 0.0, -0.03), (0.8, 0.12, -0.02, 0.02), (2.4, 0.02, 0.02, 0.03), (3.2, 0.04, 0.0, -0.03)],
+            "Cape3": [(0.0, -0.02, 0.0, 0.03), (1.2, 0.10, 0.03, -0.04), (2.6, 0.04, -0.03, 0.02), (3.2, -0.02, 0.0, 0.03)],
+            "Hair1": [(0.0, 0.04, 0.0, 0.02), (1.6, 0.11, 0.0, -0.02), (3.2, 0.04, 0.0, 0.02)],
+            "Hair2": [(0.0, 0.02, 0.0, -0.03), (1.8, 0.09, 0.0, 0.03), (3.2, 0.02, 0.0, -0.03)],
+            "PlumeL": [(0.0, 0.04, 0.0, 0.03), (1.6, 0.12, 0.0, -0.03), (3.2, 0.04, 0.0, 0.03)],
+            "PlumeR": [(0.0, 0.04, 0.0, -0.03), (1.6, 0.12, 0.0, 0.03), (3.2, 0.04, 0.0, -0.03)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.024 * s, 0.0), (1.0, 0.0, hip_y - 0.038 * s, 0.0), (2.0, 0.0, hip_y - 0.024 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.024 * s, 0.0), (1.6, 0.008 * s, hip_y - 0.042 * s, 0.0), (3.2, 0.0, hip_y - 0.024 * s, 0.0)]},
+        fps=14,
     ))
 
-    # 2. Walk (Grounded armored martial stride)
-    wt = [0.0, 0.21, 0.42, 0.63, 0.84]
+    # 2. Walk (0.80s Grounded Armored Martial Stride — Real Heel-Strike / Toe-Off Ankles + Hip Sway + Thoracic Counter-Twist!)
+    wt = [0.0, 0.20, 0.40, 0.60, 0.80]
     clips.append(clip(
         "Walk",
         rot={
-            "Hips": [(wt[0], 0.0, 0.08, 0.02), (wt[2], 0.0, -0.08, -0.02), (wt[4], 0.0, 0.08, 0.02)],
-            "Spine": [(wt[0], 0.08, -0.06, 0.0), (wt[2], 0.08, 0.06, 0.0), (wt[4], 0.08, -0.06, 0.0)],
-            "Chest": [(wt[0], 0.05, -0.08, 0.0), (wt[2], 0.05, 0.08, 0.0), (wt[4], 0.05, -0.08, 0.0)],
-            "ThighL": [(wt[0], -0.44, 0.0, 0.0), (wt[1], -0.04, 0.0, 0.0), (wt[2], 0.34, 0.0, 0.0), (wt[3], -0.14, 0.0, 0.0), (wt[4], -0.44, 0.0, 0.0)],
-            "ShinL": [(wt[0], 0.12, 0.0, 0.0), (wt[1], 0.16, 0.0, 0.0), (wt[2], 0.20, 0.0, 0.0), (wt[3], 0.62, 0.0, 0.0), (wt[4], 0.12, 0.0, 0.0)],
-            "ThighR": [(wt[0], 0.34, 0.0, 0.0), (wt[1], -0.14, 0.0, 0.0), (wt[2], -0.44, 0.0, 0.0), (wt[3], -0.04, 0.0, 0.0), (wt[4], 0.34, 0.0, 0.0)],
-            "ShinR": [(wt[0], 0.20, 0.0, 0.0), (wt[1], 0.62, 0.0, 0.0), (wt[2], 0.12, 0.0, 0.0), (wt[3], 0.16, 0.0, 0.0), (wt[4], 0.20, 0.0, 0.0)],
-            "ShoulderR": [(wt[0], r_sh_idle[0] + 0.12, 0.0, -0.20), (wt[2], r_sh_idle[0] - 0.16, 0.0, -0.20), (wt[4], r_sh_idle[0] + 0.12, 0.0, -0.20)],
-            "ForearmR": [(wt[0], -0.48, 0.0, 0.0), (wt[2], -0.60, 0.0, 0.0), (wt[4], -0.48, 0.0, 0.0)],
+            "Hips": [(wt[0], 0.02, 0.11, 0.035), (wt[1], 0.0, 0.0, 0.02), (wt[2], 0.02, -0.11, -0.035), (wt[3], 0.0, 0.0, -0.02), (wt[4], 0.02, 0.11, 0.035)],
+            "Spine": [(wt[0], 0.09, -0.08, -0.02), (wt[2], 0.09, 0.08, 0.02), (wt[4], 0.09, -0.08, -0.02)],
+            "Chest": [(wt[0], 0.06, -0.12, -0.015), (wt[2], 0.06, 0.12, 0.015), (wt[4], 0.06, -0.12, -0.015)],
+            "Head": [(wt[0], -0.10, 0.06, 0.0), (wt[2], -0.10, -0.06, 0.0), (wt[4], -0.10, 0.06, 0.0)],
+            "ThighL": [(wt[0], -0.46, 0.0, 0.0), (wt[1], -0.04, 0.0, 0.0), (wt[2], 0.36, 0.0, 0.0), (wt[3], -0.22, 0.0, 0.0), (wt[4], -0.46, 0.0, 0.0)],
+            "ShinL": [(wt[0], 0.10, 0.0, 0.0), (wt[1], 0.18, 0.0, 0.0), (wt[2], 0.24, 0.0, 0.0), (wt[3], 0.72, 0.0, 0.0), (wt[4], 0.10, 0.0, 0.0)],
+            "FootL": [(wt[0], 0.24, 0.0, 0.0), (wt[1], -0.10, 0.0, 0.0), (wt[2], -0.42, 0.0, 0.0), (wt[3], -0.22, 0.0, 0.0), (wt[4], 0.24, 0.0, 0.0)],
+            "ThighR": [(wt[0], 0.36, 0.0, 0.0), (wt[1], -0.22, 0.0, 0.0), (wt[2], -0.46, 0.0, 0.0), (wt[3], -0.04, 0.0, 0.0), (wt[4], 0.36, 0.0, 0.0)],
+            "ShinR": [(wt[0], 0.24, 0.0, 0.0), (wt[1], 0.72, 0.0, 0.0), (wt[2], 0.10, 0.0, 0.0), (wt[3], 0.18, 0.0, 0.0), (wt[4], 0.24, 0.0, 0.0)],
+            "FootR": [(wt[0], -0.42, 0.0, 0.0), (wt[1], -0.22, 0.0, 0.0), (wt[2], 0.24, 0.0, 0.0), (wt[3], -0.10, 0.0, 0.0), (wt[4], -0.42, 0.0, 0.0)],
+            "ShoulderR": [(wt[0], r_sh_idle[0] + 0.16, 0.04, r_sh_idle[2]), (wt[2], r_sh_idle[0] - 0.18, -0.04, r_sh_idle[2]), (wt[4], r_sh_idle[0] + 0.16, 0.04, r_sh_idle[2])],
+            "ForearmR": [(wt[0], r_fa_idle[0] + 0.08, 0.0, 0.04), (wt[2], r_fa_idle[0] - 0.12, 0.0, 0.04), (wt[4], r_fa_idle[0] + 0.08, 0.0, 0.04)],
             "Weapon": [(wt[0], *wpn_idle), (wt[2], wpn_idle[0] + 0.08, 0.0, wpn_idle[2]), (wt[4], *wpn_idle)],
-            "ShoulderL": [(wt[0], l_sh_idle[0] - 0.18, 0.0, 0.16), (wt[2], l_sh_idle[0] + 0.18, 0.0, 0.16), (wt[4], l_sh_idle[0] - 0.18, 0.0, 0.16)],
-            "ForearmL": [(wt[0], *l_fa_idle), (wt[4], *l_fa_idle)],
-            "Cape1": [(wt[0], 0.28, 0.0, 0.04), (wt[2], 0.34, 0.0, -0.04), (wt[4], 0.28, 0.0, 0.04)],
-            "Cape2": [(wt[0], 0.22, 0.0, -0.05), (wt[2], 0.28, 0.0, 0.05), (wt[4], 0.22, 0.0, -0.05)],
+            "ShoulderL": [(wt[0], l_sh_idle[0] - 0.22, -0.06, l_sh_idle[2]), (wt[2], l_sh_idle[0] + 0.22, 0.06, l_sh_idle[2]), (wt[4], l_sh_idle[0] - 0.22, -0.06, l_sh_idle[2])],
+            "ForearmL": [(wt[0], *l_fa_idle), (wt[2], l_fa_idle[0] + 0.12, 0.0, l_fa_idle[2]), (wt[4], *l_fa_idle)],
+            "Offhand": [(wt[0], *off_idle), (wt[4], *off_idle)],
+            "Cape1": [(wt[0], 0.30, 0.0, 0.05), (wt[2], 0.38, 0.0, -0.05), (wt[4], 0.30, 0.0, 0.05)],
+            "Cape2": [(wt[0], 0.24, 0.0, -0.06), (wt[1], 0.34, 0.0, 0.02), (wt[3], 0.20, 0.0, 0.06), (wt[4], 0.24, 0.0, -0.06)],
+            "Cape3": [(wt[0], 0.16, 0.0, 0.06), (wt[2], 0.28, 0.0, -0.06), (wt[4], 0.16, 0.0, 0.06)],
         },
-        pos={"Hips": [(wt[0], 0.0, hip_y - 0.036 * s, 0.0), (wt[1], 0.0, hip_y - 0.005 * s, 0.0), (wt[2], 0.0, hip_y - 0.036 * s, 0.0), (wt[3], 0.0, hip_y - 0.005 * s, 0.0), (wt[4], 0.0, hip_y - 0.036 * s, 0.0)]},
+        pos={"Hips": [
+            (wt[0], +0.020 * s, hip_y - 0.044 * s, 0.0),
+            (wt[1], +0.028 * s, hip_y - 0.004 * s, 0.0),
+            (wt[2], -0.020 * s, hip_y - 0.044 * s, 0.0),
+            (wt[3], -0.028 * s, hip_y - 0.004 * s, 0.0),
+            (wt[4], +0.020 * s, hip_y - 0.044 * s, 0.0),
+        ]},
+        fps=24,
     ))
 
-    # 3. Charge (Dynamic forward lean dash)
-    ct = [0.0, 0.14, 0.28, 0.42, 0.56]
+    # 3. Charge (0.52s Explosive Forward Lean Battle Sprint!)
+    ct = [0.0, 0.13, 0.26, 0.39, 0.52]
     clips.append(clip(
         "Charge",
         rot={
-            "Hips": [(ct[0], 0.08, 0.12, 0.0), (ct[2], 0.08, -0.12, 0.0), (ct[4], 0.08, 0.12, 0.0)],
-            "Spine": [(ct[0], 0.20, -0.10, 0.0), (ct[2], 0.20, 0.10, 0.0), (ct[4], 0.20, -0.10, 0.0)],
-            "Head": [(ct[0], -0.22, 0.0, 0.0), (ct[4], -0.22, 0.0, 0.0)],
-            "ThighL": [(ct[0], -0.72, 0.0, 0.0), (ct[2], 0.52, 0.0, 0.0), (ct[4], -0.72, 0.0, 0.0)],
-            "ShinL": [(ct[0], 0.22, 0.0, 0.0), (ct[3], 0.98, 0.0, 0.0), (ct[4], 0.22, 0.0, 0.0)],
-            "ThighR": [(ct[0], 0.52, 0.0, 0.0), (ct[2], -0.72, 0.0, 0.0), (ct[4], 0.52, 0.0, 0.0)],
-            "ShinR": [(ct[0], 0.22, 0.0, 0.0), (ct[1], 0.98, 0.0, 0.0), (ct[4], 0.22, 0.0, 0.0)],
-            "ShoulderR": [(ct[0], 0.25, 0.0, -0.32), (ct[4], 0.25, 0.0, -0.32)],
-            "ForearmR": [(ct[0], -0.68, 0.0, 0.0), (ct[4], -0.68, 0.0, 0.0)],
-            "Weapon": [(ct[0], 0.85, 0.0, -0.15), (ct[4], 0.85, 0.0, -0.15)],
-            "Cape1": [(ct[0], 0.62, 0.0, 0.06), (ct[2], 0.72, 0.0, -0.06), (ct[4], 0.62, 0.0, 0.06)],
+            "Hips": [(ct[0], 0.12, 0.16, 0.04), (ct[2], 0.12, -0.16, -0.04), (ct[4], 0.12, 0.16, 0.04)],
+            "Spine": [(ct[0], 0.24, -0.14, 0.0), (ct[2], 0.24, 0.14, 0.0), (ct[4], 0.24, -0.14, 0.0)],
+            "Head": [(ct[0], -0.26, 0.0, 0.0), (ct[4], -0.26, 0.0, 0.0)],
+            "ThighL": [(ct[0], -0.78, 0.0, 0.0), (ct[2], 0.56, 0.0, 0.0), (ct[4], -0.78, 0.0, 0.0)],
+            "ShinL": [(ct[0], 0.20, 0.0, 0.0), (ct[3], 1.12, 0.0, 0.0), (ct[4], 0.20, 0.0, 0.0)],
+            "FootL": [(ct[0], 0.28, 0.0, 0.0), (ct[2], -0.52, 0.0, 0.0), (ct[4], 0.28, 0.0, 0.0)],
+            "ThighR": [(ct[0], 0.56, 0.0, 0.0), (ct[2], -0.78, 0.0, 0.0), (ct[4], 0.56, 0.0, 0.0)],
+            "ShinR": [(ct[0], 0.20, 0.0, 0.0), (ct[1], 1.12, 0.0, 0.0), (ct[4], 0.20, 0.0, 0.0)],
+            "FootR": [(ct[0], -0.52, 0.0, 0.0), (ct[2], 0.28, 0.0, 0.0), (ct[4], -0.52, 0.0, 0.0)],
+            "ShoulderR": [(ct[0], 0.34, 0.08, -0.24), (ct[2], 0.22, 0.08, -0.24), (ct[4], 0.34, 0.08, -0.24)],
+            "ForearmR": [(ct[0], -0.72, 0.0, 0.0), (ct[4], -0.72, 0.0, 0.0)],
+            "Weapon": [(ct[0], 0.88, 0.0, -0.14), (ct[4], 0.88, 0.0, -0.14)],
+            "ShoulderL": [(ct[0], -0.68, -0.25, 0.16), (ct[2], -0.45, -0.20, 0.16), (ct[4], -0.68, -0.25, 0.16)],
+            "Cape1": [(ct[0], 0.68, 0.0, 0.07), (ct[2], 0.80, 0.0, -0.07), (ct[4], 0.68, 0.0, 0.07)],
+            "Cape2": [(ct[0], 0.42, 0.0, -0.08), (ct[2], 0.56, 0.0, 0.08), (ct[4], 0.42, 0.0, -0.08)],
+            "Cape3": [(ct[0], 0.26, 0.0, 0.08), (ct[2], 0.40, 0.0, -0.08), (ct[4], 0.26, 0.0, 0.08)],
         },
-        pos={"Hips": [(ct[0], 0.0, hip_y - 0.055 * s, 0.0), (ct[1], 0.0, hip_y + 0.015 * s, 0.0), (ct[2], 0.0, hip_y - 0.055 * s, 0.0), (ct[3], 0.0, hip_y + 0.015 * s, 0.0), (ct[4], 0.0, hip_y - 0.055 * s, 0.0)]},
+        pos={"Hips": [(ct[0], 0.0, hip_y - 0.068 * s, 0.0), (ct[1], 0.0, hip_y + 0.022 * s, 0.0), (ct[2], 0.0, hip_y - 0.068 * s, 0.0), (ct[3], 0.0, hip_y + 0.022 * s, 0.0), (ct[4], 0.0, hip_y - 0.068 * s, 0.0)]},
+        fps=24,
     ))
 
-    # 4. Attack1 (Heroic Wind-up -> Explosive Forward Cleave / Thrust -> Follow-through!)
+    # 4. Attack1 (0.72s Whip-Eased Heroic Diagonal Cleave: Deep Coil -> Blazing 120ms Strike -> Follow-Through!)
     clips.append(clip(
         "Attack1",
         rot={
-            "Hips": [(0.0, 0.0, 0.14, 0.0), (0.18, -0.06, -0.45, 0.0), (0.34, 0.10, 0.48, 0.0), (0.58, 0.0, 0.14, 0.0)],
-            "Spine": [(0.0, 0.02, 0.0, 0.0), (0.18, -0.14, -0.34, 0.0), (0.34, 0.24, 0.42, 0.0), (0.58, 0.02, 0.0, 0.0)],
-            "Chest": [(0.0, 0.0, 0.0, 0.0), (0.18, -0.12, -0.36, 0.0), (0.34, 0.20, 0.46, 0.0), (0.58, 0.0, 0.0, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.18, -2.15, 0.35, -0.58), (0.34, -0.58, -0.62, -0.18), (0.58, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.18, -0.92, 0.0, 0.18), (0.34, -0.18, 0.0, 0.0), (0.58, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (0.18, -0.35, 0.0, 0.35), (0.34, 1.12, -0.22, -0.45), (0.58, *wpn_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.18, -0.78, -0.25, 0.22), (0.34, 0.18, 0.38, 0.45), (0.58, *l_sh_idle)],
-            "ForearmL": [(0.0, *l_fa_idle), (0.34, -0.45, 0.0, 0.0), (0.58, *l_fa_idle)],
-            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.34, -0.42, 0.0, 0.06), (0.58, -0.12, 0.0, 0.0)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.34, 0.44, 0.0, 0.0), (0.58, 0.16, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.08, 0.0, 0.0), (0.34, 0.38, 0.0, -0.06), (0.58, 0.08, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.10, 0.0, 0.0), (0.18, 0.28, -0.32, 0.0), (0.36, 0.72, 0.38, 0.0), (0.58, 0.14, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.24, 0.0), (0.26, -0.06, -0.58, -0.04, "coil"), (0.38, 0.14, 0.54, 0.05, "whip"), (0.50, 0.10, 0.62, 0.04, "smooth"), (0.72, 0.0, 0.24, 0.0, "smooth")],
+            "Spine": [(0.0, 0.04, -0.05, 0.0), (0.26, -0.18, -0.38, -0.05, "coil"), (0.38, 0.28, 0.44, 0.06, "whip"), (0.50, 0.24, 0.48, 0.05, "smooth"), (0.72, 0.04, -0.05, 0.0, "smooth")],
+            "Chest": [(0.0, 0.02, -0.04, 0.0), (0.26, -0.16, -0.42, 0.0, "coil"), (0.38, 0.24, 0.50, 0.0, "whip"), (0.72, 0.02, -0.04, 0.0, "smooth")],
+            "Head": [(0.0, -0.04, -0.16, 0.0), (0.26, 0.08, 0.55, 0.0, "coil"), (0.38, -0.16, -0.58, 0.0, "whip"), (0.72, -0.04, -0.16, 0.0, "smooth")],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.26, -2.28, 0.42, -0.56, "coil"), (0.38, -0.52, -0.74, -0.14, "snap"), (0.50, -0.36, -0.84, -0.10, "smooth"), (0.72, *r_sh_idle, "smooth")],
+            "ForearmR": [(0.0, *r_fa_idle), (0.26, -1.04, 0.0, 0.16, "coil"), (0.38, -0.14, 0.0, 0.0, "snap"), (0.72, *r_fa_idle, "smooth")],
+            "Weapon": [(0.0, *wpn_idle), (0.26, -0.38, 0.0, 0.36, "coil"), (0.38, 1.24, -0.26, -0.48, "snap"), (0.50, 1.38, -0.32, -0.55, "smooth"), (0.72, *wpn_idle, "smooth")],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.26, -0.88, -0.30, 0.20, "coil"), (0.38, 0.26, 0.42, 0.44, "whip"), (0.72, *l_sh_idle, "smooth")],
+            "ForearmL": [(0.0, *l_fa_idle), (0.38, -0.42, 0.0, -0.10, "whip"), (0.72, *l_fa_idle, "smooth")],
+            "Offhand": [(0.0, *off_idle), (0.72, *off_idle)],
+            "ThighL": [(0.0, -0.20, -0.08, 0.06), (0.26, 0.08, -0.05, 0.04, "coil"), (0.38, -0.54, -0.08, 0.08, "whip"), (0.72, -0.20, -0.08, 0.06, "smooth")],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.26, 0.14, 0.0, 0.0, "coil"), (0.38, 0.62, 0.0, 0.0, "whip"), (0.72, 0.24, 0.0, 0.0, "smooth")],
+            "FootL": [(0.0, -0.04, 0.0, 0.0), (0.38, -0.08, 0.0, 0.0, "whip"), (0.72, -0.04, 0.0, 0.0, "smooth")],
+            "ThighR": [(0.0, 0.14, 0.10, -0.06), (0.26, -0.18, 0.10, -0.06, "coil"), (0.38, 0.48, 0.10, -0.08, "whip"), (0.72, 0.14, 0.10, -0.06, "smooth")],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (0.26, 0.34, 0.0, 0.0, "coil"), (0.38, 0.24, 0.0, 0.0, "whip"), (0.72, 0.14, 0.0, 0.0, "smooth")],
+            "FootR": [(0.0, -0.26, 0.0, 0.0), (0.38, -0.64, 0.0, 0.0, "whip"), (0.72, -0.26, 0.0, 0.0, "smooth")],
+            "Cape1": [(0.0, 0.10, 0.0, 0.0), (0.28, 0.30, -0.36, 0.0, "coil"), (0.44, 0.84, 0.46, 0.0, "whip"), (0.72, 0.12, 0.0, 0.0, "smooth")],
+            "Cape2": [(0.0, 0.08, 0.0, 0.0), (0.30, 0.24, -0.28, 0.0), (0.48, 0.62, 0.42, 0.0, "whip"), (0.72, 0.10, 0.0, 0.0)],
+            "Cape3": [(0.0, 0.04, 0.0, 0.0), (0.52, 0.48, 0.36, 0.0, "whip"), (0.72, 0.06, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.18, 0.0, hip_y + 0.03 * s, -0.05 * s), (0.34, 0.0, hip_y - 0.10 * s, 0.12 * s), (0.58, 0.0, hip_y - 0.02 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.025 * s, 0.0), (0.26, -0.02 * s, hip_y + 0.02 * s, -0.09 * s, "coil"), (0.38, 0.02 * s, hip_y - 0.13 * s, 0.18 * s, "whip"), (0.50, 0.02 * s, hip_y - 0.12 * s, 0.16 * s, "smooth"), (0.72, 0.0, hip_y - 0.025 * s, 0.0, "smooth")]},
+        fps=24,
     ))
 
-    # 5. Attack2 (Reverse Cross-Slash / Overhead Decisive Strike)
+    # 5. Attack2 (0.72s Blistering Backhand Cross-Riposte!)
     clips.append(clip(
         "Attack2",
         rot={
-            "Hips": [(0.0, 0.0, 0.38, 0.0), (0.18, 0.04, 0.52, 0.0), (0.36, 0.06, -0.54, 0.0), (0.60, 0.0, 0.14, 0.0)],
-            "Spine": [(0.0, 0.08, 0.24, 0.0), (0.18, 0.14, 0.36, 0.0), (0.36, -0.06, -0.44, 0.0), (0.60, 0.02, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.45, -0.52, -0.14), (0.18, -0.25, -0.78, -0.10), (0.36, -1.05, 0.52, -0.78), (0.60, *r_sh_idle)],
-            "ForearmR": [(0.0, -0.42, 0.0, 0.0), (0.36, -0.18, 0.0, 0.12), (0.60, *r_fa_idle)],
-            "Weapon": [(0.0, 1.08, -0.20, -0.62), (0.36, 1.32, 0.32, 0.72), (0.60, *wpn_idle)],
-            "Cape1": [(0.0, 0.20, 0.20, 0.0), (0.36, 0.66, -0.42, 0.0), (0.60, 0.12, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.34, 0.0), (0.24, 0.06, 0.62, 0.04, "coil"), (0.38, 0.08, -0.58, -0.04, "snap"), (0.52, 0.04, -0.64, -0.03), (0.72, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.08, 0.22, 0.0), (0.24, 0.18, 0.42, 0.0, "coil"), (0.38, -0.08, -0.48, 0.0, "snap"), (0.72, 0.04, -0.05, 0.0)],
+            "Chest": [(0.0, 0.06, 0.20, 0.0), (0.24, 0.16, 0.36, 0.0, "coil"), (0.38, -0.06, -0.46, 0.0, "snap"), (0.72, 0.02, -0.04, 0.0)],
+            "ShoulderR": [(0.0, -0.42, -0.54, -0.14), (0.24, -0.18, -0.92, -0.08, "coil"), (0.38, -1.24, 0.58, -0.82, "snap"), (0.52, -1.32, 0.66, -0.88), (0.72, *r_sh_idle)],
+            "ForearmR": [(0.0, -0.44, 0.0, 0.0), (0.24, -0.68, 0.0, -0.12, "coil"), (0.38, -0.14, 0.0, 0.12, "snap"), (0.72, *r_fa_idle)],
+            "Weapon": [(0.0, 1.08, -0.20, -0.62), (0.24, 0.92, -0.28, -0.88, "coil"), (0.38, 1.38, 0.34, 0.78, "snap"), (0.72, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.38, -0.42, -0.35, 0.34, "whip"), (0.72, *l_sh_idle)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.04), (0.38, -0.46, 0.0, 0.08, "whip"), (0.72, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.38, 0.54, 0.0, 0.0, "whip"), (0.72, 0.24, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.18, 0.22, 0.0), (0.42, 0.76, -0.52, 0.0, "whip"), (0.72, 0.12, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.14, 0.16, 0.0), (0.46, 0.56, -0.44, 0.0, "whip"), (0.72, 0.08, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.05 * s, 0.0), (0.36, 0.0, hip_y - 0.09 * s, 0.10 * s), (0.60, 0.0, hip_y - 0.02 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.04 * s, 0.0), (0.24, 0.0, hip_y - 0.08 * s, -0.05 * s, "coil"), (0.38, 0.0, hip_y - 0.12 * s, 0.14 * s, "whip"), (0.72, 0.0, hip_y - 0.025 * s, 0.0)]},
+        fps=24,
     ))
 
-    # 6. Cast (Strategist channeling Bagua rune array with raised staff & sweeping fan!)
+    # 6. BladeLock (0.90s Iconic Crossed-Blades Standoff — Direct Homage to preview.jpg!)
+    clips.append(clip(
+        "BladeLock",
+        rot={
+            "Hips": [(0.0, 0.04, 0.42, 0.0), (0.25, 0.06, 0.48, 0.02), (0.55, 0.05, 0.38, -0.02), (0.90, 0.04, 0.42, 0.0)],
+            "Spine": [(0.0, 0.16, -0.22, 0.0), (0.45, 0.22, -0.28, 0.02), (0.90, 0.16, -0.22, 0.0)],
+            "Chest": [(0.0, 0.12, -0.18, 0.0), (0.45, 0.16, -0.24, 0.02), (0.90, 0.12, -0.18, 0.0)],
+            "Head": [(0.0, -0.16, -0.04, 0.0), (0.90, -0.16, -0.04, 0.0)],
+            # Both arms raised pressing weapon horizontally/diagonally forward in tense blade lock!
+            "ShoulderR": [(0.0, -1.32, 0.24, -0.28), (0.30, -1.38, 0.28, -0.24), (0.60, -1.28, 0.22, -0.30), (0.90, -1.32, 0.24, -0.28)],
+            "ForearmR": [(0.0, -0.54, 0.0, 0.18), (0.45, -0.46, 0.0, 0.22), (0.90, -0.54, 0.0, 0.18)],
+            "Weapon": [(0.0, 0.42, -0.15, -0.88), (0.30, 0.46, -0.18, -0.92), (0.60, 0.38, -0.12, -0.84), (0.90, 0.42, -0.15, -0.88)],
+            "ShoulderL": [(0.0, -1.18, -0.36, 0.18), (0.45, -1.24, -0.40, 0.15), (0.90, -1.18, -0.36, 0.18)],
+            "ForearmL": [(0.0, -0.62, 0.0, -0.24), (0.90, -0.62, 0.0, -0.24)],
+            "Offhand": [(0.0, 1.24, 0.16, 0.0), (0.90, 1.24, 0.16, 0.0)],
+            "ThighL": [(0.0, -0.54, -0.08, 0.06), (0.90, -0.54, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.64, 0.0, 0.0), (0.90, 0.64, 0.0, 0.0)],
+            "FootL": [(0.0, -0.10, 0.0, 0.0), (0.90, -0.10, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.42, 0.10, -0.06), (0.90, 0.42, 0.10, -0.06)],
+            "ShinR": [(0.0, 0.24, 0.0, 0.0), (0.90, 0.24, 0.0, 0.0)],
+            "FootR": [(0.0, -0.58, 0.0, 0.0), (0.90, -0.58, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.42, 0.0, 0.05), (0.45, 0.56, 0.0, -0.06), (0.90, 0.42, 0.0, 0.05)],
+            "Cape2": [(0.0, 0.34, 0.0, -0.06), (0.45, 0.48, 0.0, 0.06), (0.90, 0.34, 0.0, -0.06)],
+            "Cape3": [(0.0, 0.26, 0.0, 0.06), (0.45, 0.38, 0.0, -0.06), (0.90, 0.26, 0.0, 0.06)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.13 * s, 0.08 * s), (0.45, 0.0, hip_y - 0.15 * s, 0.11 * s), (0.90, 0.0, hip_y - 0.13 * s, 0.08 * s)]},
+        fps=24,
+    ))
+
+    # 7. ParryImpact (0.48s Visceral Clash Shock Absorption -> Forceful Shove Away!)
+    clips.append(clip(
+        "ParryImpact",
+        rot={
+            "Hips": [(0.0, 0.0, 0.32, 0.0), (0.09, -0.10, 0.48, -0.05, "snap"), (0.28, 0.06, 0.22, 0.02, "whip"), (0.48, 0.02, 0.32, 0.0)],
+            "Spine": [(0.0, 0.10, -0.16, 0.0), (0.09, -0.14, -0.26, -0.06, "snap"), (0.28, 0.18, -0.08, 0.02, "whip"), (0.48, 0.10, -0.16, 0.0)],
+            "Head": [(0.0, -0.08, -0.14, 0.0), (0.09, -0.22, -0.06, 0.0, "snap"), (0.48, -0.08, -0.14, 0.0)],
+            "ShoulderL": [(0.0, -0.68, -0.45, 0.18), (0.09, -0.52, -0.62, 0.10, "snap"), (0.28, -0.92, -0.28, 0.24, "whip"), (0.48, -0.68, -0.45, 0.18)],
+            "ForearmL": [(0.0, -0.62, 0.0, -0.28), (0.09, -0.88, 0.0, -0.34, "snap"), (0.28, -0.44, 0.0, -0.22, "whip"), (0.48, -0.62, 0.0, -0.28)],
+            "Offhand": [(0.0, 1.24, 0.14, 0.0), (0.09, 1.38, 0.20, 0.0, "snap"), (0.48, 1.24, 0.14, 0.0)],
+            "ShoulderR": [(0.0, -1.02, 0.34, -0.38), (0.09, -0.84, 0.50, -0.28, "snap"), (0.28, -1.16, 0.18, -0.48, "whip"), (0.48, -1.02, 0.34, -0.38)],
+            "ForearmR": [(0.0, -0.92, 0.0, 0.32), (0.09, -1.18, 0.0, 0.42, "snap"), (0.48, -0.92, 0.0, 0.32)],
+            "Weapon": [(0.0, 0.24, -0.24, -1.12), (0.09, 0.12, -0.34, -1.26, "snap"), (0.48, 0.24, -0.24, -1.12)],
+            "ThighL": [(0.0, -0.38, -0.06, 0.06), (0.09, -0.56, -0.06, 0.08, "snap"), (0.48, -0.38, -0.06, 0.06)],
+            "ShinL": [(0.0, 0.48, 0.0, 0.0), (0.09, 0.72, 0.0, 0.0, "snap"), (0.48, 0.48, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.24, 0.0, 0.0), (0.14, 0.56, 0.0, 0.0, "whip"), (0.48, 0.24, 0.0, 0.0)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.10 * s, -0.02 * s), (0.09, 0.0, hip_y - 0.18 * s, -0.11 * s, "snap"), (0.28, 0.0, hip_y - 0.09 * s, 0.02 * s, "whip"), (0.48, 0.0, hip_y - 0.10 * s, -0.02 * s)]},
+        fps=24,
+    ))
+
+    # 8. Cast (1.28s Fluid Taoist Bagua Formation Ritual — Sweeping Crane Fan + Swirling Staff!)
     clips.append(clip(
         "Cast",
         rot={
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.45, -0.12, -0.16, 0.0), (0.95, 0.10, 0.18, 0.0), (1.20, 0.0, 0.0, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.45, -1.78, 0.18, -0.42), (0.95, -1.42, -0.18, -0.22), (1.20, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.45, -0.25, 0.0, 0.0), (1.20, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (0.45, 0.25, 0.0, 0.0), (0.95, 0.92, 0.0, 0.0), (1.20, *wpn_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.45, -1.22, -0.35, 0.42), (0.95, -0.78, 0.35, 0.24), (1.20, *l_sh_idle)],
-            "Cape1": [(0.0, 0.10, 0.0, 0.0), (0.55, 0.52, 0.0, 0.0), (1.20, 0.12, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.16, 0.0), (0.42, -0.04, -0.24, 0.0), (0.88, 0.08, 0.30, 0.0, "whip"), (1.28, 0.0, 0.16, 0.0)],
+            "Spine": [(0.0, 0.02, 0.0, 0.0), (0.42, -0.14, -0.22, 0.0), (0.88, 0.18, 0.26, 0.0, "whip"), (1.28, 0.02, 0.0, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.42, -1.96, 0.22, -0.38), (0.88, -1.36, -0.22, -0.18, "whip"), (1.28, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.42, -0.22, 0.0, 0.0), (0.88, -0.16, 0.0, 0.0), (1.28, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (0.42, 0.22, 0.0, 0.0), (0.88, 1.05, 0.0, 0.0, "whip"), (1.28, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.42, -1.32, -0.45, 0.38), (0.88, -0.78, 0.42, 0.24, "whip"), (1.28, *l_sh_idle)],
+            "ForearmL": [(0.0, *l_fa_idle), (0.42, -0.48, 0.0, -0.20), (0.88, -0.24, 0.0, -0.10), (1.28, *l_fa_idle)],
+            "Offhand": [(0.0, *off_idle), (0.42, 0.72, 0.25, 0.30), (0.88, 1.25, -0.25, -0.25), (1.28, *off_idle)],
+            "Cape1": [(0.0, 0.10, 0.0, 0.0), (0.52, 0.62, 0.0, 0.0), (1.28, 0.12, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.08, 0.0, 0.0), (0.60, 0.46, 0.0, 0.0), (1.28, 0.08, 0.0, 0.0)],
+            "Cape3": [(0.0, 0.04, 0.0, 0.0), (0.68, 0.36, 0.0, 0.0), (1.28, 0.04, 0.0, 0.0)],
         },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.024 * s, 0.0), (0.42, 0.0, hip_y + 0.04 * s, -0.04 * s), (0.88, 0.0, hip_y - 0.08 * s, 0.10 * s, "whip"), (1.28, 0.0, hip_y - 0.024 * s, 0.0)]},
+        fps=24,
     ))
 
-    # 7. Defend (Crisp shield & blade guard bracing against clash!)
+    # 9. Defend (0.55s Active Coiled Shield & Blade Braced Guard!)
     clips.append(clip(
         "Defend",
         rot={
-            "Hips": [(0.0, 0.0, 0.14, 0.0), (0.14, -0.04, 0.32, 0.0), (0.45, -0.04, 0.32, 0.0)],
-            "Spine": [(0.0, 0.02, 0.0, 0.0), (0.14, 0.12, -0.16, 0.0), (0.45, 0.12, -0.16, 0.0)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.14, -0.68, -0.45, 0.24), (0.45, -0.68, -0.45, 0.24)],
-            "ForearmL": [(0.0, *l_fa_idle), (0.14, -0.62, 0.0, -0.32), (0.45, -0.62, 0.0, -0.32)],
-            "Offhand": [(0.0, *off_idle), (0.14, 1.24, 0.15, 0.0), (0.45, 1.24, 0.15, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.14, -0.98, 0.36, -0.45), (0.45, -0.98, 0.36, -0.45)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.14, -0.95, 0.0, 0.35), (0.45, -0.95, 0.0, 0.35)],
-            "Weapon": [(0.0, *wpn_idle), (0.14, 0.22, -0.25, -1.12), (0.45, 0.22, -0.25, -1.12)],
-            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.14, -0.38, 0.0, 0.08), (0.45, -0.38, 0.0, 0.08)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.14, 0.48, 0.0, 0.0), (0.45, 0.48, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.24, 0.0), (0.16, -0.04, 0.36, 0.0, "whip"), (0.55, -0.04, 0.34, 0.0)],
+            "Spine": [(0.0, 0.04, -0.05, 0.0), (0.16, 0.14, -0.20, 0.0, "whip"), (0.55, 0.14, -0.18, 0.0)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.16, -0.72, -0.46, 0.18, "whip"), (0.55, -0.70, -0.44, 0.18)],
+            "ForearmL": [(0.0, *l_fa_idle), (0.16, -0.66, 0.0, -0.32, "whip"), (0.55, -0.64, 0.0, -0.30)],
+            "Offhand": [(0.0, *off_idle), (0.16, 1.26, 0.16, 0.0, "whip"), (0.55, 1.24, 0.16, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.16, -1.04, 0.36, -0.38, "whip"), (0.55, -1.02, 0.36, -0.36)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.16, -0.96, 0.0, 0.34, "whip"), (0.55, -0.94, 0.0, 0.34)],
+            "Weapon": [(0.0, *wpn_idle), (0.16, 0.22, -0.24, -1.14, "whip"), (0.55, 0.22, -0.24, -1.12)],
+            "ThighL": [(0.0, -0.20, -0.08, 0.06), (0.16, -0.42, -0.08, 0.08, "whip"), (0.55, -0.42, -0.08, 0.08)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.16, 0.54, 0.0, 0.0, "whip"), (0.55, 0.54, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.14, 0.10, -0.06), (0.16, 0.32, 0.10, -0.06, "whip"), (0.55, 0.32, 0.10, -0.06)],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (0.16, 0.26, 0.0, 0.0, "whip"), (0.55, 0.26, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.14, 0.0, hip_y - 0.10 * s, -0.04 * s), (0.45, 0.0, hip_y - 0.10 * s, -0.04 * s)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.025 * s, 0.0), (0.16, 0.0, hip_y - 0.12 * s, -0.05 * s, "whip"), (0.55, 0.0, hip_y - 0.115 * s, -0.05 * s)]},
+        fps=24,
     ))
 
-    # 8. Stagger (Sharp impact recoil)
+    # 10. Stagger (0.48s Heavy Impact Knockback Stumble!)
     clips.append(clip(
         "Stagger",
         rot={
-            "Hips": [(0.0, 0.0, 0.0, 0.0), (0.10, -0.16, -0.24, -0.08), (0.38, 0.0, 0.12, 0.0)],
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.10, -0.32, -0.18, -0.10), (0.38, 0.02, 0.0, 0.0)],
-            "Head": [(0.0, 0.0, 0.0, 0.0), (0.12, -0.35, 0.22, 0.0), (0.38, 0.0, -0.16, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.12, 0.22, 0.35, -0.78), (0.38, *r_sh_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.12, 0.18, -0.35, 0.72), (0.38, *l_sh_idle)],
+            "Hips": [(0.0, 0.0, 0.16, 0.0), (0.11, -0.22, -0.32, -0.10, "snap"), (0.28, -0.08, -0.12, -0.04), (0.48, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.11, -0.38, -0.24, -0.12, "snap"), (0.48, 0.04, -0.05, 0.0)],
+            "Head": [(0.0, 0.0, 0.0, 0.0), (0.13, -0.42, 0.26, 0.06, "snap"), (0.48, -0.02, -0.14, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.13, 0.30, 0.40, -0.82, "snap"), (0.48, *r_sh_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.13, 0.24, -0.40, 0.78, "snap"), (0.48, *l_sh_idle)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.06), (0.13, -0.48, 0.0, 0.08, "snap"), (0.48, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.13, 0.62, 0.0, 0.0, "snap"), (0.48, 0.24, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.12, 0.0, 0.0), (0.16, 0.62, 0.0, 0.0, "whip"), (0.48, 0.14, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.12, 0.0, hip_y - 0.11 * s, -0.09 * s), (0.38, 0.0, hip_y - 0.02 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.025 * s, 0.0), (0.12, 0.0, hip_y - 0.14 * s, -0.13 * s, "snap"), (0.48, 0.0, hip_y - 0.025 * s, 0.0)]},
+        fps=24,
     ))
 
-    # 9. Fall (Dramatic defeat collapse onto the board!)
+    # 11. Fall (1.10s Realistic 4-Stage Defeat Collapse: Hit Jolt -> Knee Buckle -> Sideways Topple -> Ground Settle!)
     clips.append(clip(
         "Fall",
         rot={
-            "Hips": [(0.0, 0.0, 0.0, 0.0), (0.24, -0.32, -0.28, -0.10), (0.58, -1.05, -0.45, -0.18), (0.85, -1.50, -0.48, -0.15)],
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.28, -0.34, 0.0, 0.0), (0.85, -0.10, 0.0, 0.0)],
-            "Head": [(0.0, 0.0, 0.0, 0.0), (0.30, -0.40, 0.25, 0.0), (0.85, -0.15, 0.30, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.40, 0.25, 0.0, -0.95), (0.85, 0.10, 0.0, -1.15)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.40, 0.22, 0.0, 0.90), (0.85, 0.08, 0.0, 1.10)],
-            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.40, -0.58, 0.0, 0.12), (0.85, -0.14, 0.0, 0.14)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.40, 0.82, 0.0, 0.0), (0.85, 0.22, 0.0, 0.0)],
+            "Hips": [
+                (0.00, 0.0, 0.18, 0.0),
+                (0.20, -0.28, -0.24, -0.10, "snap"),
+                (0.50, -0.18, -0.36, -0.16, "smooth"),
+                (0.90, -1.48, -0.52, -0.24, "coil"),
+                (1.10, -1.52, -0.54, -0.22, "smooth"),
+            ],
+            "Spine": [
+                (0.00, 0.04, 0.0, 0.0),
+                (0.20, -0.36, -0.18, -0.08, "snap"),
+                (0.50, 0.34, 0.08, -0.12, "smooth"),
+                (0.90, -0.14, 0.0, -0.06, "coil"),
+                (1.10, -0.08, 0.0, -0.04),
+            ],
+            "Chest": [
+                (0.00, 0.02, 0.0, 0.0),
+                (0.20, -0.28, -0.12, 0.0, "snap"),
+                (0.50, 0.28, 0.0, 0.0),
+                (1.10, -0.08, 0.0, 0.0),
+            ],
+            "Head": [
+                (0.00, 0.0, 0.0, 0.0),
+                (0.22, -0.46, 0.24, 0.10, "snap"),
+                (0.52, 0.42, -0.16, -0.14),
+                (0.94, -0.18, 0.32, -0.10),
+                (1.10, -0.12, 0.36, -0.08),
+            ],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.22, 0.35, 0.25, -0.95, "snap"), (0.50, -0.55, -0.45, -0.35), (0.92, 0.18, 0.0, -1.24, "coil"), (1.10, 0.12, 0.0, -1.18)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.50, -1.05, 0.0, 0.25), (0.92, -0.35, 0.0, 0.0), (1.10, -0.40, 0.0, 0.0)],
+            "Weapon": [(0.0, *wpn_idle), (0.92, 0.42, 0.0, -0.65), (1.10, 0.35, 0.0, -0.72)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.22, 0.30, -0.28, 0.92, "snap"), (0.50, -0.68, -0.42, 0.22), (0.92, 0.14, 0.0, 1.18, "coil"), (1.10, 0.10, 0.0, 1.12)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.06), (0.50, -1.12, -0.12, 0.16, "smooth"), (0.92, -0.28, -0.10, 0.18, "coil"), (1.10, -0.22, -0.08, 0.16)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.50, 1.56, 0.0, 0.0, "smooth"), (0.92, 0.52, 0.0, 0.0), (1.10, 0.44, 0.0, 0.0)],
+            "FootL": [(0.0, -0.04, 0.0, 0.0), (0.50, -0.45, 0.0, 0.0), (1.10, -0.22, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.14, 0.0, -0.06), (0.50, -0.22, 0.14, -0.12), (0.92, -0.08, 0.16, -0.16), (1.10, -0.06, 0.14, -0.14)],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (0.50, 1.48, 0.0, 0.0), (0.92, 0.28, 0.0, 0.0), (1.10, 0.22, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.12, 0.0, 0.0), (0.24, 0.72, 0.0, 0.0, "snap"), (0.92, 0.18, 0.0, 0.0), (1.10, 0.06, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.08, 0.0, 0.0), (0.30, 0.55, 0.0, 0.0), (1.10, 0.04, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.30, 0.0, hip_y - 0.20 * s, -0.14 * s), (0.62, 0.0, 0.34 * s, -0.34 * s), (0.85, 0.0, 0.14 * s, -0.46 * s)]},
+        pos={"Hips": [
+            (0.00, 0.0, hip_y - 0.025 * s, 0.0),
+            (0.20, 0.0, hip_y - 0.14 * s, -0.14 * s, "snap"),
+            (0.50, -0.03 * s, hip_y - 0.44 * s, -0.22 * s, "smooth"),
+            (0.90, -0.08 * s, 0.13 * s, -0.48 * s, "coil"),
+            (0.99, -0.08 * s, 0.17 * s, -0.50 * s, "whip"),
+            (1.10, -0.08 * s, 0.135 * s, -0.51 * s, "smooth"),
+        ]},
+        fps=24,
     ))
 
-    # 10. Kneel (Solemn Emperor surrender kneel on checkmate!)
+    # 12. Kneel (1.05s Solemn Emperor Surrender Knee-Drop & Sword Plant!)
     clips.append(clip(
         "Kneel",
         rot={
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.85, 0.38, 0.0, 0.0)],
-            "Head": [(0.0, 0.0, 0.0, 0.0), (0.85, 0.48, 0.0, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.85, 0.18, 0.0, -0.22)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.85, -0.18, 0.0, 0.0)],
-            "Weapon": [(0.0, *wpn_idle), (0.85, 1.35, 0.0, 0.0)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.85, -0.25, 0.0, 0.18)],
-            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.85, -1.25, 0.0, 0.0)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.85, 1.35, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.08, 0.0, 0.0), (0.85, 0.12, 0.0, 0.0)],
-            "ShinR": [(0.0, 0.10, 0.0, 0.0), (0.85, 1.48, 0.0, 0.0)],
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.55, 0.22, 0.0, 0.0), (1.05, 0.42, 0.0, 0.0)],
+            "Head": [(0.0, 0.0, 0.0, 0.0), (0.55, 0.18, 0.0, 0.0), (1.05, 0.52, 0.0, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (1.05, 0.16, 0.0, -0.16)],
+            "ForearmR": [(0.0, *r_fa_idle), (1.05, -0.22, 0.0, 0.0)],
+            "Weapon": [(0.0, *wpn_idle), (1.05, 1.38, 0.0, 0.0)],
+            "ShoulderL": [(0.0, *l_sh_idle), (1.05, -0.28, -0.10, 0.14)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.06), (1.05, -1.28, 0.0, 0.06)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (1.05, 1.42, 0.0, 0.0)],
+            "FootL": [(0.0, -0.04, 0.0, 0.0), (1.05, -0.14, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.14, 0.0, -0.06), (1.05, 0.14, 0.0, -0.06)],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (1.05, 1.54, 0.0, 0.0)],
+            "FootR": [(0.0, -0.26, 0.0, 0.0), (1.05, -0.82, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.85, 0.0, hip_y - 0.38 * s, 0.04 * s)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.025 * s, 0.0), (0.55, 0.0, hip_y - 0.22 * s, 0.02 * s), (1.05, 0.0, hip_y - 0.44 * s, 0.05 * s)]},
+        fps=20,
     ))
 
-    # 11. Statue (Heroic dignified Terracotta Monument pose for the Fallen Statues gallery!)
+    # 13. Statue (Heroic Dignified Terracotta Monument Pose!)
     clips.append(clip(
         "Statue",
         rot={
+            "Hips": [(0.0, 0.0, 0.14, 0.0), (1.0, 0.0, 0.14, 0.0)],
             "Spine": [(0.0, 0.04, 0.0, 0.0), (1.0, 0.04, 0.0, 0.0)],
-            "Head": [(0.0, 0.10, 0.0, 0.0), (1.0, 0.10, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.18, 0.0, -0.14), (1.0, -0.18, 0.0, -0.14)],
-            "ForearmR": [(0.0, -0.45, 0.0, 0.0), (1.0, -0.45, 0.0, 0.0)],
-            "Weapon": [(0.0, 0.18, 0.0, -0.05), (1.0, 0.18, 0.0, -0.05)],
-            "ShoulderL": [(0.0, -0.24, -0.14, 0.14), (1.0, -0.24, -0.14, 0.14)],
-            "ForearmL": [(0.0, -0.52, 0.0, -0.15), (1.0, -0.52, 0.0, -0.15)],
+            "Head": [(0.0, 0.08, -0.12, 0.0), (1.0, 0.08, -0.12, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (1.0, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (1.0, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (1.0, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (1.0, *l_sh_idle)],
+            "ForearmL": [(0.0, *l_fa_idle), (1.0, *l_fa_idle)],
+            "Offhand": [(0.0, *off_idle), (1.0, *off_idle)],
         },
+        fps=4,
     ))
 
-    # 12. Ready (Tense martial duel stance: weapon raised forward, shield angled, athletic knees bent!)
+    # 14. Ready (1.4s Tense Coiled Chinese Wushu Duel Stance!)
     clips.append(clip(
         "Ready",
         rot={
-            "Hips": [(0.0, 0.04, 0.34, 0.0), (0.6, 0.04, 0.30, 0.0), (1.2, 0.04, 0.34, 0.0)],
-            "Spine": [(0.0, 0.12, -0.18, 0.0), (0.6, 0.10, -0.15, 0.0), (1.2, 0.12, -0.18, 0.0)],
-            "Head": [(0.0, -0.08, -0.18, 0.0), (1.2, -0.08, -0.18, 0.0)],
-            "ShoulderR": [(0.0, -0.68, 0.18, -0.34), (0.6, -0.74, 0.18, -0.36), (1.2, -0.68, 0.18, -0.34)],
-            "ForearmR": [(0.0, -0.82, 0.0, 0.15), (1.2, -0.82, 0.0, 0.15)],
-            "Weapon": [(0.0, 0.65, -0.12, -0.38), (0.6, 0.60, -0.12, -0.35), (1.2, 0.65, -0.12, -0.38)],
-            "ShoulderL": [(0.0, -0.55, -0.32, 0.22), (1.2, -0.55, -0.32, 0.22)],
-            "ForearmL": [(0.0, -0.62, 0.0, -0.26), (1.2, -0.62, 0.0, -0.26)],
-            "Offhand": [(0.0, 1.12, 0.12, 0.0), (1.2, 1.12, 0.12, 0.0)],
-            "ThighL": [(0.0, -0.34, -0.08, 0.06), (1.2, -0.34, -0.08, 0.06)],
-            "ShinL": [(0.0, 0.44, 0.0, 0.0), (1.2, 0.44, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.24, 0.08, -0.06), (1.2, 0.24, 0.08, -0.06)],
-            "ShinR": [(0.0, 0.32, 0.0, 0.0), (1.2, 0.32, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.26, 0.0, 0.04), (0.6, 0.36, 0.0, -0.04), (1.2, 0.26, 0.0, 0.04)],
+            "Hips": [(0.0, 0.05, 0.40, 0.0), (0.7, 0.06, 0.36, 0.01), (1.4, 0.05, 0.40, 0.0)],
+            "Spine": [(0.0, 0.16, -0.22, 0.0), (0.7, 0.14, -0.18, 0.0), (1.4, 0.16, -0.22, 0.0)],
+            "Chest": [(0.0, 0.10, -0.14, 0.0), (0.7, 0.08, -0.12, 0.0), (1.4, 0.10, -0.14, 0.0)],
+            "Head": [(0.0, -0.14, -0.06, 0.0), (1.4, -0.14, -0.06, 0.0)],
+            "ShoulderR": [(0.0, -0.74, 0.22, -0.26), (0.7, -0.82, 0.22, -0.28), (1.4, -0.74, 0.22, -0.26)],
+            "ForearmR": [(0.0, -0.88, 0.0, 0.14), (1.4, -0.88, 0.0, 0.14)],
+            "Weapon": [(0.0, 0.68, -0.14, -0.36), (0.7, 0.62, -0.14, -0.32), (1.4, 0.68, -0.14, -0.36)],
+            "ShoulderL": [(0.0, -0.62, -0.36, 0.18), (0.7, -0.68, -0.36, 0.18), (1.4, -0.62, -0.36, 0.18)],
+            "ForearmL": [(0.0, -0.66, 0.0, -0.28), (1.4, -0.66, 0.0, -0.28)],
+            "Offhand": [(0.0, 1.16, 0.14, 0.0), (1.4, 1.16, 0.14, 0.0)],
+            "ThighL": [(0.0, -0.44, -0.08, 0.07), (0.7, -0.48, -0.08, 0.07), (1.4, -0.44, -0.08, 0.07)],
+            "ShinL": [(0.0, 0.54, 0.0, 0.0), (0.7, 0.60, 0.0, 0.0), (1.4, 0.54, 0.0, 0.0)],
+            "FootL": [(0.0, -0.10, 0.0, 0.0), (1.4, -0.10, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.30, 0.10, -0.07), (1.4, 0.30, 0.10, -0.07)],
+            "ShinR": [(0.0, 0.32, 0.0, 0.0), (1.4, 0.32, 0.0, 0.0)],
+            "FootR": [(0.0, -0.52, 0.0, 0.0), (1.4, -0.52, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.28, 0.0, 0.04), (0.7, 0.40, 0.0, -0.04), (1.4, 0.28, 0.0, 0.04)],
+            "Cape2": [(0.0, 0.22, 0.0, -0.04), (0.7, 0.32, 0.0, 0.04), (1.4, 0.22, 0.0, -0.04)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.08 * s, 0.0), (0.6, 0.0, hip_y - 0.10 * s, 0.0), (1.2, 0.0, hip_y - 0.08 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.11 * s, 0.0), (0.7, 0.0, hip_y - 0.135 * s, 0.02 * s), (1.4, 0.0, hip_y - 0.11 * s, 0.0)]},
+        fps=20,
     ))
 
-    # 13. Thrust (Explosive Spear / Jian forward martial lunge — coiled pull-back -> piercing drive!)
+    # 15. Thrust (0.74s Explosive Chinese Spear / Jian Forward Martial Lunge!)
     clips.append(clip(
         "Thrust",
         rot={
-            "Hips": [(0.0, 0.0, 0.24, 0.0), (0.24, -0.05, -0.62, 0.0), (0.40, 0.14, 0.44, 0.0), (0.66, 0.0, 0.24, 0.0)],
-            "Spine": [(0.0, 0.06, 0.0, 0.0), (0.24, -0.10, -0.32, 0.0), (0.40, 0.28, 0.34, 0.0), (0.66, 0.06, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.52, 0.0, -0.25), (0.24, 0.58, 0.22, -0.40), (0.40, -1.35, -0.12, -0.08), (0.66, -0.52, 0.0, -0.25)],
-            "ForearmR": [(0.0, -0.65, 0.0, 0.0), (0.24, -1.12, 0.0, 0.0), (0.40, -0.06, 0.0, 0.0), (0.66, -0.65, 0.0, 0.0)],
-            "Weapon": [(0.0, 0.52, 0.0, -0.18), (0.24, 0.92, 0.0, -0.06), (0.40, 1.56, 0.0, 0.04), (0.66, 0.52, 0.0, -0.18)],
-            "ShoulderL": [(0.0, -0.78, -0.35, 0.20), (0.24, -0.95, -0.45, 0.18), (0.40, 0.25, 0.22, 0.48), (0.66, -0.78, -0.35, 0.20)],
-            "ThighL": [(0.0, -0.22, 0.0, 0.0), (0.24, 0.10, 0.0, 0.0), (0.40, -0.56, 0.0, 0.06), (0.66, -0.22, 0.0, 0.0)],
-            "ShinL": [(0.0, 0.28, 0.0, 0.0), (0.40, 0.62, 0.0, 0.0), (0.66, 0.28, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.16, 0.0, 0.0), (0.24, -0.24, 0.0, 0.0), (0.40, 0.48, 0.0, -0.06), (0.66, 0.16, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.20, 0.0, 0.0), (0.42, 0.85, 0.22, 0.0), (0.66, 0.22, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.28, 0.0), (0.28, -0.06, -0.68, -0.04, "coil"), (0.40, 0.16, 0.48, 0.04, "snap"), (0.54, 0.14, 0.50, 0.04), (0.74, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.08, 0.0, 0.0), (0.28, -0.14, -0.36, 0.0, "coil"), (0.40, 0.32, 0.38, 0.0, "snap"), (0.74, 0.04, -0.05, 0.0)],
+            "ShoulderR": [(0.0, -0.52, 0.0, -0.18), (0.28, 0.62, 0.24, -0.30, "coil"), (0.40, -1.42, -0.06, -0.04, "snap"), (0.54, -1.38, -0.06, -0.04), (0.74, *r_sh_idle)],
+            "ForearmR": [(0.0, -0.65, 0.0, 0.0), (0.28, -1.16, 0.0, 0.0, "coil"), (0.40, -0.06, 0.0, 0.0, "snap"), (0.74, *r_fa_idle)],
+            "Weapon": [(0.0, 0.54, 0.0, -0.14), (0.28, 1.38, 0.0, -0.04, "coil"), (0.40, 2.38, 0.0, 0.04, "snap"), (0.54, 2.32, 0.0, 0.04), (0.74, *wpn_idle)],
+            "ShoulderL": [(0.0, -0.78, -0.35, 0.16), (0.28, -0.98, -0.48, 0.14, "coil"), (0.40, 0.32, 0.28, 0.44, "snap"), (0.74, *l_sh_idle)],
+            "ThighL": [(0.0, -0.24, 0.0, 0.06), (0.28, 0.12, 0.0, 0.04, "coil"), (0.40, -0.68, 0.0, 0.08, "snap"), (0.74, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.30, 0.0, 0.0), (0.40, 0.78, 0.0, 0.0, "snap"), (0.74, 0.24, 0.0, 0.0)],
+            "FootL": [(0.0, -0.06, 0.0, 0.0), (0.40, -0.10, 0.0, 0.0, "snap"), (0.74, -0.04, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.16, 0.0, -0.06), (0.28, -0.28, 0.0, -0.06, "coil"), (0.40, 0.56, 0.0, -0.08, "snap"), (0.74, 0.14, 0.10, -0.06)],
+            "FootR": [(0.0, -0.26, 0.0, 0.0), (0.40, -0.74, 0.0, 0.0, "snap"), (0.74, -0.26, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.20, 0.0, 0.0), (0.44, 0.94, 0.24, 0.0, "whip"), (0.74, 0.18, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.14, 0.0, 0.0), (0.48, 0.72, 0.20, 0.0, "whip"), (0.74, 0.12, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.04 * s, 0.0), (0.24, 0.0, hip_y - 0.08 * s, -0.12 * s), (0.40, 0.0, hip_y - 0.15 * s, 0.22 * s), (0.66, 0.0, hip_y - 0.04 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.04 * s, 0.0), (0.28, 0.0, hip_y - 0.09 * s, -0.14 * s, "coil"), (0.40, 0.0, hip_y - 0.19 * s, 0.26 * s, "snap"), (0.54, 0.0, hip_y - 0.18 * s, 0.24 * s), (0.74, 0.0, hip_y - 0.025 * s, 0.0)]},
+        fps=24,
     ))
 
-    # 14. SpinSlash (360-degree Wuxia Hurricane Spin Cleave — iconic Female Marshal & Emperor move!)
+    # 16. SpinSlash (0.76s 360-Degree Wuxia Hurricane Spin Cleave + Centrifugal Hair & Cape Whip!)
     clips.append(clip(
         "SpinSlash",
         rot={
             "Hips": [
-                (0.0, 0.0, 0.30, 0.0),
-                (0.16, 0.0, -1.55, 0.0),
-                (0.32, 0.0, -3.14, 0.0),
-                (0.48, 0.0, -4.85, 0.0),
-                (0.64, 0.0, -6.10, 0.0),
+                (0.00, 0.04, 0.34, 0.0),
+                (0.14, 0.06, 0.56, 0.0, "coil"),
+                (0.28, 0.04, -1.55, 0.0, "linear"),
+                (0.42, 0.04, -3.45, 0.0, "linear"),
+                (0.56, 0.08, -5.65, 0.0, "whip"),
+                (0.76, 0.00, -6.04, 0.0, "smooth"),
             ],
-            "Spine": [(0.0, 0.06, 0.18, 0.0), (0.32, 0.22, -0.24, 0.0), (0.64, 0.04, 0.12, 0.0)],
-            "ShoulderR": [(0.0, -0.42, 0.25, -0.48), (0.22, -0.25, -0.20, -1.25), (0.48, -0.30, -0.25, -1.12), (0.64, *r_sh_idle)],
-            "ForearmR": [(0.0, -0.55, 0.0, 0.0), (0.22, -0.10, 0.0, 0.0), (0.48, -0.16, 0.0, 0.0), (0.64, *r_fa_idle)],
-            "Weapon": [(0.0, 0.65, 0.0, -0.40), (0.22, 1.38, 0.0, -0.18), (0.48, 1.32, 0.0, 0.20), (0.64, *wpn_idle)],
-            "ShoulderL": [(0.0, -0.50, -0.20, 0.20), (0.32, -0.22, 0.25, 1.05), (0.64, *l_sh_idle)],
-            "ThighL": [(0.0, -0.20, 0.0, 0.06), (0.32, -0.38, 0.0, 0.12), (0.64, -0.12, 0.0, 0.04)],
-            "ShinL": [(0.0, 0.26, 0.0, 0.0), (0.32, 0.48, 0.0, 0.0), (0.64, 0.16, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.22, 0.0, 0.0), (0.32, 0.96, 0.35, 0.0), (0.64, 0.20, 0.0, 0.0)],
-            "Cape2": [(0.0, 0.16, 0.0, 0.0), (0.32, 0.58, 0.28, 0.0), (0.64, 0.14, 0.0, 0.0)],
-            "Hair1": [(0.0, 0.10, 0.0, 0.0), (0.32, 0.72, 0.32, 0.0), (0.64, 0.12, 0.0, 0.0)],
+            "Spine": [(0.0, 0.08, 0.22, 0.0), (0.14, 0.14, 0.32, 0.0, "coil"), (0.42, 0.26, -0.28, 0.0, "whip"), (0.76, 0.04, -0.05, 0.0)],
+            "ShoulderR": [(0.0, -0.44, 0.26, -0.42), (0.22, -0.22, -0.24, -1.32, "whip"), (0.54, -0.28, -0.26, -1.16), (0.76, *r_sh_idle)],
+            "ForearmR": [(0.0, -0.58, 0.0, 0.0), (0.22, -0.08, 0.0, 0.0, "whip"), (0.54, -0.14, 0.0, 0.0), (0.76, *r_fa_idle)],
+            "Weapon": [(0.0, 0.68, 0.0, -0.38), (0.22, 1.44, 0.0, -0.22, "whip"), (0.54, 1.38, 0.0, 0.24), (0.76, *wpn_idle)],
+            "ShoulderL": [(0.0, -0.50, -0.22, 0.18), (0.42, -0.20, 0.28, 1.12, "whip"), (0.76, *l_sh_idle)],
+            "ThighL": [(0.0, -0.24, 0.0, 0.06), (0.42, -0.46, 0.0, 0.14), (0.76, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.30, 0.0, 0.0), (0.42, 0.56, 0.0, 0.0), (0.76, 0.24, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.22, 0.0, 0.0), (0.42, 1.08, 0.42, 0.0, "whip"), (0.76, 0.18, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.16, 0.0, 0.0), (0.46, 0.78, 0.38, 0.0, "whip"), (0.76, 0.12, 0.0, 0.0)],
+            "Cape3": [(0.0, 0.10, 0.0, 0.0), (0.50, 0.58, 0.32, 0.0, "whip"), (0.76, 0.06, 0.0, 0.0)],
+            "Hair1": [(0.0, 0.10, 0.0, 0.0), (0.42, 0.84, 0.42, 0.0, "whip"), (0.76, 0.10, 0.0, 0.0)],
+            "Hair2": [(0.0, 0.06, 0.0, 0.0), (0.48, 0.62, 0.36, 0.0, "whip"), (0.76, 0.06, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.05 * s, 0.0), (0.32, 0.0, hip_y - 0.11 * s, 0.08 * s), (0.64, 0.0, hip_y - 0.02 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.06 * s, 0.0), (0.14, 0.0, hip_y - 0.12 * s, -0.04 * s, "coil"), (0.42, 0.0, hip_y + 0.06 * s, 0.10 * s, "whip"), (0.58, 0.0, hip_y - 0.15 * s, 0.14 * s, "snap"), (0.76, 0.0, hip_y - 0.025 * s, 0.0)]},
+        fps=28,
     ))
 
-    # 15. HeavySlam (Two-handed Skyward Raise & Leap -> Crushing Earth-Splitting Modao/Jian Slam!)
+    # 17. HeavySlam (0.96s Airborne Skyward Leap -> Crushing Earth-Splitting Modao / Sovereign Slam!)
     clips.append(clip(
         "HeavySlam",
         rot={
-            "Hips": [(0.0, 0.0, 0.14, 0.0), (0.28, -0.10, 0.18, 0.0), (0.46, 0.18, -0.12, 0.0), (0.66, 0.18, -0.12, 0.0), (0.88, 0.0, 0.14, 0.0)],
-            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.28, -0.26, 0.10, 0.0), (0.46, 0.38, -0.08, 0.0), (0.66, 0.34, -0.08, 0.0), (0.88, 0.04, 0.0, 0.0)],
-            "Chest": [(0.0, 0.02, 0.0, 0.0), (0.28, -0.24, 0.12, 0.0), (0.46, 0.32, -0.10, 0.0), (0.66, 0.28, -0.10, 0.0), (0.88, 0.02, 0.0, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.28, -2.42, 0.12, -0.20), (0.46, -0.52, -0.10, -0.14), (0.66, -0.46, -0.10, -0.14), (0.88, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.28, -0.48, 0.0, 0.15), (0.46, -0.16, 0.0, 0.0), (0.88, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (0.28, -0.35, 0.0, -0.10), (0.46, 1.38, 0.0, -0.06), (0.66, 1.35, 0.0, -0.06), (0.88, *wpn_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.28, -2.18, -0.18, 0.22), (0.46, -0.58, -0.24, 0.22), (0.88, *l_sh_idle)],
-            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.28, -0.30, 0.0, 0.0), (0.46, -0.60, 0.0, 0.06), (0.66, -0.58, 0.0, 0.06), (0.88, -0.12, 0.0, 0.0)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.46, 0.72, 0.0, 0.0), (0.66, 0.68, 0.0, 0.0), (0.88, 0.16, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.08, 0.0, 0.0), (0.46, 0.44, 0.0, -0.06), (0.88, 0.08, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.12, 0.0, 0.0), (0.28, 0.22, 0.0, 0.0), (0.48, 0.92, 0.0, 0.0), (0.88, 0.14, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.20, 0.0), (0.14, 0.12, 0.16, 0.0, "coil"), (0.34, -0.14, 0.22, 0.0, "whip"), (0.50, 0.22, -0.16, 0.0, "snap"), (0.70, 0.20, -0.14, 0.0), (0.96, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.14, 0.20, 0.0, 0.0, "coil"), (0.34, -0.32, 0.12, 0.0, "whip"), (0.50, 0.44, -0.10, 0.0, "snap"), (0.70, 0.40, -0.08, 0.0), (0.96, 0.04, -0.05, 0.0)],
+            "Chest": [(0.0, 0.02, 0.0, 0.0), (0.34, -0.28, 0.14, 0.0, "whip"), (0.50, 0.36, -0.12, 0.0, "snap"), (0.70, 0.32, -0.10, 0.0), (0.96, 0.02, -0.04, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.34, -2.54, 0.14, -0.18, "whip"), (0.50, -0.48, -0.12, -0.12, "snap"), (0.70, -0.44, -0.12, -0.12), (0.96, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.34, -0.46, 0.0, 0.14, "whip"), (0.50, -0.14, 0.0, 0.0, "snap"), (0.96, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (0.34, -0.42, 0.0, -0.08, "whip"), (0.50, 1.44, 0.0, -0.06, "snap"), (0.70, 1.40, 0.0, -0.06), (0.96, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.34, -2.28, -0.20, 0.18, "whip"), (0.50, -0.58, -0.24, 0.20, "snap"), (0.96, *l_sh_idle)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.06), (0.14, -0.48, 0.0, 0.06, "coil"), (0.34, -0.36, 0.0, 0.06), (0.50, -0.70, 0.0, 0.08, "snap"), (0.70, -0.66, 0.0, 0.08), (0.96, -0.20, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.24, 0.0, 0.0), (0.14, 0.62, 0.0, 0.0, "coil"), (0.50, 0.84, 0.0, 0.0, "snap"), (0.70, 0.78, 0.0, 0.0), (0.96, 0.24, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.14, 0.0, -0.06), (0.50, 0.50, 0.0, -0.08, "snap"), (0.96, 0.14, 0.10, -0.06)],
+            "FootR": [(0.0, -0.26, 0.0, 0.0), (0.50, -0.72, 0.0, 0.0, "snap"), (0.96, -0.26, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.12, 0.0, 0.0), (0.34, 0.24, 0.0, 0.0), (0.54, 1.04, 0.0, 0.0, "whip"), (0.96, 0.14, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.08, 0.0, 0.0), (0.58, 0.76, 0.0, 0.0, "whip"), (0.96, 0.08, 0.0, 0.0)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.28, 0.0, hip_y + 0.16 * s, -0.06 * s), (0.46, 0.0, hip_y - 0.18 * s, 0.16 * s), (0.66, 0.0, hip_y - 0.17 * s, 0.16 * s), (0.88, 0.0, hip_y - 0.02 * s, 0.0)]},
+        pos={"Hips": [
+            (0.00, 0.0, hip_y - 0.025 * s, 0.0),
+            (0.14, 0.0, hip_y - 0.14 * s, -0.05 * s, "coil"),
+            (0.34, 0.0, hip_y + 0.24 * s, -0.02 * s, "whip"),
+            (0.50, 0.0, hip_y - 0.22 * s, 0.20 * s, "snap"),
+            (0.70, 0.0, hip_y - 0.20 * s, 0.19 * s),
+            (0.96, 0.0, hip_y - 0.025 * s, 0.0),
+        ]},
+        fps=24,
     ))
 
-    # 16. Victory (Heroic post-duel weapon flourish & salute!)
+    # 18. Victory (1.20s Triumphant Blade Flourish & Imperial Salute!)
     clips.append(clip(
         "Victory",
         rot={
-            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.35, -0.10, -0.15, 0.0), (0.80, -0.08, -0.12, 0.0), (1.10, 0.02, 0.0, 0.0)],
-            "Head": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.14, 0.12, 0.0), (1.10, 0.0, -0.16, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (0.35, -2.15, -0.15, -0.45), (0.80, -2.05, -0.15, -0.42), (1.10, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (0.35, -0.18, 0.0, 0.0), (0.80, -0.18, 0.0, 0.0), (1.10, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (0.35, 0.12, 0.0, -0.08), (0.80, 0.15, 0.0, -0.08), (1.10, *wpn_idle)],
-            "Cape1": [(0.0, 0.14, 0.0, 0.0), (0.45, 0.45, 0.0, 0.0), (1.10, 0.14, 0.0, 0.0)],
+            "Hips": [(0.0, 0.0, 0.24, 0.0), (0.38, -0.04, -0.18, 0.0, "whip"), (0.88, -0.03, -0.15, 0.0), (1.20, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.38, -0.12, -0.18, 0.0, "whip"), (0.88, -0.10, -0.15, 0.0), (1.20, 0.04, -0.05, 0.0)],
+            "Head": [(0.0, 0.0, 0.0, 0.0), (0.38, -0.16, 0.16, 0.0, "whip"), (1.20, -0.02, -0.14, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.38, -2.26, -0.16, -0.36, "whip"), (0.88, -2.18, -0.16, -0.34), (1.20, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.38, -0.16, 0.0, 0.0, "whip"), (0.88, -0.16, 0.0, 0.0), (1.20, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (0.38, 0.12, 0.0, -0.08, "whip"), (0.88, 0.16, 0.0, -0.08), (1.20, *wpn_idle)],
+            "Cape1": [(0.0, 0.14, 0.0, 0.0), (0.46, 0.56, 0.0, 0.0, "whip"), (1.20, 0.12, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.10, 0.0, 0.0), (0.52, 0.42, 0.0, 0.0, "whip"), (1.20, 0.08, 0.0, 0.0)],
         },
+        fps=20,
     ))
 
     return clips
@@ -1861,101 +2142,120 @@ def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> lis
 def build_cavalry_animations(wp: dict, hs: float) -> list[dict]:
     by = wp["HorseBody"][1]
 
-    def clip(name: str, rot: dict, pos: dict | None = None):
-        return {"name": name, "rot": rot, "pos": pos or {}}
+    def clip(name: str, rot: dict, pos: dict | None = None, fps: int = 24):
+        return make_smooth_clip(name, rot, pos, fps=fps)
 
     clips = []
-    # 1. Idle (Proud Tang Warhorse gently lifting foreleg, arched noble neck, poised halberd!)
+    # 1. Idle (2.8s Proud Tang Warhorse pawing gently, arched noble neck, poised halberd!)
     clips.append(clip(
         "Idle",
         rot={
-            "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (1.1, 0.04, 0.05, 0.0), (2.2, -0.06, 0.0, 0.0)],
-            "HorseHead": [(0.0, 0.08, 0.0, 0.0), (1.1, -0.04, -0.04, 0.0), (2.2, 0.08, 0.0, 0.0)],
-            "HorseTail": [(0.0, 0.08, 0.0, 0.08), (1.1, 0.12, 0.0, -0.08), (2.2, 0.08, 0.0, 0.08)],
-            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (1.1, -0.36, 0.0, 0.0), (2.2, -0.26, 0.0, 0.0)],
-            "H_FL_L": [(0.0, 0.42, 0.0, 0.0), (1.1, 0.56, 0.0, 0.0), (2.2, 0.42, 0.0, 0.0)],
-            "H_BR_U": [(0.0, 0.08, 0.0, 0.0), (2.2, 0.08, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.26, 0.0, -0.28), (1.1, -0.30, 0.0, -0.30), (2.2, -0.26, 0.0, -0.28)],
-            "ForearmR": [(0.0, -0.44, 0.0, 0.0), (2.2, -0.44, 0.0, 0.0)],
-            "Weapon": [(0.0, 0.88, 0.0, 0.20), (2.2, 0.88, 0.0, 0.20)],
-            "Cape1": [(0.0, 0.16, 0.0, 0.03), (1.1, 0.24, 0.0, -0.03), (2.2, 0.16, 0.0, 0.03)],
-            "PlumeL": [(0.0, 0.05, 0.0, 0.04), (1.1, 0.12, 0.0, -0.04), (2.2, 0.05, 0.0, 0.04)],
-            "PlumeR": [(0.0, 0.05, 0.0, -0.04), (1.1, 0.12, 0.0, 0.04), (2.2, 0.05, 0.0, -0.04)],
+            "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (1.4, 0.05, 0.06, 0.0), (2.8, -0.06, 0.0, 0.0)],
+            "HorseHead": [(0.0, 0.08, 0.0, 0.0), (1.4, -0.05, -0.05, 0.0), (2.8, 0.08, 0.0, 0.0)],
+            "HorseTail": [(0.0, 0.08, 0.0, 0.10), (1.4, 0.14, 0.0, -0.10), (2.8, 0.08, 0.0, 0.10)],
+            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (1.4, -0.40, 0.0, 0.0), (2.8, -0.26, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.44, 0.0, 0.0), (1.4, 0.64, 0.0, 0.0), (2.8, 0.44, 0.0, 0.0)],
+            "H_BR_U": [(0.0, 0.08, 0.0, 0.0), (2.8, 0.08, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.22, 0.04, -0.16), (1.4, -0.26, 0.04, -0.18), (2.8, -0.22, 0.04, -0.16)],
+            "ForearmR": [(0.0, -0.48, 0.0, 0.0), (2.8, -0.48, 0.0, 0.0)],
+            "Weapon": [(0.0, 0.86, 0.0, 0.16), (2.8, 0.86, 0.0, 0.16)],
+            "Cape1": [(0.0, 0.16, 0.0, 0.04), (1.4, 0.28, 0.0, -0.04), (2.8, 0.16, 0.0, 0.04)],
+            "Cape2": [(0.0, 0.12, 0.0, -0.05), (1.4, 0.22, 0.0, 0.05), (2.8, 0.12, 0.0, -0.05)],
+            "PlumeL": [(0.0, 0.05, 0.0, 0.04), (1.4, 0.14, 0.0, -0.04), (2.8, 0.05, 0.0, 0.04)],
+            "PlumeR": [(0.0, 0.05, 0.0, -0.04), (1.4, 0.14, 0.0, 0.04), (2.8, 0.05, 0.0, -0.04)],
         },
-        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (1.1, 0.0, by - 0.015 * hs, 0.0), (2.2, 0.0, by, 0.0)]},
+        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (1.4, 0.0, by - 0.018 * hs, 0.0), (2.8, 0.0, by, 0.0)]},
+        fps=14,
     ))
 
-    # 2. Walk & 3. Charge (Dynamic 4-beat Warhorse Gallop & Cavalry Leap!)
-    for cname, dur, amp in (("Walk", 0.72, 0.45), ("Charge", 0.48, 0.78)):
+    # 2. Walk & 3. Charge (Dense 24-FPS Authentic 4-Beat Gallop with Hoof Flicks & Rider Counterbalance!)
+    for cname, dur, amp in (("Walk", 0.68, 0.48), ("Charge", 0.46, 0.84)):
         t = [0.0, dur * 0.25, dur * 0.5, dur * 0.75, dur]
         clips.append(clip(
             cname,
             rot={
-                "HorseBody": [(t[0], -0.10 * amp, 0.0, 0.0), (t[2], 0.10 * amp, 0.0, 0.0), (t[4], -0.10 * amp, 0.0, 0.0)],
-                "HorseNeck": [(t[0], 0.14 * amp, 0.0, 0.0), (t[2], -0.06 * amp, 0.0, 0.0), (t[4], 0.14 * amp, 0.0, 0.0)],
-                "HorseTail": [(t[0], 0.45 * amp, 0.0, 0.0), (t[2], 0.28 * amp, 0.0, 0.0), (t[4], 0.45 * amp, 0.0, 0.0)],
-                "H_FL_U": [(t[0], -amp, 0.0, 0.0), (t[2], amp * 0.85, 0.0, 0.0), (t[4], -amp, 0.0, 0.0)],
-                "H_FL_L": [(t[0], amp * 0.85, 0.0, 0.0), (t[1], 0.15, 0.0, 0.0), (t[3], amp * 1.1, 0.0, 0.0), (t[4], amp * 0.85, 0.0, 0.0)],
-                "H_FR_U": [(t[0], -amp * 0.65, 0.0, 0.0), (t[1], -amp, 0.0, 0.0), (t[3], amp * 0.85, 0.0, 0.0), (t[4], -amp * 0.65, 0.0, 0.0)],
-                "H_FR_L": [(t[0], amp * 0.45, 0.0, 0.0), (t[2], amp * 1.05, 0.0, 0.0), (t[4], amp * 0.45, 0.0, 0.0)],
-                "H_BL_U": [(t[0], amp * 0.85, 0.0, 0.0), (t[2], -amp, 0.0, 0.0), (t[4], amp * 0.85, 0.0, 0.0)],
-                "H_BL_L": [(t[0], -amp * 0.35, 0.0, 0.0), (t[2], -amp * 0.65, 0.0, 0.0), (t[4], -amp * 0.35, 0.0, 0.0)],
-                "H_BR_U": [(t[0], amp * 0.55, 0.0, 0.0), (t[1], amp * 0.90, 0.0, 0.0), (t[3], -amp, 0.0, 0.0), (t[4], amp * 0.55, 0.0, 0.0)],
-                "Spine": [(t[0], 0.18 * amp, 0.0, 0.0), (t[4], 0.18 * amp, 0.0, 0.0)],
-                "ShoulderR": [(t[0], -0.42, 0.0, -0.26), (t[4], -0.42, 0.0, -0.26)],
-                "Weapon": [(t[0], 0.72, 0.0, -0.10), (t[4], 0.72, 0.0, -0.10)],
-                "Cape1": [(t[0], 0.58 * amp + 0.15, 0.0, 0.05), (t[2], 0.70 * amp + 0.15, 0.0, -0.05), (t[4], 0.58 * amp + 0.15, 0.0, 0.05)],
+                "HorseBody": [(t[0], -0.12 * amp, 0.0, 0.0), (t[2], 0.12 * amp, 0.0, 0.0), (t[4], -0.12 * amp, 0.0, 0.0)],
+                "HorseNeck": [(t[0], 0.16 * amp, 0.0, 0.0), (t[2], -0.08 * amp, 0.0, 0.0), (t[4], 0.16 * amp, 0.0, 0.0)],
+                "HorseHead": [(t[0], -0.08 * amp, 0.0, 0.0), (t[2], 0.08 * amp, 0.0, 0.0), (t[4], -0.08 * amp, 0.0, 0.0)],
+                "HorseTail": [(t[0], 0.52 * amp, 0.0, 0.0), (t[2], 0.30 * amp, 0.0, 0.0), (t[4], 0.52 * amp, 0.0, 0.0)],
+                "H_FL_U": [(t[0], -amp, 0.0, 0.0), (t[2], amp * 0.88, 0.0, 0.0), (t[4], -amp, 0.0, 0.0)],
+                "H_FL_L": [(t[0], amp * 0.88, 0.0, 0.0), (t[1], 0.12, 0.0, 0.0), (t[3], amp * 1.18, 0.0, 0.0), (t[4], amp * 0.88, 0.0, 0.0)],
+                "H_FR_U": [(t[0], -amp * 0.68, 0.0, 0.0), (t[1], -amp, 0.0, 0.0), (t[3], amp * 0.88, 0.0, 0.0), (t[4], -amp * 0.68, 0.0, 0.0)],
+                "H_FR_L": [(t[0], amp * 0.48, 0.0, 0.0), (t[2], amp * 1.12, 0.0, 0.0), (t[4], amp * 0.48, 0.0, 0.0)],
+                "H_BL_U": [(t[0], amp * 0.88, 0.0, 0.0), (t[2], -amp, 0.0, 0.0), (t[4], amp * 0.88, 0.0, 0.0)],
+                "H_BL_L": [(t[0], -amp * 0.38, 0.0, 0.0), (t[2], -amp * 0.72, 0.0, 0.0), (t[4], -amp * 0.38, 0.0, 0.0)],
+                "H_BR_U": [(t[0], amp * 0.58, 0.0, 0.0), (t[1], amp * 0.94, 0.0, 0.0), (t[3], -amp, 0.0, 0.0), (t[4], amp * 0.58, 0.0, 0.0)],
+                "Spine": [(t[0], 0.22 * amp, 0.0, 0.0), (t[2], 0.14 * amp, 0.0, 0.0), (t[4], 0.22 * amp, 0.0, 0.0)],
+                "ShoulderR": [(t[0], -0.42, 0.0, -0.20), (t[4], -0.42, 0.0, -0.20)],
+                "Weapon": [(t[0], 0.74, 0.0, -0.08), (t[4], 0.74, 0.0, -0.08)],
+                "Cape1": [(t[0], 0.64 * amp + 0.18, 0.0, 0.06), (t[2], 0.78 * amp + 0.18, 0.0, -0.06), (t[4], 0.64 * amp + 0.18, 0.0, 0.06)],
+                "Cape2": [(t[0], 0.44 * amp + 0.10, 0.0, -0.07), (t[2], 0.56 * amp + 0.10, 0.0, 0.07), (t[4], 0.44 * amp + 0.10, 0.0, -0.07)],
             },
-            pos={"HorseBody": [(t[0], 0.0, by + 0.06 * amp * hs, 0.0), (t[1], 0.0, by - 0.03 * amp * hs, 0.0), (t[2], 0.0, by + 0.06 * amp * hs, 0.0), (t[3], 0.0, by - 0.03 * amp * hs, 0.0), (t[4], 0.0, by + 0.06 * amp * hs, 0.0)]},
+            pos={"HorseBody": [(t[0], 0.0, by + 0.075 * amp * hs, 0.0), (t[1], 0.0, by - 0.035 * amp * hs, 0.0), (t[2], 0.0, by + 0.075 * amp * hs, 0.0), (t[3], 0.0, by - 0.035 * amp * hs, 0.0), (t[4], 0.0, by + 0.075 * amp * hs, 0.0)]},
+            fps=24,
         ))
 
-    # 4. Attack1 & Attack2 (Majestic Warhorse Rearing High on Hind Legs + Halberd Cleave!)
+    # 4. Attack1 (0.78s Dramatic High Warhorse Rear + Whipping Crescent Halberd Cleave!)
     clips.append(clip(
         "Attack1",
         rot={
-            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.24, -0.52, 0.0, 0.0), (0.42, 0.08, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "HorseNeck": [(0.0, 0.0, 0.0, 0.0), (0.24, -0.22, 0.0, 0.0), (0.42, 0.18, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_FL_U": [(0.0, 0.0, 0.0, 0.0), (0.24, -1.05, 0.0, 0.0), (0.42, -0.15, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_FL_L": [(0.0, 0.0, 0.0, 0.0), (0.24, 1.35, 0.0, 0.0), (0.42, 0.10, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.24, -0.88, 0.0, 0.0), (0.42, -0.10, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_FR_L": [(0.0, 0.0, 0.0, 0.0), (0.24, 1.25, 0.0, 0.0), (0.42, 0.10, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_BL_U": [(0.0, 0.0, 0.0, 0.0), (0.24, 0.48, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "H_BR_U": [(0.0, 0.0, 0.0, 0.0), (0.24, 0.48, 0.0, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.24, 0.35, -0.38, 0.0), (0.42, 0.25, 0.48, 0.0), (0.65, 0.0, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.35, 0.0, -0.22), (0.24, -2.05, 0.30, -0.52), (0.42, -0.55, -0.55, -0.18), (0.65, -0.35, 0.0, -0.22)],
-            "ForearmR": [(0.0, -0.52, 0.0, 0.0), (0.24, -0.85, 0.0, 0.0), (0.42, -0.18, 0.0, 0.0), (0.65, -0.52, 0.0, 0.0)],
-            "Weapon": [(0.0, 0.30, 0.0, -0.12), (0.24, -0.32, 0.0, 0.28), (0.42, 1.48, -0.20, -0.45), (0.65, 0.30, 0.0, -0.12)],
-            "Cape1": [(0.0, 0.16, 0.0, 0.0), (0.24, 0.55, 0.0, 0.0), (0.45, 0.78, 0.35, 0.0), (0.65, 0.16, 0.0, 0.0)],
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.30, -0.60, 0.0, 0.0, "coil"), (0.48, 0.12, 0.0, 0.0, "snap"), (0.78, 0.0, 0.0, 0.0)],
+            "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (0.30, -0.28, 0.0, 0.0, "coil"), (0.48, 0.24, 0.0, 0.0, "snap"), (0.78, -0.06, 0.0, 0.0)],
+            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (0.30, -1.24, 0.0, 0.0, "coil"), (0.48, -0.14, 0.0, 0.0, "snap"), (0.78, -0.26, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.44, 0.0, 0.0), (0.30, 1.54, 0.0, 0.0, "coil"), (0.48, 0.12, 0.0, 0.0, "snap"), (0.78, 0.44, 0.0, 0.0)],
+            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.30, -1.02, 0.0, 0.0, "coil"), (0.48, -0.10, 0.0, 0.0, "snap"), (0.78, 0.0, 0.0, 0.0)],
+            "H_FR_L": [(0.0, 0.0, 0.0, 0.0), (0.30, 1.38, 0.0, 0.0, "coil"), (0.48, 0.10, 0.0, 0.0, "snap"), (0.78, 0.0, 0.0, 0.0)],
+            "H_BL_U": [(0.0, 0.0, 0.0, 0.0), (0.30, 0.54, 0.0, 0.0, "coil"), (0.78, 0.0, 0.0, 0.0)],
+            "H_BR_U": [(0.0, 0.08, 0.0, 0.0), (0.30, 0.54, 0.0, 0.0, "coil"), (0.78, 0.08, 0.0, 0.0)],
+            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.30, 0.40, -0.44, 0.0, "coil"), (0.48, 0.28, 0.54, 0.0, "snap"), (0.78, 0.0, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.22, 0.04, -0.16), (0.30, -2.22, 0.34, -0.48, "coil"), (0.48, -0.54, -0.62, -0.16, "snap"), (0.78, -0.22, 0.04, -0.16)],
+            "ForearmR": [(0.0, -0.48, 0.0, 0.0), (0.30, -0.92, 0.0, 0.0, "coil"), (0.48, -0.16, 0.0, 0.0, "snap"), (0.78, -0.48, 0.0, 0.0)],
+            "Weapon": [(0.0, 0.86, 0.0, 0.16), (0.30, -0.34, 0.0, 0.28, "coil"), (0.48, 1.54, -0.22, -0.48, "snap"), (0.78, 0.86, 0.0, 0.16)],
+            "Cape1": [(0.0, 0.16, 0.0, 0.0), (0.30, 0.62, 0.0, 0.0), (0.52, 0.88, 0.42, 0.0, "whip"), (0.78, 0.16, 0.0, 0.0)],
         },
-        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.24, 0.0, by + 0.22 * hs, -0.08 * hs), (0.42, 0.0, by - 0.04 * hs, 0.06 * hs), (0.65, 0.0, by, 0.0)]},
+        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.30, 0.0, by + 0.26 * hs, -0.10 * hs, "coil"), (0.48, 0.0, by - 0.05 * hs, 0.08 * hs, "snap"), (0.78, 0.0, by, 0.0)]},
+        fps=24,
     ))
 
-    # Defend, Stagger, Fall, Statue for Cavalry
+    # Defend, ParryImpact, Stagger, Fall, Statue, Ready, Victory for Cavalry
     clips.append(clip(
         "Defend",
         rot={
-            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.18, -0.18, 0.0, 0.0), (0.45, -0.18, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.35, 0.0, -0.22), (0.18, -1.05, 0.35, -0.42), (0.45, -1.05, 0.35, -0.42)],
-            "Weapon": [(0.0, 0.30, 0.0, -0.12), (0.18, 0.35, -0.25, -1.08), (0.45, 0.35, -0.25, -1.08)],
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.18, -0.20, 0.0, 0.0, "whip"), (0.50, -0.18, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.22, 0.04, -0.16), (0.18, -1.08, 0.36, -0.40, "whip"), (0.50, -1.06, 0.36, -0.38)],
+            "Weapon": [(0.0, 0.86, 0.0, 0.16), (0.18, 0.35, -0.25, -1.08, "whip"), (0.50, 0.35, -0.25, -1.06)],
         },
+        fps=20,
+    ))
+    clips.append(clip(
+        "ParryImpact",
+        rot={
+            "HorseBody": [(0.0, -0.18, 0.0, 0.0), (0.10, -0.34, -0.08, 0.0, "snap"), (0.46, -0.18, 0.0, 0.0)],
+            "HorseNeck": [(0.0, 0.0, 0.0, 0.0), (0.10, -0.24, 0.0, 0.0, "snap"), (0.46, 0.0, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -1.06, 0.36, -0.38), (0.10, -0.84, 0.54, -0.26, "snap"), (0.46, -1.06, 0.36, -0.38)],
+            "Weapon": [(0.0, 0.35, -0.25, -1.06), (0.10, 0.18, -0.38, -1.24, "snap"), (0.46, 0.35, -0.25, -1.06)],
+        },
+        fps=24,
     ))
     clips.append(clip(
         "Stagger",
         rot={
-            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.12, -0.22, -0.14, 0.0), (0.38, 0.0, 0.0, 0.0)],
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.12, -0.28, -0.18, 0.0), (0.38, 0.0, 0.0, 0.0)],
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.12, -0.26, -0.16, 0.0, "snap"), (0.44, 0.0, 0.0, 0.0)],
+            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.12, -0.34, -0.22, 0.0, "snap"), (0.44, 0.0, 0.0, 0.0)],
         },
+        fps=24,
     ))
     clips.append(clip(
         "Fall",
         rot={
-            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.35, 0.15, 0.0, 0.55), (0.85, 0.10, 0.0, 1.48)],
-            "HorseNeck": [(0.0, 0.0, 0.0, 0.0), (0.85, 0.45, 0.0, 0.25)],
-            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.85, -0.35, 0.0, 0.45)],
-            "H_FL_U": [(0.0, 0.0, 0.0, 0.0), (0.85, -0.65, 0.0, 0.0)],
-            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.85, -0.35, 0.0, 0.0)],
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.24, -0.26, 0.0, 0.16, "snap"), (0.55, 0.14, 0.0, 0.72, "smooth"), (0.94, 0.10, 0.0, 1.50, "coil"), (1.10, 0.10, 0.0, 1.48)],
+            "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (0.24, -0.28, 0.0, 0.12), (0.94, 0.48, 0.0, 0.28, "coil"), (1.10, 0.46, 0.0, 0.26)],
+            "Spine": [(0.0, 0.0, 0.0, 0.0), (0.94, -0.38, 0.0, 0.48), (1.10, -0.36, 0.0, 0.45)],
+            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (0.94, -0.78, 0.0, 0.0), (1.10, -0.72, 0.0, 0.0)],
+            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.94, -0.38, 0.0, 0.0), (1.10, -0.35, 0.0, 0.0)],
         },
-        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.35, 0.0, by - 0.22 * hs, 0.0), (0.85, 0.0, 0.26 * hs, 0.0)]},
+        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.35, 0.0, by - 0.18 * hs, 0.0), (0.94, 0.0, 0.24 * hs, 0.0, "coil"), (1.02, 0.0, 0.28 * hs, 0.0, "whip"), (1.10, 0.0, 0.25 * hs, 0.0)]},
+        fps=24,
     ))
     clips.append(clip(
         "Statue",
@@ -1963,34 +2263,35 @@ def build_cavalry_animations(wp: dict, hs: float) -> list[dict]:
             "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (1.0, -0.06, 0.0, 0.0)],
             "H_FL_U": [(0.0, -0.45, 0.0, 0.0), (1.0, -0.45, 0.0, 0.0)],
             "H_FL_L": [(0.0, 0.65, 0.0, 0.0), (1.0, 0.65, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.28, 0.0, -0.18), (1.0, -0.28, 0.0, -0.18)],
-            "Weapon": [(0.0, 0.24, 0.0, -0.10), (1.0, 0.24, 0.0, -0.10)],
+            "ShoulderR": [(0.0, -0.24, 0.04, -0.16), (1.0, -0.24, 0.04, -0.16)],
+            "Weapon": [(0.0, 0.86, 0.0, 0.16), (1.0, 0.86, 0.0, 0.16)],
         },
+        fps=4,
     ))
-    # Ready (Restless warhorse pawing marble with raised halberd!)
     clips.append(clip(
         "Ready",
         rot={
-            "HorseNeck": [(0.0, -0.08, 0.0, 0.0), (0.5, 0.06, 0.05, 0.0), (1.0, -0.08, 0.0, 0.0)],
-            "H_FL_U": [(0.0, -0.15, 0.0, 0.0), (0.5, -0.68, 0.0, 0.0), (1.0, -0.15, 0.0, 0.0)],
-            "H_FL_L": [(0.0, 0.25, 0.0, 0.0), (0.5, 0.92, 0.0, 0.0), (1.0, 0.25, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.65, 0.0, -0.32), (1.0, -0.65, 0.0, -0.32)],
-            "Weapon": [(0.0, 0.58, 0.0, -0.24), (1.0, 0.58, 0.0, -0.24)],
+            "HorseNeck": [(0.0, -0.08, 0.0, 0.0), (0.55, 0.08, 0.06, 0.0), (1.10, -0.08, 0.0, 0.0)],
+            "H_FL_U": [(0.0, -0.20, 0.0, 0.0), (0.55, -0.78, 0.0, 0.0, "whip"), (1.10, -0.20, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.30, 0.0, 0.0), (0.55, 1.04, 0.0, 0.0, "whip"), (1.10, 0.30, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.68, 0.0, -0.24), (1.10, -0.68, 0.0, -0.24)],
+            "Weapon": [(0.0, 0.58, 0.0, -0.22), (1.10, 0.58, 0.0, -0.22)],
         },
+        fps=20,
     ))
-    # Victory (Majestic celebratory horse rear & skyward halberd salute!)
     clips.append(clip(
         "Victory",
         rot={
-            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.42, 0.0, 0.0), (0.78, -0.38, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
-            "H_FL_U": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.95, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
-            "H_FL_L": [(0.0, 0.0, 0.0, 0.0), (0.35, 1.25, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
-            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.82, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
-            "H_FR_L": [(0.0, 0.0, 0.0, 0.0), (0.35, 1.15, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
-            "ShoulderR": [(0.0, -0.35, 0.0, -0.22), (0.35, -2.18, 0.0, -0.35), (0.78, -2.10, 0.0, -0.35), (1.10, -0.35, 0.0, -0.22)],
-            "Weapon": [(0.0, 0.30, 0.0, -0.12), (0.35, 0.15, 0.0, 0.0), (1.10, 0.30, 0.0, -0.12)],
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.38, -0.48, 0.0, 0.0, "whip"), (0.82, -0.42, 0.0, 0.0), (1.20, 0.0, 0.0, 0.0)],
+            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (0.38, -1.08, 0.0, 0.0, "whip"), (1.20, -0.26, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.44, 0.0, 0.0), (0.38, 1.38, 0.0, 0.0, "whip"), (1.20, 0.44, 0.0, 0.0)],
+            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.38, -0.92, 0.0, 0.0, "whip"), (1.20, 0.0, 0.0, 0.0)],
+            "H_FR_L": [(0.0, 0.0, 0.0, 0.0), (0.38, 1.24, 0.0, 0.0, "whip"), (1.20, 0.0, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.22, 0.04, -0.16), (0.38, -2.26, 0.0, -0.32, "whip"), (0.82, -2.18, 0.0, -0.30), (1.20, -0.22, 0.04, -0.16)],
+            "Weapon": [(0.0, 0.86, 0.0, 0.16), (0.38, 0.14, 0.0, -0.06, "whip"), (1.20, 0.86, 0.0, 0.16)],
         },
-        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.35, 0.0, by + 0.18 * hs, -0.06 * hs), (0.78, 0.0, by + 0.16 * hs, -0.06 * hs), (1.10, 0.0, by, 0.0)]},
+        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.38, 0.0, by + 0.22 * hs, -0.08 * hs, "whip"), (0.82, 0.0, by + 0.18 * hs, -0.07 * hs), (1.20, 0.0, by, 0.0)]},
+        fps=20,
     ))
     return clips
 

@@ -142,15 +142,15 @@ def gen_face_texture(out_dir: Path, name: str, female: bool, dark_army: bool, si
     hf = [0.5] * (size * size)
     seed = 7101 if (not female and not dark_army) else (7202 if (female and not dark_army) else (7303 if not female else 7404))
 
-    # Rich lifelike East-Asian skin tones (warm sculpted figurine tone, never chalky under ACES)
+    # Rich lifelike East-Asian heroic portrait skin tones (warm sculptural tone, never chalky under ACES!)
     if female and not dark_army:
-        base_r, base_g, base_b = 216.0, 168.0, 136.0
+        base_r, base_g, base_b = 204.0, 154.0, 122.0
     elif female and dark_army:
-        base_r, base_g, base_b = 204.0, 156.0, 128.0
+        base_r, base_g, base_b = 194.0, 146.0, 118.0
     elif not female and not dark_army:
-        base_r, base_g, base_b = 196.0, 145.0, 112.0
+        base_r, base_g, base_b = 186.0, 134.0, 102.0
     else:
-        base_r, base_g, base_b = 174.0, 126.0, 98.0
+        base_r, base_g, base_b = 166.0, 118.0, 92.0
 
     for y in range(size):
         v = y / (size - 1)
@@ -427,56 +427,56 @@ def gen_lamellar_armor(out_dir: Path, name: str, dark: bool, size: int = 512):
             plate = inside_x * inside_y
 
             # Sculpted dome curvature + central 山-ridge & diagonal twin flanges
-            dome = max(0.0, 1.0 - dx * dx * 0.65) * (0.45 + 0.55 * top_shadow)
+            dome = max(0.0, 1.0 - dx * dx * 0.65) * (0.40 + 0.60 * top_shadow)
             center_rib = math.exp(-((dx / 0.14) ** 2)) * smoothstep(0.14, 0.30, sy) * smoothstep(0.88, 0.68, sy)
             arm_dist = abs((sy - 0.44) - dx * 0.36)
             mountain_arms = math.exp(-((arm_dist / 0.10) ** 2)) * smoothstep(0.14, 0.28, dx) * smoothstep(0.82, 0.66, dx)
             emboss = max(center_rib, mountain_arms * 0.85) * plate
 
-            # Gilded/bronze embossed scale edge & top fastening stud
-            rim = smoothstep(0.72, 0.86, dx) * plate + smoothstep(arch_bot - 0.18, arch_bot - 0.06, sy) * plate
-            rivet = math.exp(-((dx / 0.12) ** 2) - (((sy - 0.26) / 0.10) ** 2)) * plate
+            # Gilded/silver embossed scale edge & top fastening stud
+            rim = smoothstep(0.76, 0.88, dx) * plate + smoothstep(arch_bot - 0.15, arch_bot - 0.05, sy) * plate
+            rivet = math.exp(-((dx / 0.11) ** 2) - (((sy - 0.26) / 0.09) ** 2)) * plate
 
-            hval = 0.14 + plate * (0.34 + dome * 0.24) + emboss * 0.22 + rivet * 0.14 + micro * 0.002
+            hval = 0.08 + plate * (0.36 + dome * 0.26) + emboss * 0.22 + rivet * 0.14 + micro * 0.002
 
             if not dark:
-                # Imperial White-Jade Silver Steel & Warm 24K Gilded Trim (白玉银甲鎏金边 — matches preview.jpg!)
-                gold_mix = clamp01(emboss * 0.72 + rim * 0.78 + rivet * 0.96)
-                shade = 0.74 + 0.26 * dome
-                sr = (232.0 * shade) + micro * 0.6 + patina * 0.5
-                sg = (224.0 * shade) + micro * 0.6 + patina * 0.5
-                sb = (206.0 * shade) + micro * 0.5 + patina * 0.4
-                gr = (232.0 * (0.80 + 0.20 * dome)) + micro * 0.4
-                gg = (182.0 * (0.80 + 0.20 * dome)) + micro * 0.4
-                gb = (82.0 * (0.80 + 0.20 * dome)) + micro * 0.3
+                # Burnished Champagne-Gold & Antique Warm-Bronze Engraved Armor (contrasts richly against ivory silk!)
+                gold_mix = clamp01(emboss * 0.78 + rim * 0.82 + rivet * 0.96)
+                shade = 0.62 + 0.38 * dome
+                sr = (196.0 * shade) + micro * 0.5 + patina * 0.45
+                sg = (168.0 * shade) + micro * 0.5 + patina * 0.40
+                sb = (118.0 * shade) + micro * 0.4 + patina * 0.30
+                gr = (242.0 * (0.76 + 0.24 * dome)) + micro * 0.4
+                gg = (198.0 * (0.76 + 0.24 * dome)) + micro * 0.4
+                gb = (102.0 * (0.76 + 0.24 * dome)) + micro * 0.3
                 pr = lerp(sr, gr, gold_mix)
                 pg = lerp(sg, gg, gold_mix)
                 pb = lerp(sb, gb, gold_mix)
-                # Warm dark antique bronze crevice shadow between overlapping scales
-                r = lerp(92.0, pr, plate)
-                g = lerp(74.0, pg, plate)
-                b = lerp(48.0, pb, plate)
-                rough = lerp(0.56, lerp(0.24, 0.17, gold_mix), plate)
-                metal = lerp(0.32, lerp(0.76, 0.94, gold_mix), plate)
+                # Deep dark antique-bronze crevice AO so every sculpted scale pops with museum relief!
+                r = lerp(46.0, pr, plate)
+                g = lerp(34.0, pg, plate)
+                b = lerp(20.0, pb, plate)
+                rough = lerp(0.62, lerp(0.24, 0.15, gold_mix), plate)
+                metal = lerp(0.35, lerp(0.84, 0.96, gold_mix), plate)
             else:
-                # Gunmetal-Charcoal Forged Iron Scales with Burnished Copper-Bronze Studs & Crimson Cord Lacing (玄甲!)
-                bronze_mix = clamp01(rivet * 0.94 + rim * 0.42 + emboss * 0.25)
-                shade = 0.62 + 0.38 * dome
-                sr = (46.0 * shade + emboss * 24.0) + micro * 0.4 + patina * 0.3
-                sg = (49.0 * shade + emboss * 25.0) + micro * 0.4 + patina * 0.3
-                sb = (58.0 * shade + emboss * 28.0) + micro * 0.5 + patina * 0.35
-                br_r = 166.0 * (0.78 + 0.22 * dome)
-                br_g = 104.0 * (0.78 + 0.22 * dome)
-                br_b = 58.0 * (0.78 + 0.22 * dome)
-                pr = lerp(sr, br_r, bronze_mix)
-                pg = lerp(sg, br_g, bronze_mix)
-                pb = lerp(sb, br_b, bronze_mix)
-                # Subtle dark-crimson lacquered leather backing peeking between scales!
-                r = lerp(58.0, pr, plate)
-                g = lerp(16.0, pg, plate)
-                b = lerp(18.0, pb, plate)
-                rough = lerp(0.60, lerp(0.26, 0.19, emboss + bronze_mix * 0.4), plate)
-                metal = lerp(0.24, lerp(0.88, 0.95, emboss), plate)
+                # Gleaming Jet-Black Burnished Obsidian Steel with Crisp Moonlight-Silver Filigree Trim!
+                silver_mix = clamp01(rivet * 0.92 + rim * 0.58 + emboss * 0.38)
+                shade = 0.52 + 0.48 * dome
+                sr = (18.0 * shade + emboss * 16.0) + micro * 0.25 + patina * 0.2
+                sg = (20.0 * shade + emboss * 18.0) + micro * 0.25 + patina * 0.2
+                sb = (26.0 * shade + emboss * 22.0) + micro * 0.30 + patina * 0.25
+                sl_r = 152.0 * (0.72 + 0.28 * dome)
+                sl_g = 158.0 * (0.72 + 0.28 * dome)
+                sl_b = 172.0 * (0.72 + 0.28 * dome)
+                pr = lerp(sr, sl_r, silver_mix)
+                pg = lerp(sg, sl_g, silver_mix)
+                pb = lerp(sb, sl_b, silver_mix)
+                # Ultra-dark charcoal iron crevice shadows (never washed-out muddy red!)
+                r = lerp(10.0, pr, plate)
+                g = lerp(9.0, pg, plate)
+                b = lerp(12.0, pb, plate)
+                rough = lerp(0.65, lerp(0.22, 0.14, emboss + silver_mix * 0.5), plate)
+                metal = lerp(0.30, lerp(0.92, 0.97, silver_mix), plate)
 
             i = (row + x) * 3
             alb[i] = clamp_byte(r)
@@ -509,19 +509,19 @@ def gen_engraved_metal(out_dir: Path, name: str, dark: bool, size: int = 256):
             fine_scroll = smoothstep(0.55, 0.85, abs(math.sin(u * TAU * 3.0 + math.sin(v * TAU * 3.0) * 0.9) * math.cos(v * TAU * 3.0)))
             hval = 0.46 + fine_scroll * 0.22 + (patina - 0.5) * 0.12 + brush * 0.004
             if not dark:
-                # Gleaming 24K Imperial Cast Gold (rich warm gold, smooth specular, zero rattan pattern!)
-                r = 216.0 + fine_scroll * 20.0 + (patina - 0.5) * 16.0 + brush * 0.5
-                g = 172.0 + fine_scroll * 18.0 + (patina - 0.5) * 14.0 + brush * 0.4
-                b = 76.0 + fine_scroll * 14.0 + (patina - 0.5) * 10.0 + brush * 0.2
-                rough = lerp(0.24, 0.15, fine_scroll) + (patina - 0.5) * 0.04
-                metal = 0.94
+                # Gleaming 24K Imperial Cast Gold with Rich Antique Depth
+                r = 218.0 + fine_scroll * 26.0 + (patina - 0.5) * 20.0 + brush * 0.5
+                g = 174.0 + fine_scroll * 22.0 + (patina - 0.5) * 16.0 + brush * 0.4
+                b = 78.0 + fine_scroll * 16.0 + (patina - 0.5) * 12.0 + brush * 0.2
+                rough = lerp(0.22, 0.13, fine_scroll) + (patina - 0.5) * 0.04
+                metal = 0.96
             else:
-                # Burnished Dark Antique War-Bronze / Copper-Gold Trim (matches Black Queen trim in preview.jpg!)
-                r = 136.0 + fine_scroll * 28.0 + (patina - 0.5) * 16.0 + brush * 0.4
-                g = 90.0 + fine_scroll * 20.0 + (patina - 0.5) * 12.0 + brush * 0.3
-                b = 48.0 + fine_scroll * 12.0 + (patina - 0.5) * 8.0 + brush * 0.2
-                rough = lerp(0.32, 0.20, fine_scroll) + (patina - 0.5) * 0.05
-                metal = 0.90
+                # Burnished Dark Gunmetal-Silver & Antique War-Bronze Trim (razor-sharp dark speculars like preview.jpg!)
+                r = 128.0 + fine_scroll * 38.0 + (patina - 0.5) * 18.0 + brush * 0.4
+                g = 120.0 + fine_scroll * 36.0 + (patina - 0.5) * 16.0 + brush * 0.35
+                b = 114.0 + fine_scroll * 36.0 + (patina - 0.5) * 14.0 + brush * 0.35
+                rough = lerp(0.24, 0.14, fine_scroll) + (patina - 0.5) * 0.04
+                metal = 0.95
             i = (row + x) * 3
             alb[i] = clamp_byte(r)
             alb[i + 1] = clamp_byte(g)
@@ -769,20 +769,20 @@ def gen_forged_plate(out_dir: Path, name: str, dark: bool, size: int = 256):
             # Subtle brushed steel micro-grain
             brush = math.sin(v * 180.0 + hammer * 4.0) * 3.0
             if not dark:
-                # Lustrous Pearl-Ivory Enameled Imperial Plate with warm subtle antique-gold patina
-                r = 224.0 + (hammer - 0.5) * 16.0 + fine * 0.5 + brush * 0.4
-                g = 214.0 + (hammer - 0.5) * 16.0 + fine * 0.5 + brush * 0.4
-                b = 192.0 + (hammer - 0.5) * 14.0 + fine * 0.4 + brush * 0.3
-                rough = 0.22 + (hammer - 0.5) * 0.06
-                metal = 0.58
+                # Rich Burnished Champagne-Gold & Warm Antique-Bronze Plate Armor (contrasts boldly vs pure white silk like preview.jpg!)
+                r = 192.0 + (hammer - 0.5) * 24.0 + fine * 0.5 + brush * 0.45
+                g = 158.0 + (hammer - 0.5) * 20.0 + fine * 0.5 + brush * 0.40
+                b = 102.0 + (hammer - 0.5) * 16.0 + fine * 0.4 + brush * 0.30
+                rough = 0.17 + (hammer - 0.5) * 0.05
+                metal = 0.88
             else:
-                # Deep Jet-Black Burnished Obsidian Steel with subtle cold gunmetal sheen
-                base = 22.0 + hammer * 16.0 + fine * 0.4 + brush * 0.4
+                # Deep Jet-Black Mirror-Burnished Obsidian Plate Steel (matches preview.jpg Black Queen!)
+                base = 16.0 + hammer * 14.0 + fine * 0.35 + brush * 0.4
                 r = base
                 g = base + 2.0
-                b = base + 6.0
-                rough = 0.22 + (hammer - 0.5) * 0.08
-                metal = 0.92
+                b = base + 7.0
+                rough = 0.18 + (hammer - 0.5) * 0.06
+                metal = 0.95
             i = (row + x) * 3
             alb[i] = clamp_byte(r)
             alb[i + 1] = clamp_byte(g)
@@ -1007,10 +1007,10 @@ def generate_all_textures(out_dir: Path):
     gen_engraved_metal(out_dir, "gold_w", dark=False, size=256)
     gen_engraved_metal(out_dir, "gold_b", dark=True, size=256)
 
-    gen_silk_brocade(out_dir, "robe_w", (236.0, 228.0, 210.0), (218.0, 174.0, 82.0), 401, size=256)
-    gen_silk_brocade(out_dir, "robe_b", (22.0, 18.0, 24.0), (124.0, 28.0, 24.0), 402, size=256)
-    gen_silk_brocade(out_dir, "accent_w", (20.0, 78.0, 56.0), (226.0, 182.0, 86.0), 403, size=256)
-    gen_silk_brocade(out_dir, "accent_b", (112.0, 18.0, 18.0), (206.0, 148.0, 62.0), 404, size=256)
+    gen_silk_brocade(out_dir, "robe_w", (242.0, 236.0, 224.0), (224.0, 182.0, 92.0), 401, size=256)
+    gen_silk_brocade(out_dir, "robe_b", (18.0, 14.0, 22.0), (146.0, 32.0, 28.0), 402, size=256)
+    gen_silk_brocade(out_dir, "accent_w", (18.0, 74.0, 54.0), (232.0, 188.0, 92.0), 403, size=256)
+    gen_silk_brocade(out_dir, "accent_b", (102.0, 14.0, 18.0), (196.0, 152.0, 96.0), 404, size=256)
 
     gen_shield_texture(out_dir, "shield_w", dark=False, size=384)
     gen_shield_texture(out_dir, "shield_b", dark=True, size=384)

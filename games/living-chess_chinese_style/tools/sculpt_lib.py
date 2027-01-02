@@ -499,7 +499,7 @@ class SculptModel:
             sm.add_quad(r_ids[i], l_ids[i], l_ids[ni], r_ids[ni])
 
     # -----------------------------------------------------------------------
-    # 2. High-Resolution Anatomical Sculpted Human Head (ZBrush-style displacement!)
+    # 2. High-Resolution Anatomical Sculpted Human Head (52x36 ZBrush-style displacement!)
     # -----------------------------------------------------------------------
     def sculpt_human_head(
         self,
@@ -508,13 +508,14 @@ class SculptModel:
         neck_y: float,
         scale: float,
         female: bool = False,
-        segs_u: int = 40,
-        segs_v: int = 30,
+        segs_u: int = 52,
+        segs_v: int = 36,
     ):
         """
-        Sculpts a realistic East-Asian heroic human head & neck with smooth anatomical contours:
-        cranium, brow ridge, indented eye orbits, eyelids, sculpted nose bridge/tip/nostrils,
-        cheekbones, Cupid's-bow lips, chin, defined jawline, sculpted ears, and neck muscles!
+        Sculpts a realistic East-Asian heroic adult human head & neck with 7.8-head proportions:
+        cranium, brow ridge, deeply recessed eye orbits, upper/lower eyelid creases, sculpted
+        nose bridge/tip/nostril wings, zygomatic cheekbones, Cupid's-bow lips, refined jawline,
+        sculpted ears, and athletic sternocleidomastoid neck contour!
         UVs align 1:1 with pbr_textures.gen_face_texture().
         """
         sm = self.sub(face_mat)
@@ -523,30 +524,29 @@ class SculptModel:
         j_head = self.J["Head"]
         j_neck = self.J["Neck"]
 
-        # Heroic classical proportions (chin sits right near head_y + 0.02*s, natural neck!)
-        H = (0.258 if female else 0.268) * scale
-        W = (0.172 if female else 0.188) * scale
-        D = (0.206 if female else 0.218) * scale
+        # Sleek 7.8-head realistic adult proportions (no more oversized toy/chibi heads!)
+        H = (0.214 if female else 0.224) * scale
+        W = (0.146 if female else 0.160) * scale
+        D = (0.178 if female else 0.190) * scale
         y_top = head_y + H * 0.96
-        y_neck = neck_y - 0.024 * scale
-        z_center = 0.014 * scale  # skull sits slightly forward of neck pivot
+        y_neck = neck_y - 0.032 * scale
+        z_center = 0.012 * scale
 
-        # Vertical profile: (v, y, rx, rz, z_shift)
-        # v in [0..1] matches gen_face_texture exactly!
+        # Vertical profile: (v, y, rx, rz, z_shift) — matches gen_face_texture() landmarks 1:1!
         prof = [
-            (0.00, y_top, 0.002, 0.002, z_center - 0.010 * scale),
-            (0.08, y_top - 0.019 * scale, W * 0.35, D * 0.37, z_center - 0.012 * scale),
-            (0.18, y_top - 0.046 * scale, W * 0.46, D * 0.48, z_center - 0.010 * scale),
-            (0.30, y_top - 0.078 * scale, W * 0.500, D * 0.508, z_center - 0.004 * scale),  # forehead
-            (0.44, y_top - 0.114 * scale, W * 0.500, D * 0.508, z_center + 0.002 * scale),  # brow
-            (0.50, y_top - 0.130 * scale, W * 0.485, D * 0.492, z_center + 0.002 * scale),  # eye line
-            (0.58, y_top - 0.153 * scale, W * (0.480 if female else 0.496), D * 0.492, z_center + 0.004 * scale),  # cheekbones
-            (0.66, y_top - 0.178 * scale, W * (0.418 if female else 0.456), D * 0.468, z_center + 0.006 * scale),  # lower cheek
-            (0.72, y_top - 0.197 * scale, W * (0.356 if female else 0.410), D * 0.445, z_center + 0.008 * scale),  # lips/jaw
-            (0.78, y_top - 0.218 * scale, W * (0.268 if female else 0.330), D * 0.395, z_center + 0.005 * scale),  # chin
-            (0.84, y_top - 0.232 * scale, W * 0.285, D * 0.305, z_center - 0.012 * scale),  # under-jaw tuck
-            (0.92, lerp(y_top - 0.232 * scale, y_neck, 0.55), W * (0.300 if female else 0.350), D * (0.300 if female else 0.350), -0.004 * scale),
-            (1.00, y_neck, W * (0.340 if female else 0.395), D * (0.330 if female else 0.380), -0.004 * scale),
+            (0.00, y_top, 0.002, 0.002, z_center - 0.009 * scale),
+            (0.08, y_top - 0.016 * scale, W * 0.36, D * 0.38, z_center - 0.010 * scale),
+            (0.18, y_top - 0.038 * scale, W * 0.47, D * 0.49, z_center - 0.008 * scale),
+            (0.30, y_top - 0.064 * scale, W * 0.502, D * 0.510, z_center - 0.003 * scale),  # forehead
+            (0.44, y_top - 0.094 * scale, W * 0.502, D * 0.510, z_center + 0.002 * scale),  # brow
+            (0.50, y_top - 0.107 * scale, W * 0.488, D * 0.494, z_center + 0.002 * scale),  # eye line
+            (0.58, y_top - 0.126 * scale, W * (0.484 if female else 0.498), D * 0.492, z_center + 0.004 * scale),  # cheekbones
+            (0.66, y_top - 0.147 * scale, W * (0.428 if female else 0.464), D * 0.470, z_center + 0.006 * scale),  # lower cheek
+            (0.72, y_top - 0.163 * scale, W * (0.372 if female else 0.424), D * 0.448, z_center + 0.008 * scale),  # lips/jaw
+            (0.78, y_top - 0.180 * scale, W * (0.290 if female else 0.348), D * 0.402, z_center + 0.006 * scale),  # sculpted chin
+            (0.84, y_top - 0.194 * scale, W * 0.295, D * 0.312, z_center - 0.012 * scale),  # under-jaw tuck
+            (0.92, lerp(y_top - 0.194 * scale, y_neck, 0.55), W * (0.315 if female else 0.370), D * (0.310 if female else 0.365), -0.004 * scale),
+            (1.00, y_neck, W * (0.365 if female else 0.425), D * (0.350 if female else 0.405), -0.004 * scale),
         ]
 
         def sample_prof(v: float):
@@ -561,7 +561,6 @@ class SculptModel:
         for iv in range(segs_v + 1):
             v = iv / segs_v
             y_base, rx, rz, zs = sample_prof(v)
-            # Smooth neck-to-head skin weight transition
             w_neck = smoothstep(0.80, 0.96, v)
             j4 = (j_head, j_neck, 0, 0)
             w4 = (1.0 - w_neck, w_neck, 0.0, 0.0)
@@ -571,70 +570,65 @@ class SculptModel:
                 u = iu / segs_u
                 du = u - 0.5
                 adu = abs(du)
-                ang = du * TAU  # ang = 0 -> +Z (exact front of face!)
+                ang = du * TAU
                 sa, ca = math.sin(ang), math.cos(ang)
 
-                # Base elliptical head point
                 px = sa * rx
                 pz = zs + ca * rz
                 py = y_base
 
-                # Flatten the front face plane very slightly so features read naturally (not spherical!)
-                front_mask = max(0.0, ca) ** 1.6
                 if 0.25 < v < 0.80:
-                    # Cheek taper toward oval chin for female, smooth noble jawline for male (no sharp cheek spikes!)
                     if not female:
-                        jaw_corner = math.exp(-(((adu - 0.160) / 0.085) ** 2) - (((v - 0.72) / 0.075) ** 2))
-                        px += (1.0 if du >= 0 else -1.0) * jaw_corner * 0.005 * scale
-                        pz += jaw_corner * 0.004 * scale
+                        jaw_corner = math.exp(-(((adu - 0.165) / 0.082) ** 2) - (((v - 0.72) / 0.072) ** 2))
+                        px += (1.0 if du >= 0 else -1.0) * jaw_corner * 0.0045 * scale
+                        pz += jaw_corner * 0.0035 * scale
 
-                    # 1. Brow ridge prominence
-                    brow = math.exp(-(((v - 0.442) / 0.032) ** 2)) * smoothstep(0.16, 0.05, adu)
-                    pz += brow * (0.006 if female else 0.011) * scale
+                    # 1. Sculpted Brow Ridge
+                    brow = math.exp(-(((v - 0.440) / 0.028) ** 2)) * smoothstep(0.16, 0.045, adu)
+                    pz += brow * (0.0055 if female else 0.0105) * scale
 
-                    # 2. Recessed eye sockets (orbits) + sculpted upper/lower eyelid folds!
-                    orbit = math.exp(-(((adu - 0.072) / 0.044) ** 2) - (((v - 0.498) / 0.038) ** 2))
-                    pz -= orbit * (0.014 if female else 0.017) * scale
-                    eyeball_swell = math.exp(-(((adu - 0.072) / 0.024) ** 2) - (((v - 0.502) / 0.017) ** 2))
-                    upper_lid = math.exp(-(((adu - 0.072) / 0.030) ** 2) - (((v - 0.484) / 0.009) ** 2))
-                    pz += (eyeball_swell * 0.008 + upper_lid * 0.0045) * scale
+                    # 2. Deep Recessed Eye Orbits + Crisp Upper/Lower Eyelids!
+                    orbit = math.exp(-(((adu - 0.071) / 0.042) ** 2) - (((v - 0.498) / 0.036) ** 2))
+                    pz -= orbit * (0.013 if female else 0.016) * scale
+                    eyeball_swell = math.exp(-(((adu - 0.071) / 0.023) ** 2) - (((v - 0.502) / 0.016) ** 2))
+                    upper_lid = math.exp(-(((adu - 0.071) / 0.029) ** 2) - (((v - 0.483) / 0.008) ** 2))
+                    lower_lid = math.exp(-(((adu - 0.071) / 0.026) ** 2) - (((v - 0.520) / 0.008) ** 2))
+                    pz += (eyeball_swell * 0.0075 + upper_lid * 0.0048 + lower_lid * 0.0022) * scale
 
-                    # 3. Sculpted Nose (bridge -> tip -> nostril wings -> sub-nasal philtrum drop)
-                    nose_bridge = math.exp(-((adu / 0.020) ** 2)) * smoothstep(0.45, 0.53, v) * smoothstep(0.645, 0.59, v)
-                    nose_tip = math.exp(-((adu / 0.022) ** 2) - (((v - 0.600) / 0.026) ** 2))
-                    nostril_wing = math.exp(-(((adu - 0.026) / 0.014) ** 2) - (((v - 0.612) / 0.016) ** 2))
-                    pz += (nose_bridge * 0.015 + nose_tip * (0.016 if female else 0.020) + nostril_wing * 0.007) * scale
-                    py -= nose_tip * 0.004 * scale
+                    # 3. Sculpted Nose Bridge, Tip & Nostril Alae
+                    nose_bridge = math.exp(-((adu / 0.018) ** 2)) * smoothstep(0.45, 0.52, v) * smoothstep(0.64, 0.59, v)
+                    nose_tip = math.exp(-((adu / 0.020) ** 2) - (((v - 0.600) / 0.024) ** 2))
+                    nostril_wing = math.exp(-(((adu - 0.024) / 0.013) ** 2) - (((v - 0.612) / 0.015) ** 2))
+                    pz += (nose_bridge * 0.0135 + nose_tip * (0.0145 if female else 0.0185) + nostril_wing * 0.0065) * scale
+                    py -= nose_tip * 0.0035 * scale
 
-                    # 4. Zygomatic Cheekbones (warm lifted planes)
-                    cheek = math.exp(-(((adu - 0.118) / 0.058) ** 2) - (((v - 0.578) / 0.052) ** 2))
-                    pz += cheek * 0.008 * scale
-                    px += (1.0 if du >= 0 else -1.0) * cheek * 0.005 * scale
+                    # 4. Sculpted Zygomatic Cheekbones
+                    cheek = math.exp(-(((adu - 0.116) / 0.056) ** 2) - (((v - 0.576) / 0.050) ** 2))
+                    pz += cheek * 0.0075 * scale
+                    px += (1.0 if du >= 0 else -1.0) * cheek * 0.0045 * scale
 
-                    # 5. Sculpted Upper & Lower Lips + mouth crease
-                    lip_u = math.exp(-((adu / 0.036) ** 2) - (((v - 0.686) / 0.012) ** 2))
-                    lip_l = math.exp(-((adu / 0.032) ** 2) - (((v - 0.706) / 0.013) ** 2))
-                    mouth_crease = math.exp(-((adu / 0.038) ** 2) - (((v - 0.695) / 0.005) ** 2))
-                    pz += (lip_u * 0.009 + lip_l * 0.010 - mouth_crease * 0.006) * scale
+                    # 5. Crisp Cupid's-Bow Upper & Lower Lips + Mouth Crease
+                    lip_u = math.exp(-((adu / 0.034) ** 2) - (((v - 0.686) / 0.011) ** 2))
+                    lip_l = math.exp(-((adu / 0.031) ** 2) - (((v - 0.706) / 0.012) ** 2))
+                    mouth_crease = math.exp(-((adu / 0.036) ** 2) - (((v - 0.695) / 0.0045) ** 2))
+                    pz += (lip_u * 0.0085 + lip_l * 0.0095 - mouth_crease * 0.0058) * scale
 
-                    # 6. Sculpted Chin
-                    chin = math.exp(-((adu / 0.044) ** 2) - (((v - 0.768) / 0.032) ** 2))
-                    pz += chin * (0.010 if female else 0.015) * scale
-                    py -= chin * 0.005 * scale
+                    # 6. Refined Sculpted Chin & Mentolabial Hollow
+                    chin = math.exp(-((adu / 0.042) ** 2) - (((v - 0.768) / 0.030) ** 2))
+                    pz += chin * (0.009 if female else 0.014) * scale
+                    py -= chin * 0.004 * scale
+                    hollow = math.exp(-((adu / 0.034) ** 2) - (((v - 0.730) / 0.015) ** 2))
+                    pz -= hollow * 0.0055 * scale
 
-                    # 7. Under-lip mentolabial hollow
-                    hollow = math.exp(-((adu / 0.036) ** 2) - (((v - 0.730) / 0.016) ** 2))
-                    pz -= hollow * 0.006 * scale
-
-                    # 8. Occiput (rounded back of cranium)
+                    # 7. Rounded Cranium Occiput
                     if ca < 0:
                         occ = math.exp(-(((v - 0.36) / 0.18) ** 2)) * (-ca)
-                        pz -= occ * 0.012 * scale
+                        pz -= occ * 0.010 * scale
 
-                # Smooth subtle sculpted ears tucked naturally behind temples (zero cheek poke!)
-                ear = math.exp(-(((adu - 0.270) / 0.032) ** 2) - (((v - 0.575) / 0.062) ** 2))
-                px += (1.0 if du >= 0 else -1.0) * ear * 0.007 * scale
-                pz -= ear * 0.004 * scale
+                # Subtle sculpted ears behind temples
+                ear = math.exp(-(((adu - 0.270) / 0.030) ** 2) - (((v - 0.575) / 0.060) ** 2))
+                px += (1.0 if du >= 0 else -1.0) * ear * 0.006 * scale
+                pz -= ear * 0.0035 * scale
 
                 nrm = v_norm((sa, (0.5 - v) * 0.6, ca))
                 row.append(sm.add_v((px, py, pz), nrm, (u, v), j4, w4, sg=sg))
@@ -644,6 +638,200 @@ class SculptModel:
             r0, r1 = grid[iv], grid[iv + 1]
             for iu in range(segs_u):
                 sm.add_quad(r0[iu], r0[iu + 1], r1[iu + 1], r1[iu])
+
+    # -----------------------------------------------------------------------
+    # 2b. AAA 3D Sculpted Tang/Ming Ming-Guang Plate Cuirass (立领护项 + 明光双镜胸甲 + 四层腹甲叠片)
+    #     Replaces flat wallpaper barrel torsos with real 3D layered metallic relief like preview.jpg!
+    # -----------------------------------------------------------------------
+    def add_mingguang_cuirass(
+        self,
+        plate_mat: str,
+        armor_mat: str,
+        gold_mat: str,
+        gem_mat: str,
+        hip_y: float,
+        spine_y: float,
+        chest_y: float,
+        neck_y: float,
+        scale: float,
+        female: bool = False,
+        heavy: bool = False,
+        king: bool = False,
+    ):
+        s = scale
+        J = self.J
+        jc = (J["Chest"], 0, 0, 0)
+        broad = 0.90 if female else (1.20 if heavy else (1.10 if king else 1.02))
+
+        # 1. Snug Contoured Imperial Armored Gorget Collar (贴颈护项 — ZERO hollow soup-can gap!)
+        neck_rx = (0.056 if female else 0.068) * s
+        neck_rz = (0.056 if female else 0.066) * s
+        gorget_rings = [
+            (0.0, chest_y + 0.080 * s, 0.002 * s, 0.192 * s * broad, 0.124 * s),
+            (0.0, neck_y - 0.038 * s, 0.000 * s, 0.118 * s, 0.098 * s),
+            (0.0, neck_y - 0.012 * s, -0.004 * s, neck_rx, neck_rz),
+        ]
+        self.add_loft(
+            plate_mat,
+            gorget_rings,
+            24,
+            lambda _y, t: ((J["Chest"], J["Neck"], 0, 0), (1.0 - t * 0.35, t * 0.35, 0, 0)),
+            cap_bottom=False,
+            cap_top=True,
+        )
+        # Sculpted rounded gold collar ring hugging base of neck seamlessly!
+        collar_pts = []
+        for ic in range(17):
+            a = (ic / 16.0) * TAU
+            collar_pts.append((math.sin(a) * (neck_rx + 0.004 * s), neck_y - 0.012 * s, -0.004 * s + math.cos(a) * (neck_rz + 0.004 * s), 0.011 * s, 0.011 * s))
+        self.add_tube_along_curve(gold_mat, collar_pts, 7, lambda _t: ((J["Chest"], J["Neck"], 0, 0), (0.65, 0.35, 0, 0)), cap_start=False, cap_end=False)
+        # Beveled gold V-collar clavicle filigree trim (signature preview.jpg armor filigree!)
+        v_collar = [
+            (-0.156 * s * broad, chest_y + 0.102 * s, 0.062 * s, 0.012 * s, 0.012 * s),
+            (-0.084 * s * broad, chest_y + 0.078 * s, 0.130 * s, 0.012 * s, 0.012 * s),
+            (0.0, chest_y + 0.036 * s, (0.146 if female else 0.156) * s, 0.014 * s, 0.014 * s),
+            (+0.084 * s * broad, chest_y + 0.078 * s, 0.130 * s, 0.012 * s, 0.012 * s),
+            (+0.156 * s * broad, chest_y + 0.102 * s, 0.062 * s, 0.012 * s, 0.012 * s),
+        ]
+        self.add_tube_along_curve(gold_mat, catmull_rom_sample(v_collar, 2), 8, lambda _t: (jc, (1, 0, 0, 0)))
+
+        # 2. Raised 3D Sculpted Breastplate Shell (前胸明光甲片 + 中央龙脊棱线)
+        bp_rows = []
+        for ir in range(6):
+            tv = ir / 5.0
+            py = lerp(chest_y + 0.105 * s, spine_y + 0.065 * s, tv)
+            w_rad = lerp(0.172, 0.128 if female else 0.152, tv) * s * broad
+            z_rad = lerp(0.134, 0.116 if female else 0.132, tv) * s
+            row = []
+            for ic in range(11):
+                u = (ic / 10.0) * 2.0 - 1.0  # -1..+1
+                ang = u * 1.28
+                sa, ca = math.sin(ang), math.cos(ang)
+                # Sculpted anatomical breastplate dome + center keel ridge!
+                keel = (1.0 - abs(u)) * 0.016 * s * (1.0 - tv * 0.3)
+                bust_lobe = 0.0
+                if female and 0.15 < tv < 0.78:
+                    bust_lobe = math.exp(-(((abs(u) - 0.38) / 0.24) ** 2)) * math.sin((tv - 0.15) / 0.63 * math.pi) * 0.030 * s
+                elif not female and 0.10 < tv < 0.70:
+                    bust_lobe = math.exp(-(((abs(u) - 0.38) / 0.28) ** 2)) * math.sin((tv - 0.10) / 0.60 * math.pi) * 0.018 * s
+                row.append((sa * w_rad, py - (1.0 - u * u) * 0.022 * s * tv, ca * z_rad + keel + bust_lobe + 0.012 * s))
+            bp_rows.append(row)
+        self.add_thick_sheet(
+            plate_mat,
+            bp_rows,
+            lambda tv: ((J["Chest"], J["Spine"], 0, 0), (max(0.45, 1.0 - tv * 0.55), min(0.55, tv * 0.55), 0, 0)),
+            thickness=0.016 * s,
+            uv_repeat_u=1.0,
+            uv_repeat_v=1.0,
+        )
+        # Raised 3D Gilded Filigree Frame along breastplate bottom V-arch & vertical sternum dragon ridge!
+        self.add_tube_along_curve(gold_mat, [(*p, 0.012 * s, 0.012 * s) for p in bp_rows[-1]], 7, lambda _t: ((J["Chest"], J["Spine"], 0, 0), (0.55, 0.45, 0, 0)))
+        sternum = [(*bp_rows[ir][5], 0.011 * s, 0.012 * s) for ir in range(6)]
+        self.add_tube_along_curve(gold_mat, sternum, 7, lambda tv: ((J["Chest"], J["Spine"], 0, 0), (1.0 - tv * 0.45, tv * 0.45, 0, 0)))
+        # Majestic Central Ming-Guang Imperial Heart-Mirror Medallion + Sweeping Gilded Harness Straps!
+        cp = bp_rows[2][5]
+        med_r = (0.046 if female else (0.068 if (heavy or king) else 0.058)) * s
+        self.add_sphere(gold_mat, (cp[0], cp[1], cp[2] + 0.012 * s), (med_r, med_r * 1.04, 0.022 * s), jc, segs_u=16, segs_v=10)
+        self.add_sphere(gem_mat, (cp[0], cp[1], cp[2] + 0.028 * s), (med_r * 0.48, med_r * 0.54, 0.015 * s), jc, segs_u=12, segs_v=8)
+        if not female:
+            # Diagonal gilded imperial harness straps framing the chest cuirass!
+            for side in (-1.0, 1.0):
+                h_strap = [
+                    (side * 0.145 * s * broad, chest_y + 0.105 * s, 0.068 * s, 0.012 * s, 0.009 * s),
+                    (side * 0.075 * s * broad, cp[1] + 0.03 * s, cp[2] + 0.004 * s, 0.011 * s, 0.009 * s),
+                    (side * 0.024 * s, cp[1], cp[2] + 0.012 * s, 0.010 * s, 0.008 * s),
+                ]
+                self.add_tube_along_curve(gold_mat, h_strap, 6, lambda _t: (jc, (1, 0, 0, 0)))
+
+        # 3. Four Overlapping 3D Articulated Horizontal Abdomen Plate Lames (四层叠片腹甲 — crisp horizontal highlights!)
+        for li in range(4):
+            lt = li / 3.0
+            ly = lerp(spine_y + 0.075 * s, hip_y + 0.025 * s, lt)
+            rx_l = lerp(0.120 if female else 0.148, 0.132 if female else 0.158, lt) * s * broad
+            rz_l = lerp(0.106 if female else 0.124, 0.114 if female else 0.130, lt) * s
+            lame_rows = []
+            for ir in range(3):
+                rt = ir / 2.0
+                row = []
+                for ic in range(13):
+                    u = (ic / 12.0) * 2.0 - 1.0
+                    ang = u * 1.95
+                    flare = 1.0 + rt * 0.08
+                    dip = -(1.0 - min(1.0, abs(u) * 1.3)) * 0.018 * s
+                    row.append((math.sin(ang) * rx_l * flare, ly - rt * 0.048 * s + dip, math.cos(ang) * rz_l * flare + 0.008 * s))
+                lame_rows.append(row)
+            self.add_thick_sheet(
+                plate_mat if li % 2 == 0 else armor_mat,
+                lame_rows,
+                lambda _tv, w=lt: ((J["Spine"], J["Hips"], 0, 0), (max(0.25, 1.0 - w * 0.7), min(0.75, w * 0.7), 0, 0)),
+                thickness=0.012 * s,
+                uv_repeat_u=1.6,
+                uv_repeat_v=0.45,
+            )
+            self.add_tube_along_curve(
+                gold_mat,
+                [(*p, 0.0075 * s, 0.0075 * s) for p in lame_rows[-1]],
+                6,
+                lambda _t, w=lt: ((J["Spine"], J["Hips"], 0, 0), (max(0.25, 1.0 - w * 0.7), min(0.75, w * 0.7), 0, 0)),
+            )
+
+    # -----------------------------------------------------------------------
+    # 2c. Sculpted Articulated Armored Gauntlet Hand (Palm + Knuckles + Thumb + 4 Curled Fingers!)
+    #     Eliminates ball/mitten hands completely!
+    # -----------------------------------------------------------------------
+    def add_sculpted_hand(
+        self,
+        hand_mat: str,
+        gold_mat: str,
+        side: float,  # +1 = Left (+X), -1 = Right (-X)
+        pos: tuple[float, float, float],
+        scale: float,
+        j_hand: int,
+        gripping: bool = True,
+    ):
+        hx, hy, hz = pos
+        s = scale
+        jh = (j_hand, 0, 0, 0)
+        # Sculpted metacarpal palm & armored backplate
+        self.add_beveled_box(hand_mat, (hx, hy - 0.022 * s, hz + 0.004 * s), (0.019 * s, 0.032 * s, 0.026 * s), jh)
+        # Gilded knuckle guard ridge across back of gauntlet!
+        self.add_tube_along_curve(
+            gold_mat,
+            [
+                (hx + side * 0.019 * s, hy - 0.044 * s, hz - 0.022 * s, 0.008 * s, 0.008 * s),
+                (hx + side * 0.022 * s, hy - 0.046 * s, hz + 0.004 * s, 0.009 * s, 0.009 * s),
+                (hx + side * 0.019 * s, hy - 0.044 * s, hz + 0.028 * s, 0.008 * s, 0.008 * s),
+            ],
+            6,
+            lambda _t: (jh, (1, 0, 0, 0)),
+        )
+        # Articulated Thumb curving inward around weapon shaft or poised gracefully
+        thumb_pts = [
+            (hx - side * 0.006 * s, hy - 0.016 * s, hz + 0.022 * s, 0.0095 * s, 0.0095 * s),
+            (hx - side * 0.020 * s, hy - 0.028 * s, hz + (0.042 if gripping else 0.036) * s, 0.008 * s, 0.008 * s),
+            (hx - side * (0.010 if gripping else 0.028) * s, hy - 0.042 * s, hz + (0.046 if gripping else 0.048) * s, 0.006 * s, 0.006 * s),
+        ]
+        self.add_tube_along_curve(hand_mat, thumb_pts, 6, lambda _t: (jh, (1, 0, 0, 0)))
+
+        # 4 Articulated Fingers (curled around hilt when gripping; graceful Wushu open-hand curve when free!)
+        for fi in range(4):
+            fz = hz + (-0.018 + fi * 0.013) * s
+            flen = (0.042 if fi in (1, 2) else 0.036) * s
+            if gripping:
+                f_pts = [
+                    (hx + side * 0.014 * s, hy - 0.046 * s, fz, 0.0072 * s, 0.0072 * s),
+                    (hx + side * 0.006 * s, hy - 0.046 * s - flen * 0.62, fz + 0.016 * s, 0.0062 * s, 0.0062 * s),
+                    (hx - side * 0.016 * s, hy - 0.042 * s - flen * 0.35, fz + 0.018 * s, 0.0052 * s, 0.0052 * s),
+                ]
+            else:
+                # Graceful poised open-hand / sword-finger silhouette (like Black Queen's left hand in preview.jpg!)
+                spread = (fi - 1.5) * 0.006 * s
+                f_pts = [
+                    (hx + side * 0.010 * s, hy - 0.048 * s, fz, 0.0068 * s, 0.0068 * s),
+                    (hx + side * 0.008 * s, hy - 0.048 * s - flen * 0.58, fz + spread + 0.006 * s, 0.0058 * s, 0.0058 * s),
+                    (hx - side * 0.004 * s, hy - 0.048 * s - flen * 1.05, fz + spread * 1.8 + 0.014 * s, 0.0042 * s, 0.0042 * s),
+                ]
+            self.add_tube_along_curve(hand_mat, f_pts, 6, lambda _t: (jh, (1, 0, 0, 0)))
 
     # -----------------------------------------------------------------------
     # 3. Sculpted Curved Layered Chinese Armor Pauldrons (吞肩兽 / 披膊)
@@ -665,8 +853,8 @@ class SculptModel:
         sx, sy, sz = sh_pos
         s = scale
         # Center of spherical deltoid cap sits slightly inside the shoulder joint so it merges seamlessly with torso!
-        cx = sx - side * 0.025 * s
-        cy = sy - 0.015 * s
+        cx = sx - side * 0.030 * s
+        cy = sy - 0.030 * s
         cz = sz
         r_base = (0.125 if heavy else 0.102) * s
 
@@ -746,8 +934,8 @@ class SculptModel:
             self.add_tube_along_curve(gold_mat, arch, 8, lambda _t: ((j_sh, j_chest, 0, 0), (0.7, 0.3, 0, 0)))
 
     # -----------------------------------------------------------------------
-    # 3a. Iconic 4-Panel Flared Ming/Tang Battle Armor Tassets (四片包边腿裙甲 + 腹吞甲)
-    #     Matches preview.jpg's bold flared A-line warrior waist silhouette!
+    # 3a. Iconic Layered 3D Scalloped/Feathered Ming/Tang Hip Faulds & Tassets
+    #     (分层鎏金叶状甲裙 — sculpted overlapping 3D feather-scales around waist like preview.jpg!)
     # -----------------------------------------------------------------------
     def add_layered_armor_tassets(
         self,
@@ -763,37 +951,72 @@ class SculptModel:
     ):
         s = scale
         J = self.J
-        t_len = (0.48 if female else (0.52 if heavy else 0.46)) * s
-        flare_x = 1.68 if female else (1.58 if heavy else 1.50)
-        flare_z = 1.55 if female else 1.48
 
-        # 1. Left & Right Curved Flared Outer Thigh Tasset Panels (左右外展甲裙) with 3D Gilded Borders!
+        # Tier 0: Sculpted Crown of Overlapping 3D Feathered/Leaf Waist Scales framing BOTH hips & back!
+        # Skip exact front center (pi == 0) so the central embroidered silk tabard hangs cleanly with ZERO overlap!
+        n_petals = 12
+        for pi in range(1, n_petals):
+            a_mid = (pi / n_petals) * TAU
+            # Skip exact back center slightly less so waist wraps 360 cleanly; longer on hips & sides!
+            sa_m, ca_m = math.sin(a_mid), math.cos(a_mid)
+            p_len = (0.24 if female else (0.27 if heavy else 0.23)) * s * (1.0 + 0.14 * abs(sa_m))
+            p_half = 0.29  # angular overlap between adjacent petals!
+            rows = []
+            for ir in range(5):
+                tv = ir / 4.0
+                py = hip_y + 0.04 * s - tv * p_len
+                # Tapered pointed feather/leaf blade profile!
+                w_tap = math.sin(max(0.08, (1.0 - tv * 0.72) * math.pi * 0.5))
+                flare = 1.08 + tv * (0.44 if female else 0.36)
+                rx_p = waist_rx * flare + (0.012 * s if pi % 2 else 0.0)
+                rz_p = waist_rz * flare + (0.012 * s if pi % 2 else 0.0)
+                row = []
+                for ic in range(5):
+                    u = (ic / 4.0) * 2.0 - 1.0
+                    a = a_mid + u * p_half * w_tap
+                    ridge_out = (1.0 - abs(u)) * 0.014 * s * (0.4 + 0.6 * tv)
+                    tip_drop = -(1.0 - u * u) * 0.036 * s * tv
+                    row.append((math.sin(a) * (rx_p + ridge_out), py + tip_drop, math.cos(a) * (rz_p + ridge_out)))
+                rows.append(row)
+
+            side_l = smoothstep(-0.3, 0.3, sa_m)
+            self.add_thick_sheet(
+                gold_mat if (female and pi % 2 == 0) else armor_mat,
+                rows,
+                lambda tv, sl=side_l: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.32, 1.0 - tv * 0.68), min(0.68, tv * 0.68) * sl, min(0.68, tv * 0.68) * (1.0 - sl), 0.0)),
+                thickness=0.013 * s,
+                uv_repeat_u=0.45,
+                uv_repeat_v=0.65,
+            )
+
+        # Tier 1: Curved Flared Side Thigh Tassets (左右外展腿裙甲) with 3D Gilded Borders!
+        t_len = (0.44 if female else (0.50 if heavy else 0.44)) * s
+        flare_x = 1.66 if female else (1.56 if heavy else 1.48)
+        flare_z = 1.50 if female else 1.44
         for side, j_th in ((+1.0, J["ThighL"]), (-1.0, J["ThighR"])):
             t_rows = []
             for ir in range(6):
                 tv = ir / 5.0
-                ty = hip_y + 0.03 * s - tv * t_len
+                ty = hip_y - 0.02 * s - tv * t_len
                 row = []
                 for ic in range(7):
                     tu = ic / 6.0
-                    ang = side * lerp(0.18, 2.66, tu)
-                    # Graceful flaring curve outward over hips (gives dramatic heroic silhouette, zero hip gap!)
+                    # Leave graceful front-thigh opening on female/king so armored knee-greaves show when striding!
+                    ang = side * lerp(0.54 if female else 0.32, 2.58, tu)
                     flare = 1.0 + (tv ** 0.85) * (flare_x - 1.0)
-                    rad_x = waist_rx * 1.13 * flare
-                    rad_z = waist_rz * 1.13 * (1.0 + (tv ** 0.85) * (flare_z - 1.0))
-                    # Pointed Chinese palace-armor lower hem scallop!
-                    hem_dip = -0.045 * s * math.sin(tu * math.pi) * tv
+                    rad_x = waist_rx * 1.10 * flare
+                    rad_z = waist_rz * 1.10 * (1.0 + (tv ** 0.85) * (flare_z - 1.0))
+                    hem_dip = -0.048 * s * math.sin(tu * math.pi) * tv
                     row.append((math.sin(ang) * rad_x, ty + hem_dip, math.cos(ang) * rad_z))
                 t_rows.append(row)
             self.add_thick_sheet(
                 armor_mat,
                 t_rows,
                 lambda tv, jt=j_th: ((J["Hips"], jt, 0, 0), (max(0.18, 1.0 - tv * 0.82), min(0.82, tv * 0.82), 0, 0)),
-                thickness=0.018 * s,
-                uv_repeat_u=1.4,
-                uv_repeat_v=1.2,
+                thickness=0.016 * s,
+                uv_repeat_u=1.3,
+                uv_repeat_v=1.1,
             )
-            # Crisp 3D Gilded Metal Frame along bottom, front, & rear borders of every tasset!
             for border in (
                 [t_rows[-1][c] for c in range(7)],
                 [t_rows[r][0] for r in range(6)],
@@ -801,60 +1024,31 @@ class SculptModel:
             ):
                 self.add_tube_along_curve(
                     gold_mat,
-                    [(*p, 0.011 * s, 0.011 * s) for p in border],
+                    [(*p, 0.010 * s, 0.010 * s) for p in border],
                     6,
                     lambda t, jt=j_th: ((J["Hips"], jt, 0, 0), (max(0.2, 1.0 - t * 0.75), min(0.8, t * 0.75), 0, 0)),
                 )
 
-        # 2. Central Sculpted Pointed Armored Front Tasset (前裆鱼鳞护甲 + 金边) + Flowing Sash Underlayer!
-        fa_rows = []
-        fa_len = (0.44 if female else 0.42) * s
-        for ir in range(6):
-            tv = ir / 5.0
-            ay = hip_y + 0.02 * s - tv * fa_len
-            # Pointed pentagon/lotus front armor plate (matches preview.jpg White & Black Queen center tasset!)
-            aw = (0.105 + 0.028 * math.sin(tv * math.pi * 0.75) - 0.055 * (tv ** 2.2)) * s
-            az = waist_rz + 0.028 * s + tv * 0.088 * s
-            row = []
-            for ic in range(5):
-                u = (ic / 4.0) * 2.0 - 1.0
-                row.append((u * aw, ay - (1.0 - u * u) * 0.032 * s * tv, az - (u * u) * 0.018 * s))
-            fa_rows.append(row)
-        self.add_thick_sheet(
-            armor_mat,
-            fa_rows,
-            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.32, 1.0 - tv * 0.56), tv * 0.28, tv * 0.28, 0.0)),
-            thickness=0.016 * s,
-            uv_repeat_u=0.8,
-            uv_repeat_v=1.1,
-        )
-        # Gilded perimeter trim on central front armor plate
-        for border in (
-            [fa_rows[-1][c] for c in range(5)],
-            [fa_rows[r][0] for r in range(6)],
-            [fa_rows[r][-1] for r in range(6)],
-        ):
-            self.add_tube_along_curve(
-                gold_mat,
-                [(*p, 0.010 * s, 0.010 * s) for p in border],
-                6,
-                lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.35, 1.0 - tv * 0.5), tv * 0.25, tv * 0.25, 0.0)),
-            )
-
-        # Flowing embroidered silk battle sash peeking beneath front armor plate!
+        # Tier 2: Sleek Pointed Center Front Tasset Tabard (前裆绣锦战裙带 — narrow enough to reveal armored legs!)
         ap_rows = []
-        ap_len = (0.60 if female else 0.54) * s
+        ap_len = (0.56 if female else 0.50) * s
         for ir in range(6):
             tv = ir / 5.0
             ay = hip_y - 0.02 * s - tv * ap_len
-            aw = (0.082 + tv * 0.048) * s
-            az = waist_rz + 0.012 * s + tv * 0.072 * s
-            ap_rows.append([(-aw, ay, az - 0.012 * s), (0.0, ay - 0.020 * s * tv, az + 0.008 * s), (aw, ay, az - 0.012 * s)])
+            aw = (0.068 + tv * 0.026) * s * (1.0 - 0.25 * (tv ** 2.4))
+            az = waist_rz + 0.022 * s + tv * 0.070 * s
+            ap_rows.append([(-aw, ay, az - 0.010 * s), (0.0, ay - 0.026 * s * tv, az + 0.010 * s), (aw, ay, az - 0.010 * s)])
         self.add_thick_sheet(
             accent_mat,
             ap_rows,
-            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.28, 1.0 - tv * 0.60), tv * 0.30, tv * 0.30, 0.0)),
+            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.32, 1.0 - tv * 0.56), tv * 0.28, tv * 0.28, 0.0)),
             thickness=0.011 * s,
+        )
+        self.add_tube_along_curve(
+            gold_mat,
+            [(*p, 0.008 * s, 0.008 * s) for p in ap_rows[-1]],
+            6,
+            lambda _t: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (0.4, 0.3, 0.3, 0.0)),
         )
 
     # -----------------------------------------------------------------------

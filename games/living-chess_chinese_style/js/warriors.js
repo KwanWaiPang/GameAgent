@@ -18,19 +18,19 @@ const TEXTURED_MATS = {
   face_f_w: { clamp: true, normalScale: 0.6, envI: 0.8, physical: false, fbColor: 0xebd0b8, fbMetal: 0.0, fbRough: 0.52 },
   face_m_b: { clamp: true, normalScale: 0.75, envI: 0.75, physical: false, fbColor: 0xd4aa8a, fbMetal: 0.0, fbRough: 0.58 },
   face_f_b: { clamp: true, normalScale: 0.65, envI: 0.8, physical: false, fbColor: 0xe0bca2, fbMetal: 0.0, fbRough: 0.54 },
-  armor_w: { clamp: false, normalScale: 1.25, envI: 1.45, physical: true, clearcoat: 0.38, clearcoatRoughness: 0.22, fbColor: 0xe6dac0, fbMetal: 0.52, fbRough: 0.34 },
-  armor_b: { clamp: false, normalScale: 1.35, envI: 1.55, physical: true, clearcoat: 0.42, clearcoatRoughness: 0.2, fbColor: 0x262932, fbMetal: 0.78, fbRough: 0.32 },
-  shield_w: { clamp: true, normalScale: 1.2, envI: 1.35, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.24, fbColor: 0xdfcfad, fbMetal: 0.45, fbRough: 0.36 },
-  shield_b: { clamp: true, normalScale: 1.3, envI: 1.45, physical: true, clearcoat: 0.32, clearcoatRoughness: 0.25, emberGlow: true, fbColor: 0x2c1b1c, fbMetal: 0.72, fbRough: 0.38 },
-  shield_tower_w: { clamp: true, normalScale: 1.25, envI: 1.4, physical: true, clearcoat: 0.38, clearcoatRoughness: 0.22, fbColor: 0xd9cba8, fbMetal: 0.48, fbRough: 0.32 },
-  shield_tower_b: { clamp: true, normalScale: 1.35, envI: 1.5, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.24, emberGlow: true, fbColor: 0x252024, fbMetal: 0.78, fbRough: 0.32 },
-  blade_steel: { clamp: false, normalScale: 0.75, envI: 2.0, physical: true, clearcoat: 0.55, clearcoatRoughness: 0.08, fbColor: 0xdbe3eb, fbMetal: 0.94, fbRough: 0.16 },
-  blade_gold: { clamp: false, normalScale: 0.75, envI: 1.85, physical: true, clearcoat: 0.6, clearcoatRoughness: 0.1, emissive: 0xffd268, emissiveI: 0.42, fbColor: 0xf4d480, fbMetal: 0.9, fbRough: 0.18 },
-  blade_crimson: { clamp: false, normalScale: 0.8, envI: 1.8, physical: true, clearcoat: 0.5, clearcoatRoughness: 0.12, emberGlow: true, fbColor: 0x452224, fbMetal: 0.86, fbRough: 0.22 },
-  ivory_plate: { clamp: false, normalScale: 0.85, envI: 1.35, physical: true, clearcoat: 0.55, clearcoatRoughness: 0.16, fbColor: 0xefe6d4, fbMetal: 0.26, fbRough: 0.26 },
-  obsidian_plate: { clamp: false, normalScale: 0.95, envI: 1.65, physical: true, clearcoat: 0.62, clearcoatRoughness: 0.15, fbColor: 0x1e2028, fbMetal: 0.82, fbRough: 0.24 },
-  gold_w: { clamp: false, normalScale: 1.1, envI: 1.75, physical: true, clearcoat: 0.45, clearcoatRoughness: 0.16, fbColor: 0xdcb052, fbMetal: 0.9, fbRough: 0.24 },
-  gold_b: { clamp: false, normalScale: 1.1, envI: 1.55, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.22, fbColor: 0xb6813e, fbMetal: 0.86, fbRough: 0.3 },
+  armor_w: { clamp: false, normalScale: 1.35, envI: 1.85, physical: true, clearcoat: 0.46, clearcoatRoughness: 0.16, fbColor: 0xcab07e, fbMetal: 0.80, fbRough: 0.24 },
+  armor_b: { clamp: false, normalScale: 1.42, envI: 2.05, physical: true, clearcoat: 0.54, clearcoatRoughness: 0.14, fbColor: 0x161820, fbMetal: 0.90, fbRough: 0.22 },
+  shield_w: { clamp: true, normalScale: 1.25, envI: 1.55, physical: true, clearcoat: 0.40, clearcoatRoughness: 0.20, fbColor: 0xdfcfad, fbMetal: 0.52, fbRough: 0.30 },
+  shield_b: { clamp: true, normalScale: 1.35, envI: 1.65, physical: true, clearcoat: 0.38, clearcoatRoughness: 0.22, emberGlow: true, fbColor: 0x20181c, fbMetal: 0.82, fbRough: 0.28 },
+  shield_tower_w: { clamp: true, normalScale: 1.30, envI: 1.60, physical: true, clearcoat: 0.42, clearcoatRoughness: 0.20, fbColor: 0xd9cba8, fbMetal: 0.55, fbRough: 0.28 },
+  shield_tower_b: { clamp: true, normalScale: 1.38, envI: 1.75, physical: true, clearcoat: 0.42, clearcoatRoughness: 0.20, emberGlow: true, fbColor: 0x1c1a20, fbMetal: 0.86, fbRough: 0.26 },
+  blade_steel: { clamp: false, normalScale: 0.75, envI: 2.25, physical: true, clearcoat: 0.65, clearcoatRoughness: 0.06, fbColor: 0xdbe3eb, fbMetal: 0.96, fbRough: 0.14 },
+  blade_gold: { clamp: false, normalScale: 0.75, envI: 2.05, physical: true, clearcoat: 0.65, clearcoatRoughness: 0.08, emissive: 0xffd268, emissiveI: 0.48, fbColor: 0xf4d480, fbMetal: 0.92, fbRough: 0.16 },
+  blade_crimson: { clamp: false, normalScale: 0.80, envI: 2.00, physical: true, clearcoat: 0.58, clearcoatRoughness: 0.10, emberGlow: true, fbColor: 0x301c22, fbMetal: 0.90, fbRough: 0.18 },
+  ivory_plate: { clamp: false, normalScale: 0.90, envI: 1.80, physical: true, clearcoat: 0.56, clearcoatRoughness: 0.14, fbColor: 0xd4be92, fbMetal: 0.82, fbRough: 0.20 },
+  obsidian_plate: { clamp: false, normalScale: 1.00, envI: 2.18, physical: true, clearcoat: 0.66, clearcoatRoughness: 0.12, fbColor: 0x14161e, fbMetal: 0.94, fbRough: 0.18 },
+  gold_w: { clamp: false, normalScale: 1.10, envI: 2.05, physical: true, clearcoat: 0.52, clearcoatRoughness: 0.14, fbColor: 0xdfb456, fbMetal: 0.95, fbRough: 0.18 },
+  gold_b: { clamp: false, normalScale: 1.10, envI: 1.98, physical: true, clearcoat: 0.48, clearcoatRoughness: 0.16, fbColor: 0x8e8680, fbMetal: 0.94, fbRough: 0.20 },
   robe_w: { clamp: false, normalScale: 0.9, envI: 0.85, physical: false, fbColor: 0xf0e9da, fbMetal: 0.04, fbRough: 0.72 },
   robe_b: { clamp: false, normalScale: 0.9, envI: 0.9, physical: false, fbColor: 0x5c181a, fbMetal: 0.06, fbRough: 0.7 },
   accent_w: { clamp: false, normalScale: 0.95, envI: 0.95, physical: false, fbColor: 0x1e5c45, fbMetal: 0.08, fbRough: 0.64 },
@@ -62,6 +62,8 @@ const CLIP_ALIASES = {
   heavyslam: ["heavyslam", "attack2", "attack1"],
   cast: ["cast", "attack1"],
   defend: ["defend", "idle"],
+  bladelock: ["bladelock", "defend", "ready"],
+  parryimpact: ["parryimpact", "stagger", "defend"],
   stagger: ["stagger", "hit"],
   fall: ["fall", "death"],
   kneel: ["kneel", "fall"],
@@ -76,6 +78,7 @@ const ONE_SHOT_POSES = new Set([
   "spinslash",
   "heavyslam",
   "cast",
+  "parryimpact",
   "stagger",
   "fall",
   "kneel",
@@ -685,7 +688,9 @@ export class WarriorPiece {
     this.mixer = null;
     this.actions = {};
     this.activeAction = null;
+    this.weaponBase = null;
     this.weaponTip = null;
+    this.secBones = null;
     this.modelRoot = null;
     this.animSpeedScale = 1.0;
 
@@ -717,7 +722,19 @@ export class WarriorPiece {
       this.rig.add(figure);
       this.modelRoot = figure;
 
+      this.weaponBase = figure.getObjectByName("Weapon") || null;
       this.weaponTip = figure.getObjectByName("WeaponTip") || null;
+      this.secBones = {
+        cape1: figure.getObjectByName("Cape1") || null,
+        cape2: figure.getObjectByName("Cape2") || null,
+        cape3: figure.getObjectByName("Cape3") || null,
+        hair1: figure.getObjectByName("Hair1") || null,
+        hair2: figure.getObjectByName("Hair2") || null,
+        plumeL: figure.getObjectByName("PlumeL") || null,
+        plumeR: figure.getObjectByName("PlumeR") || null,
+        horseTail: figure.getObjectByName("HorseTail") || null,
+        head: figure.getObjectByName("Head") || null,
+      };
 
       this.mixer = new THREE.AnimationMixer(figure);
       for (const [poseKey, clip] of Object.entries(tpl.clips)) {
@@ -845,14 +862,62 @@ export class WarriorPiece {
     return this.root.getWorldPosition(out).add(new THREE.Vector3(0, 1.35, 0));
   }
 
+  getWeaponBaseWorldPosition(out = new THREE.Vector3()) {
+    if (this.weaponBase) {
+      this.root.updateMatrixWorld(true);
+      return this.weaponBase.getWorldPosition(out);
+    }
+    return this.root.getWorldPosition(out).add(new THREE.Vector3(0, 0.95, 0));
+  }
+
   setAnimSpeed(scale) {
     this.animSpeedScale = Math.max(0, scale);
   }
 
-  update(_time, dt) {
+  update(time, dt) {
     this.poseTime += dt * this.animSpeedScale;
     if (this.mixer && this.pose !== "statue") {
       this.mixer.update(dt * this.animSpeedScale);
+
+      // Additive real-time Highland Pass wind flutter on capes, plumes, hair & horse tail
+      // Smoothly freezes as petrifyAmount -> 1 so fallen warriors turn to solid terracotta mid-breeze!
+      const live = Math.max(0, 1 - this.petrifyAmount * 1.15);
+      const sb = this.secBones;
+      if (sb && live > 0.01) {
+        const ph = time * 2.7 + this.phaseSeed * 4.3;
+        const windAmp = (this.pose === "charge" ? 1.85 : this.pose === "walk" ? 1.35 : 1.0) * live;
+        if (sb.cape1) {
+          sb.cape1.rotation.x += Math.sin(ph) * 0.055 * windAmp;
+          sb.cape1.rotation.z += Math.cos(ph * 0.85) * 0.035 * windAmp;
+        }
+        if (sb.cape2) {
+          sb.cape2.rotation.x += Math.sin(ph - 0.95) * 0.085 * windAmp;
+          sb.cape2.rotation.z += Math.cos(ph * 0.85 - 0.95) * 0.055 * windAmp;
+        }
+        if (sb.cape3) {
+          sb.cape3.rotation.x += Math.sin(ph - 1.85) * 0.115 * windAmp;
+          sb.cape3.rotation.z += Math.cos(ph * 0.85 - 1.85) * 0.075 * windAmp;
+        }
+        if (sb.hair1) sb.hair1.rotation.x += Math.sin(ph * 1.15 - 0.4) * 0.045 * windAmp;
+        if (sb.hair2) sb.hair2.rotation.z += Math.cos(ph * 1.05 - 1.1) * 0.065 * windAmp;
+        if (sb.plumeL) {
+          sb.plumeL.rotation.x += Math.sin(ph * 1.45) * 0.075 * windAmp;
+          sb.plumeL.rotation.z += Math.cos(ph * 1.1) * 0.045 * windAmp;
+        }
+        if (sb.plumeR) {
+          sb.plumeR.rotation.x += Math.sin(ph * 1.45 + 0.5) * 0.075 * windAmp;
+          sb.plumeR.rotation.z -= Math.cos(ph * 1.1 + 0.5) * 0.045 * windAmp;
+        }
+        if (sb.horseTail) {
+          sb.horseTail.rotation.z += Math.sin(ph * 0.9) * 0.095 * windAmp;
+        }
+        // Subtle independent battlefield head-scan on Idle so all 32 warriors feel genuinely alive!
+        if (sb.head && this.pose === "idle") {
+          const scan = Math.sin(time * 0.62 + this.phaseSeed * 6.7);
+          const scanSlow = Math.sin(time * 0.27 + this.phaseSeed * 11.3);
+          sb.head.rotation.y += scan * scanSlow * 0.16 * live;
+        }
+      }
     }
   }
 

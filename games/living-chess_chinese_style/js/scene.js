@@ -217,19 +217,26 @@ export class ChinesePassScene {
       });
       envScene.add(new THREE.Mesh(domeGeo, domeMat));
 
-      // Four warm fiery brazier reflection panels + cool overhead rim strip
-      const warmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, 0.38) });
-      for (const [x, y, z] of [[-12, 4, -10], [12, 4, -10], [-12, 4, 10], [12, 4, 10]]) {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), warmMat);
+      // Four warm fiery brazier reflection panels + crisp moonlit & front-rim studio strips
+      // Gives gleaming razor-sharp specular highlights across obsidian & champagne-gold armor (like preview.jpg!)
+      const warmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.9, 1.35, 0.44) });
+      for (const [x, y, z] of [[-12, 4.5, -10], [12, 4.5, -10], [-12, 4.5, 10], [12, 4.5, 10]]) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(2.8, 12, 10), warmMat);
         p.position.set(x, y, z);
         envScene.add(p);
       }
-      const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.75, 2.35) });
-      const overhead = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 6), rimMat);
-      overhead.position.set(0, 14, -4);
+      const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.0, 2.35, 3.1) });
+      const overhead = new THREE.Mesh(new THREE.BoxGeometry(18, 0.6, 5), rimMat);
+      overhead.position.set(0, 14, -5);
       envScene.add(overhead);
+      const sideStripL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 10, 14), rimMat);
+      sideStripL.position.set(-16, 7, -2);
+      envScene.add(sideStripL);
+      const sideStripR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 10, 14), warmMat);
+      sideStripR.position.set(16, 7, 3);
+      envScene.add(sideStripR);
 
-      const rt = pmrem.fromScene(envScene, 0.04);
+      const rt = pmrem.fromScene(envScene, 0.032);
       domeGeo.dispose();
       domeMat.dispose();
       warmMat.dispose();
@@ -243,11 +250,11 @@ export class ChinesePassScene {
   }
 
   setupLighting() {
-    this.hemi = new THREE.HemisphereLight(0xaacaf5, 0x422a1b, 0.85);
+    this.hemi = new THREE.HemisphereLight(0x9ec2f5, 0x382214, 0.64);
     this.scene.add(this.hemi);
 
     // Crisp moonlit key light casting deep soft shadows across the marble chessboard
-    this.moonLight = new THREE.DirectionalLight(0xd4e5ff, 1.65);
+    this.moonLight = new THREE.DirectionalLight(0xd8e8ff, 1.92);
     this.moonLight.position.set(-10, 18, -14);
     this.moonLight.castShadow = true;
     this.moonLight.shadow.mapSize.set(this.low ? 1024 : 2048, this.low ? 1024 : 2048);
@@ -261,14 +268,14 @@ export class ChinesePassScene {
     this.moonLight.shadow.normalBias = 0.02;
     this.scene.add(this.moonLight);
 
-    // Warm golden front-right hero key so faces, silk robes, and gold armor shine richly from both sides!
-    this.warmKey = new THREE.DirectionalLight(0xffd69c, 1.15);
+    // Warm golden front-right hero key so faces, silk robes, and champagne-gold armor gleam!
+    this.warmKey = new THREE.DirectionalLight(0xffd292, 1.28);
     this.warmKey.position.set(11, 13, 13);
     this.scene.add(this.warmKey);
 
-    // Subtle cool opposite rim fill for obsidian armor silhouette separation
-    this.rimFill = new THREE.DirectionalLight(0x8bb6f2, 0.55);
-    this.rimFill.position.set(12, 8, -14);
+    // Strong cool opposite rim fill for crisp obsidian armor edge highlights (like preview.jpg!)
+    this.rimFill = new THREE.DirectionalLight(0x98c6ff, 0.96);
+    this.rimFill.position.set(12, 8.5, -14);
     this.scene.add(this.rimFill);
 
     // Dynamic duel/finisher clash flash light
