@@ -22,6 +22,7 @@ export class DuelDirector {
 
     this.particles = []; // { mesh, vel, rotVel, life, maxLife, gravity, shrink }
     this.tempObjects = new Set();
+    this.tempDisposables = [];
     this.activeRun = null;
 
     this.sparkGeo = new THREE.SphereGeometry(0.055, 6, 6);
@@ -48,6 +49,10 @@ export class DuelDirector {
       this.fxGroup.remove(obj);
     }
     this.tempObjects.clear();
+    for (const d of this.tempDisposables) {
+      d.dispose?.();
+    }
+    this.tempDisposables.length = 0;
     this.passScene.fxLight.intensity = 0;
   }
 
@@ -129,6 +134,60 @@ export class DuelDirector {
         bounce: true,
       });
     }
+  }
+
+  spawnShockwave(origin, colorHex = 0xffe494, maxRadius = 1.65) {
+    const geo = new THREE.RingGeometry(0.18, 0.34, 28);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.85,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(origin.x, 0.04, origin.z);
+    this.fxGroup.add(m);
+    this.particles.push({
+      mesh: m,
+      vel: new THREE.Vector3(),
+      rotVel: null,
+      life: 0,
+      maxLife: 0.42,
+      gravity: 0,
+      shrink: false,
+      expandTo: maxRadius / 0.34,
+      bounce: false,
+    });
+  }
+
+  spawnSlashArc(origin, yaw, colorHex = 0xffe69a, tilt = 0.35) {
+    const geo = new THREE.RingGeometry(0.68, 1.08, 24, 1, -Math.PI * 0.45, Math.PI * 0.9);
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0.92,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(origin.x, origin.y + 1.18, origin.z);
+    m.rotation.set(Math.PI * 0.5 + tilt, yaw, 0);
+    this.fxGroup.add(m);
+    this.particles.push({
+      mesh: m,
+      vel: new THREE.Vector3(),
+      rotVel: new THREE.Vector3(0, 0, 5.5),
+      life: 0,
+      maxLife: 0.28,
+      gravity: 0,
+      shrink: false,
+      expandTo: 1.38,
+      bounce: false,
+    });
   }
 
   spawnBaguaRing(pos, tex, radius = 1.2) {
@@ -329,17 +388,16 @@ export class DuelDirector {
 
     onShowSkip?.();
 
-    // Frame cinematic close-up camera beside the duel
+    // Frame cinematic eye-level hero close-up camera beside the duel (matching preview.jpg!)
     if (closeUps) {
       const mid = isSpell
-        ? attStart.clone().lerp(defPos, 0.58)
-        : defPos.clone().addScaledVector(dir, -0.65);
-      const camSide = sidePerp.clone().multiplyScalar(3.9);
-      const camPos = mid.clone().add(camSide).add(new THREE.Vector3(0, 2.35, 0)).addScaledVector(dir, -1.2);
-      // Keep camera inside fortress courtyard nicely
+        ? attStart.clone().lerp(defPos, 0.56)
+        : defPos.clone().addScaledVector(dir, -0.68);
+      const camSide = sidePerp.clone().multiplyScalar(3.55);
+      const camPos = mid.clone().add(camSide).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(dir, -0.9);
       camPos.x = THREE.MathUtils.clamp(camPos.x, -9.8, 9.8);
       camPos.z = THREE.MathUtils.clamp(camPos.z, -9.2, 9.2);
-      this.passScene.moveCameraTo(camPos, mid.clone().add(new THREE.Vector3(0, 1.05, 0)), 0.55);
+      this.passScene.moveCameraTo(camPos, mid.clone().add(new THREE.Vector3(0, 1.18, 0)), 0.52);
     }
 
     if (isSpell) {
@@ -420,20 +478,24 @@ export class DuelDirector {
         defender.setPose("defend");
 
         // Exchange 1: Clash & Parry for heavy / noble duels
+        const slashCol = attacker.color === "w" ? 0xffe494 : 0xff6238;
+        const defSlashCol = defender.color === "w" ? 0xffe494 : 0xff6238;
         if (isHeavyDuel && !runToken.cancelled) {
           attacker.setPose("attack");
           audio.playWhoosh();
-          await this.wait(0.24, runToken);
+          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.42);
+          await this.wait(0.28, runToken);
           if (!runToken.cancelled) {
-            const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.15, 0));
+            const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.25, 0));
             audio.playClang(1.0);
-            this.passScene.addShake(0.14);
-            this.spawnSparks(clashPt, 0xffe296, 28, 4.8);
+            this.passScene.addShake(0.15);
+            this.spawnSparks(clashPt, 0xffe69c, 32, 5.2);
+            this.spawnShockwave(defPos, slashCol, 1.35);
             this.passScene.fxLight.color.setHex(0xffd078);
             this.passScene.fxLight.position.copy(clashPt);
-            this.passScene.fxLight.intensity = 15;
+            this.passScene.fxLight.intensity = 16;
             defender.setPose("stagger");
-            await this.wait(0.26, runToken);
+            await this.wait(0.32, runToken);
             this.passScene.fxLight.intensity = 0;
           }
           // Defender counter-swing blocked by attacker
@@ -441,30 +503,33 @@ export class DuelDirector {
             defender.setPose("attack");
             attacker.setPose("defend");
             audio.playWhoosh();
-            await this.wait(0.25, runToken);
+            this.spawnSlashArc(defPos, defYaw, defSlashCol, -0.38);
+            await this.wait(0.28, runToken);
             if (!runToken.cancelled) {
-              const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.1, 0));
-              audio.playClang(0.85);
-              this.spawnSparks(clashPt, 0xffb86c, 22, 4.2);
-              await this.wait(0.24, runToken);
+              const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.22, 0));
+              audio.playClang(0.88);
+              this.spawnSparks(clashPt, 0xffbe6e, 26, 4.6);
+              await this.wait(0.26, runToken);
             }
           }
         }
 
         // Decisive Final Strike!
         if (!runToken.cancelled) {
-          attacker.setPose("attack");
+          attacker.setPose(isHeavyDuel ? "attack2" : "attack");
           audio.playWhoosh();
-          await this.wait(0.24, runToken);
+          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, -0.45);
+          await this.wait(0.28, runToken);
         }
         if (!runToken.cancelled) {
-          const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.1, 0));
+          const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.18, 0));
           audio.playClang(1.25);
-          this.passScene.addShake(0.22);
-          this.spawnSparks(hitPt, attacker.color === "w" ? 0xffe89e : 0xff6b44, 34, 5.4);
-          this.passScene.fxLight.color.setHex(attacker.color === "w" ? 0xffe292 : 0xff5a38);
+          this.passScene.addShake(0.24);
+          this.spawnSparks(hitPt, slashCol, 40, 5.8);
+          this.spawnShockwave(defPos, slashCol, 1.85);
+          this.passScene.fxLight.color.setHex(slashCol);
           this.passScene.fxLight.position.copy(hitPt);
-          this.passScene.fxLight.intensity = 18;
+          this.passScene.fxLight.intensity = 20;
 
           defender.setPose("fall");
           audio.playStone(false);
@@ -707,6 +772,7 @@ export class DuelDirector {
           clone.root.position.set(pos.x + Math.cos(a) * 1.9, -2.0, pos.z + Math.sin(a) * 1.9);
           clone.root.lookAt(pos.x, 0, pos.z);
           this.track(clone.root);
+          this.tempDisposables.push(clone);
           ghosts.push({ obj: clone.root, a });
         }
 
@@ -767,7 +833,7 @@ export class DuelDirector {
     this.clearTemp();
     onHideSkip?.();
     if (key !== "dawn") {
-      this.passScene.setAtmosphere({ fogTint: 0x0d1524, bgHex: 0x0b1220, exposure: 1.18, moonIntensity: 1.55, warmIntensity: 0.85 });
+      this.passScene.setAtmosphere({ fogTint: 0x0c1424, bgHex: 0x0a111f, exposure: 1.2, moonIntensity: 1.65, warmIntensity: 1.15 });
     }
     this.passScene.resetCamera(0.95);
     this.activeRun = null;
@@ -799,6 +865,10 @@ export class DuelDirector {
         p.mesh.rotation.x += p.rotVel.x * dt;
         p.mesh.rotation.y += p.rotVel.y * dt;
         p.mesh.rotation.z += p.rotVel.z * dt;
+      }
+      if (p.expandTo) {
+        const sc = 1 + (p.expandTo - 1) * (1 - Math.pow(1 - u, 2));
+        p.mesh.scale.setScalar(sc);
       }
       if (p.shrink) p.mesh.scale.setScalar(Math.max(0.01, 1 - u));
       if (p.grow) p.mesh.scale.multiplyScalar(1 + dt * 1.1);

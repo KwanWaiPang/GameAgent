@@ -55,58 +55,121 @@ function normalFromCanvas(srcCanvas, strength = 1.8) {
   return makeTex(outC, false);
 }
 
-// 1. White-jade (汉白玉) & Ink-jade (墨玉) marble tile textures
+// 1. High-res White-jade (汉白玉) & Ink-emerald jade (墨玉) marble tile textures (512x512)
 export function createJadeBoardTextures() {
-  const makeMarble = (baseHex, veinHex, vein2Hex, seed) => {
-    const n = 256;
+  const makeMarble = (baseHex, veinHex, vein2Hex, goldHint, seed) => {
+    const n = 512;
     const c = makeCanvas(n);
     const g = c.getContext("2d");
     const rnd = lcg(seed);
     g.fillStyle = baseHex;
     g.fillRect(0, 0, n, n);
 
-    // Soft cloudy mineral mottling
-    for (let i = 0; i < 42; i++) {
+    // Rich cloudy mineral depth layers
+    for (let i = 0; i < 72; i++) {
       const x = rnd() * n;
       const y = rnd() * n;
-      const r = 24 + rnd() * 68;
-      const grad = g.createRadialGradient(x, y, 2, x, y, r);
+      const r = 36 + rnd() * 130;
+      const grad = g.createRadialGradient(x, y, 4, x, y, r);
       grad.addColorStop(0, vein2Hex);
       grad.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = grad;
       g.fillRect(0, 0, n, n);
     }
 
-    // Fine diagonal jade veins
-    for (let v = 0; v < 14; v++) {
-      g.strokeStyle = v % 3 === 0 ? veinHex : vein2Hex;
-      g.lineWidth = 0.6 + rnd() * 1.8;
+    // Organic branching diagonal jade/marble veins
+    for (let v = 0; v < 22; v++) {
+      g.strokeStyle = v % 5 === 0 ? goldHint : v % 2 === 0 ? veinHex : vein2Hex;
+      g.lineWidth = 0.7 + rnd() * 2.4;
       g.beginPath();
       let x = rnd() * n;
       let y = 0;
       g.moveTo(x, y);
-      for (let s = 1; s <= 12; s++) {
-        x += (rnd() - 0.35) * 26;
-        y = (s / 12) * n;
+      for (let s = 1; s <= 18; s++) {
+        x += (rnd() - 0.38) * 34;
+        y = (s / 18) * n;
         g.lineTo(x, y);
       }
       g.stroke();
     }
 
-    // Subtle inset border bevel
-    g.strokeStyle = "rgba(218, 184, 114, 0.22)";
-    g.lineWidth = 4;
-    g.strokeRect(4, 4, n - 8, n - 8);
+    // Subtle beveled tile frame edge
+    g.strokeStyle = "rgba(218, 184, 114, 0.28)";
+    g.lineWidth = 6;
+    g.strokeRect(5, 5, n - 10, n - 10);
     return {
       map: makeTex(c, true),
-      normalMap: normalFromCanvas(c, 0.55),
+      normalMap: normalFromCanvas(c, 0.45),
     };
   };
 
   return {
-    light: makeMarble("#efe8d7", "rgba(182,164,132,0.38)", "rgba(216,204,178,0.28)", 101),
-    dark: makeMarble("#1b2b27", "rgba(62,102,88,0.42)", "rgba(12,20,18,0.45)", 202),
+    light: makeMarble("#ece4d1", "rgba(164,146,118,0.40)", "rgba(214,202,176,0.34)", "rgba(216,184,110,0.22)", 101),
+    dark: makeMarble("#14221e", "rgba(52,92,78,0.46)", "rgba(8,14,13,0.52)", "rgba(182,148,84,0.18)", 202),
   };
+}
+
+// 1b. Realistic cratered lunar full moon texture (边关明月)
+export function createMoonTexture() {
+  const n = 256;
+  const c = makeCanvas(n);
+  const g = c.getContext("2d");
+  const rnd = lcg(8088);
+
+  const base = g.createRadialGradient(n * 0.44, n * 0.42, 12, n * 0.5, n * 0.5, n * 0.52);
+  base.addColorStop(0, "#fffbf0");
+  base.addColorStop(0.7, "#ebe2cc");
+  base.addColorStop(1, "#c8bea6");
+  g.fillStyle = base;
+  g.fillRect(0, 0, n, n);
+
+  // Lunar maria (dark basalt plains)
+  for (let i = 0; i < 28; i++) {
+    const x = n * (0.18 + rnd() * 0.64);
+    const y = n * (0.18 + rnd() * 0.64);
+    const r = 14 + rnd() * 44;
+    const m = g.createRadialGradient(x, y, 2, x, y, r);
+    m.addColorStop(0, `rgba(118, 114, 108, ${0.14 + rnd() * 0.16})`);
+    m.addColorStop(1, "rgba(118, 114, 108, 0)");
+    g.fillStyle = m;
+    g.fillRect(0, 0, n, n);
+  }
+  // Fine bright crater rims
+  for (let i = 0; i < 36; i++) {
+    const x = rnd() * n;
+    const y = rnd() * n;
+    const r = 2 + rnd() * 9;
+    g.strokeStyle = `rgba(255, 250, 236, ${0.12 + rnd() * 0.16})`;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// 1c. Soft drifting nocturnal cloud / valley mist sprite texture
+export function createMistTexture() {
+  const n = 256;
+  const c = makeCanvas(n);
+  const g = c.getContext("2d");
+  const rnd = lcg(9099);
+  for (let i = 0; i < 18; i++) {
+    const x = n * (0.28 + rnd() * 0.44);
+    const y = n * (0.34 + rnd() * 0.32);
+    const r = 34 + rnd() * 62;
+    const gr = g.createRadialGradient(x, y, 4, x, y, r);
+    gr.addColorStop(0, "rgba(168, 192, 224, 0.18)");
+    gr.addColorStop(1, "rgba(168, 192, 224, 0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, n, n);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 // 2. Chinese mountain-pattern lamellar armor (山文甲 / 鱼鳞甲) texture

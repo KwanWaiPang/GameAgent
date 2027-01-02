@@ -21,7 +21,7 @@ import {
 import { chooseBestMove, computeHint } from "./ai.js";
 import { LinkRoom, buildInviteUrl, randomRoomCode, readRoomFromHash } from "./net.js";
 import { generatePortraits } from "./textures.js";
-import { WarriorPiece } from "./warriors.js";
+import { WarriorPiece, preloadWarriorAssets, render3DPortraits } from "./warriors.js";
 import { ChinesePassScene, squareToWorld } from "./scene.js";
 import { DuelDirector } from "./duels.js";
 import { audio } from "./audio.js";
@@ -74,6 +74,7 @@ function syncPortraitClass() {
 function clearPieces3D() {
   for (const p of allPieces) {
     passScene.scene.remove(p.root);
+    p.dispose?.();
   }
   allPieces.clear();
   pieceMap.clear();
@@ -106,6 +107,7 @@ function rebuildBoardFromChess() {
       const victimColor = m.color === "w" ? "b" : "w";
       const temp = new WarriorPiece(m.captured, victimColor, null);
       passScene.addFallenStatue(temp);
+      temp.dispose?.();
     }
   }
 }
@@ -446,6 +448,7 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
     });
     if (gen !== gameGen) return true;
     passScene.scene.remove(defender.root);
+    defender.dispose?.();
     allPieces.delete(defender);
     pieceMap.delete(capturedSq);
   } else if (attacker) {
@@ -458,6 +461,7 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
     pieceMap.delete(move.from);
     if (move.promotion) {
       passScene.scene.remove(attacker.root);
+      attacker.dispose?.();
       allPieces.delete(attacker);
       const promoted = spawnPiece3D(move.promotion, move.color, move.to);
       duels.spawnSparks(squareToWorld(move.to).add(new THREE.Vector3(0, 1.0, 0)), 0xffe494, 32, 4.5);
@@ -591,7 +595,7 @@ function startMatch({ mode, generalId, level, side, room = null }) {
   gameGen++;
   duels.skipCurrent();
   duels.clearTemp();
-  passScene.setAtmosphere({ fogTint: 0x0d1524, bgHex: 0x0b1220, exposure: 1.18, moonIntensity: 1.55, warmIntensity: 0.85 });
+  passScene.setAtmosphere({ fogTint: 0x0c1424, bgHex: 0x0a111f, exposure: 1.2, moonIntensity: 1.65, warmIntensity: 1.15 });
 
   const resolvedSide = side === "r" ? (Math.random() < 0.5 ? "w" : "b") : side;
   config = {
@@ -947,7 +951,7 @@ function bindUIEvents() {
 }
 
 // === Boot & Animation Loop ===
-function boot() {
+async function boot() {
   syncPortraitClass();
   window.addEventListener("resize", syncPortraitClass);
 
@@ -957,6 +961,16 @@ function boot() {
 
   passScene = new ChinesePassScene($("gl"));
   duels = new DuelDirector(passScene);
+
+  // Load all 12 sculpted & rigged .glb ancient Chinese warriors + high-res PBR texture maps
+  try {
+    await preloadWarriorAssets(passScene.renderer);
+    const studioPortraits = render3DPortraits(passScene.renderer, passScene.envMap);
+    portraits = { ...portraits, ...studioPortraits };
+    populateStaticPortraits();
+  } catch (err) {
+    console.error("Failed to load 3D Chinese warrior GLB assets:", err);
+  }
 
   // Set up initial picturesque 3D army formation behind the start menu!
   chess.reset();

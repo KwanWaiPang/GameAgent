@@ -1,760 +1,675 @@
-// Articulated 3D ancient Chinese military chess pieces (White: Jade & Gold Imperial Army; Black: Obsidian & Crimson Iron Legion)
-// Each piece has articulated limbs/weapons/cape (plus articulated warhorse for Cavalry/Knight),
-// smooth procedural animation states (idle, walk, charge, attack, cast, defend, stagger, fall, kneel, statue),
-// and real-time petrification into ancient terracotta / carved stone statues.
+// Realistic Sculpted & Rigged Ancient Chinese Military 3D Chess Warriors
+// Loads 12 bespoke glTF 2.0 (.glb) skinned models (6 White Jade-Gold Imperial + 6 Black Obsidian-Crimson Legion)
+// with shared high-resolution PBR texture maps, AnimationMixer skeletal blending, exact WeaponTip socket tracking,
+// smooth real-time Qin-style terracotta petrification, and studio-lit offscreen 3D UI portrait rendering.
 
 import * as THREE from "three";
-import { createBrocadeTexture, createLamellarTexture, createTerracottaTexture } from "./textures.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { clone as cloneSkinned } from "three/addons/utils/SkeletonUtils.js";
 
-let sharedKit = null;
+const PIECE_TYPES = ["p", "n", "b", "r", "q", "k"];
+const COLORS = ["w", "b"];
 
-export function getWarriorKit() {
-  if (sharedKit) return sharedKit;
-  const lamellar = createLamellarTexture(303);
-  const brocade = createBrocadeTexture(404);
-  const terracotta = createTerracottaTexture(606);
+// Material recipes binding shared external PBR maps (albedo + metallicRoughness + normal)
+const TEXTURED_MATS = {
+  face_m_w: { clamp: true, normalScale: 0.7, envI: 0.75, physical: false },
+  face_f_w: { clamp: true, normalScale: 0.6, envI: 0.8, physical: false },
+  face_m_b: { clamp: true, normalScale: 0.75, envI: 0.75, physical: false },
+  face_f_b: { clamp: true, normalScale: 0.65, envI: 0.8, physical: false },
+  armor_w: { clamp: false, normalScale: 1.25, envI: 1.45, physical: true, clearcoat: 0.38, clearcoatRoughness: 0.22 },
+  armor_b: { clamp: false, normalScale: 1.35, envI: 1.55, physical: true, clearcoat: 0.42, clearcoatRoughness: 0.2 },
+  ivory_plate: { clamp: false, normalScale: 0.85, envI: 1.35, physical: true, clearcoat: 0.55, clearcoatRoughness: 0.16 },
+  obsidian_plate: { clamp: false, normalScale: 0.95, envI: 1.65, physical: true, clearcoat: 0.62, clearcoatRoughness: 0.15 },
+  gold_w: { clamp: false, normalScale: 1.1, envI: 1.75, physical: true, clearcoat: 0.45, clearcoatRoughness: 0.16 },
+  gold_b: { clamp: false, normalScale: 1.1, envI: 1.55, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.22 },
+  robe_w: { clamp: false, normalScale: 0.9, envI: 0.85, physical: false },
+  robe_b: { clamp: false, normalScale: 0.9, envI: 0.9, physical: false },
+  accent_w: { clamp: false, normalScale: 0.95, envI: 0.95, physical: false },
+  accent_b: { clamp: false, normalScale: 0.95, envI: 0.95, physical: false },
+  shield_w: { clamp: true, normalScale: 1.2, envI: 1.35, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.24 },
+  shield_b: { clamp: true, normalScale: 1.3, envI: 1.45, physical: true, clearcoat: 0.32, clearcoatRoughness: 0.25, emberGlow: true },
+  blade_steel: { clamp: false, normalScale: 0.75, envI: 2.0, physical: true, clearcoat: 0.55, clearcoatRoughness: 0.08 },
+  blade_gold: { clamp: false, normalScale: 0.75, envI: 1.85, physical: true, clearcoat: 0.6, clearcoatRoughness: 0.1, emissive: 0xffd268, emissiveI: 0.42 },
+  blade_crimson: { clamp: false, normalScale: 0.8, envI: 1.8, physical: true, clearcoat: 0.5, clearcoatRoughness: 0.12, emberGlow: true },
+  hair: { clamp: false, normalScale: 1.0, envI: 0.95, physical: false },
+  plume_w: { clamp: false, normalScale: 0.9, envI: 0.9, physical: false },
+  plume_b: { clamp: false, normalScale: 0.9, envI: 0.95, physical: false, emissive: 0x3d0c06, emissiveI: 0.25 },
+  wood: { clamp: false, normalScale: 0.9, envI: 0.9, physical: false },
+  leather: { clamp: false, normalScale: 0.95, envI: 0.85, physical: false },
+  horse_w: { clamp: false, normalScale: 0.7, envI: 0.95, physical: false },
+  horse_b: { clamp: false, normalScale: 0.75, envI: 1.15, physical: true, clearcoat: 0.28, clearcoatRoughness: 0.35 },
+};
 
-  const std = (color, metalness, roughness, tex = null, extra = {}) => {
-    const m = new THREE.MeshStandardMaterial({
-      color,
-      metalness,
-      roughness,
-      ...extra,
+const SOLID_MATS = {
+  jade_w: { color: 0x34d498, metalness: 0.12, roughness: 0.14, emissive: 0x1ca874, emissiveIntensity: 0.78, clearcoat: 0.85, clearcoatRoughness: 0.08 },
+  gem_b: { color: 0xff462c, metalness: 0.15, roughness: 0.14, emissive: 0xe62c14, emissiveIntensity: 1.05, clearcoat: 0.85, clearcoatRoughness: 0.08 },
+  pearl_w: { color: 0xf7f1e0, metalness: 0.22, roughness: 0.16, clearcoat: 0.9, clearcoatRoughness: 0.08 },
+};
+
+const CLIP_ALIASES = {
+  idle: ["idle"],
+  walk: ["walk"],
+  charge: ["charge", "run", "walk"],
+  attack: ["attack1", "attack"],
+  attack2: ["attack2", "attack1", "attack"],
+  cast: ["cast", "attack1"],
+  defend: ["defend", "idle"],
+  stagger: ["stagger", "hit"],
+  fall: ["fall", "death"],
+  kneel: ["kneel", "fall"],
+  statue: ["statue", "idle"],
+};
+
+const ONE_SHOT_POSES = new Set(["attack", "attack2", "cast", "stagger", "fall", "kneel"]);
+
+const cache = {
+  ready: false,
+  promise: null,
+  materials: new Map(),
+  templates: new Map(), // `${color}_${type}` -> { scene, clips }
+  terracotta: null,
+  contactShadowTex: null,
+};
+
+function createContactShadowTexture() {
+  const n = 128;
+  const c = document.createElement("canvas");
+  c.width = c.height = n;
+  const g = c.getContext("2d");
+  const grad = g.createRadialGradient(n / 2, n / 2, 6, n / 2, n / 2, n / 2);
+  grad.addColorStop(0, "rgba(6, 8, 12, 0.56)");
+  grad.addColorStop(0.55, "rgba(6, 8, 12, 0.28)");
+  grad.addColorStop(1, "rgba(6, 8, 12, 0.0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, n, n);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Extracts an emissive mask so ONLY molten crimson cracks/edges glow while obsidian iron stays dark metallic!
+function buildEmberEmissiveTexture(albedoImg) {
+  const w = albedoImg.width;
+  const h = albedoImg.height;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const g = c.getContext("2d");
+  g.drawImage(albedoImg, 0, 0);
+  const img = g.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i];
+    const gr = d[i + 1];
+    const b = d[i + 2];
+    // Detect molten red-orange pixels (high red, significantly lower blue)
+    const ember = Math.max(0, (r - Math.max(gr * 0.75, b * 1.45) - 55) / 140);
+    const k = Math.min(1, ember * 1.35);
+    d[i] = Math.round(r * k);
+    d[i + 1] = Math.round(gr * k * 0.9);
+    d[i + 2] = Math.round(b * k * 0.6);
+    d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.flipY = false;
+  tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function loadTextureAsync(loader, url, { srgb = false, clamp = false, maxAniso = 8 } = {}) {
+  return new Promise((resolve, reject) => {
+    loader.load(
+      url,
+      (tex) => {
+        tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tex.flipY = false;
+        tex.wrapS = tex.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+        resolve(tex);
+      },
+      undefined,
+      reject
+    );
+  });
+}
+
+async function loadPBRMaterialSet(texLoader, maxAniso) {
+  const baseUrl = new URL("../assets/textures/", import.meta.url);
+
+  // Load terracotta petrification PBR maps first
+  const [tcAlb, tcMr, tcNrm] = await Promise.all([
+    loadTextureAsync(texLoader, new URL("terracotta_albedo.png", baseUrl).href, { srgb: true, maxAniso }),
+    loadTextureAsync(texLoader, new URL("terracotta_mr.png", baseUrl).href, { srgb: false, maxAniso }),
+    loadTextureAsync(texLoader, new URL("terracotta_normal.png", baseUrl).href, { srgb: false, maxAniso }),
+  ]);
+  cache.terracotta = { map: tcAlb, mr: tcMr, normalMap: tcNrm };
+
+  // Build solid gem / pearl materials
+  for (const [name, cfg] of Object.entries(SOLID_MATS)) {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: cfg.color,
+      metalness: cfg.metalness,
+      roughness: cfg.roughness,
+      emissive: cfg.emissive ? new THREE.Color(cfg.emissive) : new THREE.Color(0x000000),
+      emissiveIntensity: cfg.emissiveIntensity || 0,
+      clearcoat: cfg.clearcoat || 0,
+      clearcoatRoughness: cfg.clearcoatRoughness || 0.15,
+      envMapIntensity: 1.5,
     });
-    if (tex) {
-      m.map = tex.map;
-      m.normalMap = tex.normalMap;
-      m.normalScale = new THREE.Vector2(0.85, 0.85);
+    mat.name = name;
+    cache.materials.set(name, mat);
+  }
+
+  // Load all textured PBR materials in parallel
+  await Promise.all(
+    Object.entries(TEXTURED_MATS).map(async ([name, cfg]) => {
+      const [alb, mr, nrm] = await Promise.all([
+        loadTextureAsync(texLoader, new URL(`${name}_albedo.png`, baseUrl).href, { srgb: true, clamp: cfg.clamp, maxAniso }),
+        loadTextureAsync(texLoader, new URL(`${name}_mr.png`, baseUrl).href, { srgb: false, clamp: cfg.clamp, maxAniso }),
+        loadTextureAsync(texLoader, new URL(`${name}_normal.png`, baseUrl).href, { srgb: false, clamp: cfg.clamp, maxAniso }),
+      ]);
+
+      const common = {
+        color: 0xffffff,
+        map: alb,
+        roughnessMap: mr,
+        metalnessMap: mr,
+        roughness: 1.0,
+        metalness: 1.0,
+        normalMap: nrm,
+        normalScale: new THREE.Vector2(cfg.normalScale, cfg.normalScale),
+        envMapIntensity: cfg.envI,
+      };
+
+      if (cfg.emberGlow && alb.image) {
+        const emTex = buildEmberEmissiveTexture(alb.image);
+        if (!cfg.clamp) emTex.wrapS = emTex.wrapT = THREE.RepeatWrapping;
+        common.emissive = new THREE.Color(0xff5220);
+        common.emissiveMap = emTex;
+        common.emissiveIntensity = name === "shield_b" ? 1.45 : 0.95;
+      } else if (cfg.emissive) {
+        common.emissive = new THREE.Color(cfg.emissive);
+        common.emissiveIntensity = cfg.emissiveI || 0.4;
+      }
+
+      const mat = cfg.physical
+        ? new THREE.MeshPhysicalMaterial({
+            ...common,
+            clearcoat: cfg.clearcoat || 0,
+            clearcoatRoughness: cfg.clearcoatRoughness || 0.2,
+          })
+        : new THREE.MeshStandardMaterial(common);
+
+      mat.name = name;
+      cache.materials.set(name, mat);
+    })
+  );
+}
+
+function indexClips(animations) {
+  const byLower = new Map();
+  for (const clip of animations || []) {
+    byLower.set(clip.name.toLowerCase(), clip);
+  }
+  const resolved = {};
+  for (const [pose, aliases] of Object.entries(CLIP_ALIASES)) {
+    for (const a of aliases) {
+      if (byLower.has(a)) {
+        resolved[pose] = byLower.get(a);
+        break;
+      }
     }
-    return m;
-  };
-
-  sharedKit = {
-    box: new THREE.BoxGeometry(1, 1, 1),
-    sph: new THREE.SphereGeometry(1, 16, 12),
-    cyl: new THREE.CylinderGeometry(1, 1, 1, 14),
-    cone: new THREE.ConeGeometry(1, 1, 12),
-    torus: new THREE.TorusGeometry(1, 0.14, 10, 24),
-    terracottaTex: terracotta,
-    // White Army: White-Jade & Gilded Ming/Tang Imperial Guard
-    w: {
-      armor: std(0xf2e3c2, 0.72, 0.3, lamellar),
-      armorPlate: std(0xdfb863, 0.78, 0.26, lamellar),
-      robe: std(0xf6f0e3, 0.05, 0.78, brocade),
-      accent: std(0x1f6249, 0.08, 0.68, brocade),
-      gold: std(0xecc66c, 0.84, 0.24),
-      blade: std(0xf4f8fc, 0.9, 0.16),
-      glowBlade: std(0xfff5cf, 0.45, 0.22, null, { emissive: 0xffd778, emissiveIntensity: 0.75 }),
-      skin: std(0xd9ae89, 0.02, 0.56),
-      hair: std(0x1d1714, 0.08, 0.72),
-      wood: std(0x6e4124, 0.06, 0.65),
-      plume: std(0xc9352a, 0.06, 0.66),
-      horse: std(0xefe8d8, 0.08, 0.58),
-      base: std(0xe8dfc8, 0.12, 0.42),
-      baseRing: std(0xdcb25a, 0.8, 0.28),
-      gem: std(0x3ad49a, 0.2, 0.2, null, { emissive: 0x249c70, emissiveIntensity: 0.9 }),
-      statueColor: new THREE.Color(0xb6a892),
-    },
-    // Black Army: Obsidian & Vermilion Northern Iron Legion
-    b: {
-      armor: std(0x282d36, 0.76, 0.34, lamellar),
-      armorPlate: std(0x413235, 0.74, 0.32, lamellar),
-      robe: std(0x6d1818, 0.06, 0.76, brocade),
-      accent: std(0xb32620, 0.1, 0.64, brocade),
-      gold: std(0xc98a42, 0.78, 0.3),
-      blade: std(0xd2dde6, 0.9, 0.2),
-      glowBlade: std(0xffc9b0, 0.5, 0.25, null, { emissive: 0xe64026, emissiveIntensity: 0.7 }),
-      skin: std(0xc89e7e, 0.02, 0.58),
-      hair: std(0x111014, 0.08, 0.7),
-      wood: std(0x321c15, 0.08, 0.68),
-      plume: std(0xe63a28, 0.06, 0.62, null, { emissive: 0x541008, emissiveIntensity: 0.35 }),
-      horse: std(0x1e2026, 0.14, 0.54),
-      base: std(0x1d1d22, 0.22, 0.44),
-      baseRing: std(0xc84232, 0.68, 0.32, null, { emissive: 0x4e120c, emissiveIntensity: 0.35 }),
-      gem: std(0xff4c36, 0.2, 0.2, null, { emissive: 0xd92818, emissiveIntensity: 1.0 }),
-      statueColor: new THREE.Color(0x686159),
-    },
-  };
-  return sharedKit;
+  }
+  return resolved;
 }
 
-function addMesh(parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.scale.set(sx, sy, sz);
-  m.rotation.set(rx, ry, rz);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  parent.add(m);
-  return m;
+export async function preloadWarriorAssets(renderer = null) {
+  if (cache.ready) return;
+  if (cache.promise) return cache.promise;
+
+  cache.promise = (async () => {
+    const maxAniso = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+    cache.contactShadowTex = createContactShadowTexture();
+
+    const texLoader = new THREE.TextureLoader();
+    const gltfLoader = new GLTFLoader();
+    const modBase = new URL("../assets/models/", import.meta.url);
+
+    // Load shared textures AND all 12 GLB templates concurrently
+    const texTask = loadPBRMaterialSet(texLoader, maxAniso);
+    const modelJobs = [];
+    for (const color of COLORS) {
+      for (const type of PIECE_TYPES) {
+        const key = `${color}_${type}`;
+        modelJobs.push(
+          gltfLoader.loadAsync(new URL(`${key}.glb`, modBase).href).then((gltf) => ({ key, gltf }))
+        );
+      }
+    }
+
+    const [, loadedModels] = await Promise.all([texTask, Promise.all(modelJobs)]);
+
+    for (const { key, gltf } of loadedModels) {
+      gltf.scene.traverse((obj) => {
+        if (!obj.isMesh) return;
+        const mName = obj.material?.name || "";
+        const sharedMat = cache.materials.get(mName);
+        if (sharedMat) {
+          obj.material?.dispose?.();
+          obj.material = sharedMat;
+        }
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (obj.isSkinnedMesh) {
+          obj.frustumCulled = false;
+        }
+      });
+      cache.templates.set(key, {
+        scene: gltf.scene,
+        clips: indexClips(gltf.animations),
+      });
+    }
+
+    cache.ready = true;
+  })();
+
+  return cache.promise;
 }
 
+// ---------------------------------------------------------------------------
+// Offscreen Studio 3D Portrait Photoshoot (Renders REAL 3D Sculpted Models for UI!)
+// ---------------------------------------------------------------------------
+export function render3DPortraits(renderer, envMap = null) {
+  if (!cache.ready || !renderer) return {};
+  const portraits = {};
+
+  const studio = new THREE.Scene();
+  if (envMap) studio.environment = envMap;
+
+  const hemi = new THREE.HemisphereLight(0xcbe0ff, 0x3b2618, 1.05);
+  studio.add(hemi);
+  const key = new THREE.DirectionalLight(0xffe1b0, 2.2);
+  key.position.set(2.4, 3.6, 3.8);
+  studio.add(key);
+  const rim = new THREE.DirectionalLight(0x88b8ff, 1.9);
+  rim.position.set(-2.6, 2.8, -2.5);
+  studio.add(rim);
+  const fill = new THREE.DirectionalLight(0xffb478, 0.75);
+  fill.position.set(-2.2, 1.1, 2.5);
+  studio.add(fill);
+
+  const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
+
+  // Save renderer state cleanly
+  const prevTarget = renderer.getRenderTarget();
+  const prevSize = new THREE.Vector2();
+  renderer.getSize(prevSize);
+  const prevPR = renderer.getPixelRatio();
+  const prevClearColor = new THREE.Color();
+  renderer.getClearColor(prevClearColor);
+  const prevClearAlpha = renderer.getClearAlpha();
+  const prevShadow = renderer.shadowMap.enabled;
+  const prevExp = renderer.toneMappingExposure;
+
+  renderer.shadowMap.enabled = false;
+  renderer.toneMappingExposure = 1.24;
+
+  const captureToCanvas = (w, h, bgDrawFn, overlayDrawFn) => {
+    const rt = new THREE.WebGLRenderTarget(w, h, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      type: THREE.UnsignedByteType,
+      samples: 4,
+    });
+    renderer.setRenderTarget(rt);
+    renderer.setClearColor(0x000000, 0);
+    renderer.clear(true, true, true);
+    renderer.render(studio, cam);
+
+    const pixels = new Uint8Array(w * h * 4);
+    renderer.readRenderTargetPixels(rt, 0, 0, w, h, pixels);
+    rt.dispose();
+
+    // Flip Y from WebGL bottom-up to 2D canvas top-down
+    const imgCanvas = document.createElement("canvas");
+    imgCanvas.width = w;
+    imgCanvas.height = h;
+    const ig = imgCanvas.getContext("2d");
+    const idata = ig.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const srcRow = (h - 1 - y) * w * 4;
+      const dstRow = y * w * 4;
+      idata.data.set(pixels.subarray(srcRow, srcRow + w * 4), dstRow);
+    }
+    ig.putImageData(idata, 0, 0);
+
+    const out = document.createElement("canvas");
+    out.width = w;
+    out.height = h;
+    const og = out.getContext("2d");
+    if (bgDrawFn) bgDrawFn(og, w, h);
+    og.drawImage(imgCanvas, 0, 0);
+    if (overlayDrawFn) overlayDrawFn(og, w, h);
+    return out.toDataURL("image/png");
+  };
+
+  const sealChars = { p: "卒", n: "骑", b: "师", r: "车", q: "帅", k: "王" };
+
+  for (const color of COLORS) {
+    const isW = color === "w";
+    for (const type of PIECE_TYPES) {
+      const tpl = cache.templates.get(`${color}_${type}`);
+      if (!tpl) continue;
+
+      const clone = cloneSkinned(tpl.scene);
+      studio.add(clone);
+
+      // Step into Idle heroic stance so portrait shows live poised warrior!
+      const mixer = new THREE.AnimationMixer(clone);
+      if (tpl.clips.idle) {
+        const act = mixer.clipAction(tpl.clips.idle);
+        act.play();
+        mixer.update(0.15);
+      }
+      clone.updateMatrixWorld(true);
+
+      const box = new THREE.Box3().setFromObject(clone);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+
+      // 1. Medallion Close-up Portrait (Head & Shoulders, 160x160)
+      cam.aspect = 1.0;
+      cam.fov = 26;
+      cam.updateProjectionMatrix();
+      const headFocusY = type === "n" ? box.max.y - 0.56 : box.max.y - (type === "k" || type === "q" ? 0.44 : 0.36);
+      const mDist = type === "n" ? 2.15 : 1.55;
+      cam.position.set(mDist * 0.24, headFocusY + 0.08, mDist * 0.96);
+      cam.lookAt(0, headFocusY, 0);
+
+      portraits[`m_${type}_${color}`] = captureToCanvas(
+        160,
+        160,
+        (g, w, h) => {
+          const grad = g.createRadialGradient(w * 0.42, h * 0.32, 10, w * 0.5, h * 0.5, w * 0.62);
+          if (isW) {
+            grad.addColorStop(0, "#756544");
+            grad.addColorStop(0.65, "#2b3932");
+            grad.addColorStop(1, "#12181c");
+          } else {
+            grad.addColorStop(0, "#8c2620");
+            grad.addColorStop(0.65, "#331214");
+            grad.addColorStop(1, "#12090d");
+          }
+          g.fillStyle = grad;
+          g.fillRect(0, 0, w, h);
+        },
+        null
+      );
+
+      // 2. Full-Body Hero Figure (210x280 transparent cutout + subtle imperial seal)
+      cam.aspect = 210 / 280;
+      cam.fov = 31;
+      cam.updateProjectionMatrix();
+      const span = Math.max(1.75, size.y * 1.06);
+      const fDist = (span * 0.5) / Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5)) * 1.12;
+      cam.position.set(fDist * 0.34, center.y + span * 0.06, fDist * 0.94);
+      cam.lookAt(0, center.y + 0.04, 0);
+
+      portraits[`f_${type}_${color}`] = captureToCanvas(
+        210,
+        280,
+        (g, w, h) => {
+          const aura = g.createRadialGradient(w * 0.5, h * 0.52, 8, w * 0.5, h * 0.52, w * 0.48);
+          aura.addColorStop(0, isW ? "rgba(235,200,118,0.22)" : "rgba(218,56,40,0.24)");
+          aura.addColorStop(1, "rgba(0,0,0,0)");
+          g.fillStyle = aura;
+          g.fillRect(0, 0, w, h);
+        },
+        (g, w, h) => {
+          // Traditional cinnabar imperial seal stamp in lower-left corner
+          const sx = 14;
+          const sy = h - 42;
+          g.fillStyle = "rgba(176, 36, 30, 0.92)";
+          g.fillRect(sx, sy, 28, 28);
+          g.strokeStyle = "#f0d390";
+          g.lineWidth = 1.5;
+          g.strokeRect(sx, sy, 28, 28);
+          g.fillStyle = "#fdf2da";
+          g.font = '700 17px "Noto Serif SC", serif';
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          g.fillText(sealChars[type], sx + 14, sy + 14.5);
+        }
+      );
+
+      mixer.stopAllAction();
+      mixer.uncacheRoot(clone);
+      clone.traverse((n) => {
+        if (n.isSkinnedMesh) n.skeleton?.dispose?.();
+      });
+      studio.remove(clone);
+    }
+  }
+
+  // Restore renderer cleanly
+  renderer.setRenderTarget(prevTarget);
+  renderer.setPixelRatio(prevPR);
+  renderer.setSize(prevSize.x, prevSize.y, false);
+  renderer.setClearColor(prevClearColor, prevClearAlpha);
+  renderer.shadowMap.enabled = prevShadow;
+  renderer.toneMappingExposure = prevExp;
+
+  return portraits;
+}
+
+// ---------------------------------------------------------------------------
+// WarriorPiece: Live Articulated 3D Chess Character Instance
+// ---------------------------------------------------------------------------
 export class WarriorPiece {
   constructor(type, color, square = null) {
     this.type = type; // p, n, b, r, q, k
     this.color = color; // w, b
     this.square = square;
-    this.kit = getWarriorKit();
-    this.pal = this.kit[color];
+
     this.root = new THREE.Group();
     this.root.userData.piece = this;
 
-    // Facing: White (+Z or -Z? Board ranks: rank 1 is at +Z, rank 8 is at -Z.
-    // White faces -Z (toward rank 8, ry = Math.PI if front is +Z). We build warriors facing +Z so ry=PI faces -Z!)
+    // White starts on ranks 1-2 (+Z) and faces -Z (ry = PI); Black starts on ranks 7-8 (-Z) and faces +Z (ry = 0).
     this.baseYaw = color === "w" ? Math.PI : 0;
     this.root.rotation.y = this.baseYaw;
 
     this.rig = new THREE.Group();
     this.root.add(this.rig);
 
-    this.parts = {
-      hips: null,
-      torso: null,
-      head: null,
-      leftArm: null,
-      rightArm: null,
-      leftLeg: null,
-      rightLeg: null,
-      cape: null,
-      horse: null,
-      horseLegs: [],
-      weaponTip: null,
-      orb: null,
-    };
-
-    this.pose = "idle";
+    this.pose = null;
     this.poseTime = 0;
-    this.phaseSeed = Math.random() * Math.PI * 2;
+    this.phaseSeed = Math.random() * 2.0;
     this.petrifyAmount = 0;
     this.petrifyMaterials = null;
-    this.scaleFactor = { p: 0.72, n: 0.78, b: 0.86, r: 0.88, q: 0.94, k: 1.0 }[type] || 0.82;
+    this.statueColor = new THREE.Color(color === "w" ? 0xbcb09a : 0x676058);
 
-    this.buildBase();
-    if (type === "n") {
-      this.buildCavalry();
-    } else {
-      this.buildHumanoid();
+    this.mixer = null;
+    this.actions = {};
+    this.activeAction = null;
+    this.weaponTip = null;
+    this.modelRoot = null;
+
+    // Subtle soft ground contact shadow (living warriors stand directly on the polished jade board!)
+    const shRad = type === "n" ? 0.66 : type === "k" || type === "q" || type === "r" ? 0.52 : 0.44;
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(shRad, 22),
+      new THREE.MeshBasicMaterial({
+        map: cache.contactShadowTex,
+        transparent: true,
+        opacity: 0.92,
+        depthWrite: false,
+      })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.008;
+    shadow.userData.isContactShadow = true;
+    this.root.add(shadow);
+    this.contactShadow = shadow;
+
+    // Mount sculpted & skinned GLB character
+    const tpl = cache.templates.get(`${color}_${type}`);
+    if (tpl) {
+      const figure = cloneSkinned(tpl.scene);
+      // Heroic tabletop stature matching 1.6-unit chessboard tiles cleanly
+      const boardScale = { p: 1.04, n: 1.0, b: 1.04, r: 1.06, q: 1.06, k: 1.08 }[type] || 1.04;
+      figure.scale.setScalar(boardScale);
+      this.rig.add(figure);
+      this.modelRoot = figure;
+
+      this.weaponTip = figure.getObjectByName("WeaponTip") || null;
+
+      this.mixer = new THREE.AnimationMixer(figure);
+      for (const [poseKey, clip] of Object.entries(tpl.clips)) {
+        this.actions[poseKey] = this.mixer.clipAction(clip);
+      }
+      this.setPose("idle", true);
+      if (this.mixer) this.mixer.update(this.phaseSeed);
     }
 
-    // Tag all meshes so raycasting finds the owning piece immediately
+    // Tag all meshes so raycasting hits the owning piece reliably
     this.root.traverse((obj) => {
-      if (obj.isMesh) obj.userData.piece = this;
+      if (obj.isMesh && !obj.userData.isContactShadow) {
+        obj.userData.piece = this;
+      }
     });
   }
 
-  buildBase() {
-    const k = this.kit;
-    const p = this.pal;
-    const r = this.type === "k" || this.type === "q" ? 0.56 : this.type === "r" || this.type === "n" ? 0.54 : 0.48;
-    addMesh(this.root, k.cyl, p.base, 0, 0.06, 0, r, 0.12, r);
-    const ring = addMesh(this.root, k.torus, p.baseRing, 0, 0.12, 0, r * 0.94, r * 0.94, r * 0.55, Math.PI / 2, 0, 0);
-    ring.castShadow = false;
-    this.rig.position.y = 0.12;
-  }
+  setPose(pose, immediate = false) {
+    const isOneShot = ONE_SHOT_POSES.has(pose);
+    if (!isOneShot && this.pose === pose) return;
+    this.pose = pose;
+    this.poseTime = 0;
 
-  buildHumanoid() {
-    const k = this.kit;
-    const p = this.pal;
-    const s = this.scaleFactor;
-    const isQueen = this.type === "q";
-    const isKing = this.type === "k";
-    const isRook = this.type === "r";
-    const isBishop = this.type === "b";
-    const isPawn = this.type === "p";
+    if (!this.mixer) return;
+    const nextAction = this.actions[pose] || this.actions.idle;
+    if (!nextAction) return;
 
-    const hips = new THREE.Group();
-    hips.position.y = 0.78 * s;
-    this.rig.add(hips);
-    this.parts.hips = hips;
-
-    // Legs
-    const legSpread = isRook ? 0.17 * s : 0.13 * s;
-    const buildLeg = (side) => {
-      const leg = new THREE.Group();
-      leg.position.set(side * legSpread, 0, 0);
-      hips.add(leg);
-      addMesh(leg, k.cyl, p.robe, 0, -0.22 * s, 0, 0.1 * s, 0.42 * s, 0.1 * s);
-      // Greave (护胫)
-      addMesh(leg, k.cyl, p.armor, 0, -0.52 * s, 0.01 * s, 0.08 * s, 0.34 * s, 0.085 * s);
-      // War boot (战靴)
-      addMesh(leg, k.box, p.wood, 0, -0.71 * s, 0.05 * s, 0.14 * s, 0.12 * s, 0.25 * s);
-      return leg;
-    };
-    this.parts.leftLeg = buildLeg(-1);
-    this.parts.rightLeg = buildLeg(1);
-
-    // Battle Skirt / Lamellar Tassets (甲裙 / 战袍下摆)
-    if (isQueen || isBishop || isKing) {
-      addMesh(hips, k.cone, p.robe, 0, -0.34 * s, 0, (isQueen ? 0.36 : 0.33) * s, 0.74 * s, (isQueen ? 0.34 : 0.31) * s);
-      addMesh(hips, k.box, p.accent, 0, -0.28 * s, 0.19 * s, 0.18 * s, 0.52 * s, 0.04 * s);
+    const prev = this.activeAction;
+    if (prev && prev !== nextAction) {
+      prev.fadeOut(immediate ? 0.01 : isOneShot ? 0.09 : 0.16);
+    }
+    nextAction.reset();
+    nextAction.enabled = true;
+    nextAction.setEffectiveWeight(1);
+    nextAction.setLoop(isOneShot ? THREE.LoopOnce : THREE.LoopRepeat, isOneShot ? 1 : Infinity);
+    nextAction.clampWhenFinished = isOneShot;
+    if (pose === "charge") {
+      nextAction.setEffectiveTimeScale(1.18);
+    } else if (pose === "attack" || pose === "attack2") {
+      nextAction.setEffectiveTimeScale(1.08);
     } else {
-      for (const side of [-1, 1]) {
-        addMesh(hips, k.box, p.armorPlate, side * 0.19 * s, -0.18 * s, 0, 0.05 * s, 0.34 * s, 0.24 * s, 0, 0, side * 0.14);
-      }
-      addMesh(hips, k.box, p.accent, 0, -0.22 * s, 0.15 * s, 0.2 * s, 0.42 * s, 0.04 * s);
+      nextAction.setEffectiveTimeScale(1.0);
     }
-
-    // Waist belt + imperial buckle (革带与玉扣)
-    addMesh(hips, k.cyl, p.accent, 0, 0.06 * s, 0, 0.22 * s, 0.11 * s, 0.18 * s);
-    addMesh(hips, k.box, p.gold, 0, 0.06 * s, 0.18 * s, 0.12 * s, 0.1 * s, 0.04 * s);
-
-    // Torso
-    const torso = new THREE.Group();
-    torso.position.y = 0.08 * s;
-    hips.add(torso);
-    this.parts.torso = torso;
-
-    const chestW = isRook ? 0.52 * s : isQueen ? 0.36 * s : isKing ? 0.46 * s : 0.42 * s;
-    const chestH = 0.56 * s;
-    const chestD = isRook ? 0.34 * s : 0.28 * s;
-    addMesh(torso, k.box, isBishop ? p.robe : p.armor, 0, chestH * 0.5, 0, chestW, chestH, chestD);
-
-    // Gilded cross-sash & Heart-protecting mirror (护心宝镜)
-    if (!isPawn) {
-      const mirror = addMesh(torso, k.cyl, p.gold, 0, chestH * 0.58, chestD * 0.52, 0.11 * s, 0.035 * s, 0.11 * s, Math.PI / 2, 0, 0);
-      mirror.castShadow = false;
+    if (prev && prev !== nextAction && !immediate) {
+      nextAction.fadeIn(isOneShot ? 0.09 : 0.16);
     }
-    if (isBishop) {
-      // Diagonal Taoist/Strategist Bagua stole
-      addMesh(torso, k.box, p.accent, 0, chestH * 0.5, chestD * 0.52, 0.12 * s, chestH * 0.96, 0.03 * s, 0, 0, 0.42);
-    }
-
-    // Flowing war cape (战袍披风)
-    if (isKing || isQueen || isBishop || isRook) {
-      const cape = new THREE.Group();
-      cape.position.set(0, chestH * 0.92, -chestD * 0.48);
-      torso.add(cape);
-      const capeW = isKing ? 0.54 * s : isQueen ? 0.48 * s : 0.42 * s;
-      const capeH = (isKing ? 1.18 : 1.05) * s;
-      addMesh(cape, k.box, isKing || isQueen ? p.accent : p.robe, 0, -capeH * 0.5, -0.04 * s, capeW, capeH, 0.035 * s, 0.1, 0, 0);
-      addMesh(cape, k.box, p.gold, 0, -capeH + 0.03 * s, -0.08 * s, capeW * 1.02, 0.05 * s, 0.04 * s, 0.1, 0, 0);
-      this.parts.cape = cape;
-    }
-
-    // Neck & Head
-    const head = new THREE.Group();
-    head.position.set(0, chestH + 0.12 * s, 0);
-    torso.add(head);
-    this.parts.head = head;
-    addMesh(head, k.cyl, p.skin, 0, -0.05 * s, 0, 0.08 * s, 0.12 * s, 0.08 * s);
-    addMesh(head, k.sph, p.skin, 0, 0.11 * s, 0, 0.15 * s, 0.17 * s, 0.15 * s);
-    // Eyes
-    addMesh(head, k.box, p.hair, -0.055 * s, 0.13 * s, 0.135 * s, 0.035 * s, 0.018 * s, 0.02 * s);
-    addMesh(head, k.box, p.hair, 0.055 * s, 0.13 * s, 0.135 * s, 0.035 * s, 0.018 * s, 0.02 * s);
-
-    // Distinct Chinese Headgear per piece archetype
-    if (isPawn) {
-      // Conical iron/bronze helmet (兜鍪) + red-tasseled plume
-      addMesh(head, k.cone, p.armor, 0, 0.25 * s, 0, 0.2 * s, 0.22 * s, 0.2 * s);
-      addMesh(head, k.cyl, p.gold, 0, 0.36 * s, 0, 0.025 * s, 0.08 * s, 0.025 * s);
-      addMesh(head, k.cone, p.plume, 0, 0.34 * s, -0.08 * s, 0.06 * s, 0.18 * s, 0.06 * s, -0.7, 0, 0);
-    } else if (isBishop) {
-      // Hair bun + Taoist/Strategist jade lotus crown (道冠 / 纶巾) + long goatee
-      addMesh(head, k.sph, p.hair, 0, 0.18 * s, -0.02 * s, 0.155 * s, 0.14 * s, 0.155 * s);
-      addMesh(head, k.cyl, p.gold, 0, 0.34 * s, 0, 0.085 * s, 0.16 * s, 0.085 * s);
-      addMesh(head, k.box, p.gem, 0, 0.35 * s, 0.08 * s, 0.05 * s, 0.07 * s, 0.03 * s);
-      addMesh(head, k.cyl, p.gold, 0, 0.33 * s, 0, 0.014 * s, 0.34 * s, 0.014 * s, 0, 0, Math.PI / 2);
-      // Flowing beard
-      addMesh(head, k.cone, p.hair, 0, -0.05 * s, 0.12 * s, 0.06 * s, 0.2 * s, 0.04 * s, Math.PI, 0, 0);
-    } else if (isRook) {
-      // Watchtower Crenelated Fortress Helm (城垛战盔) — unmistakable Rook silhouette!
-      addMesh(head, k.cyl, p.armor, 0, 0.24 * s, 0, 0.19 * s, 0.18 * s, 0.19 * s);
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-        addMesh(head, k.box, p.gold, Math.cos(a) * 0.15 * s, 0.36 * s, Math.sin(a) * 0.15 * s, 0.1 * s, 0.11 * s, 0.1 * s);
-      }
-      // Face guard / beard
-      addMesh(head, k.box, p.hair, 0, 0.0 * s, 0.13 * s, 0.12 * s, 0.11 * s, 0.05 * s);
-    } else if (isQueen) {
-      // Imperial Phoenix Crown (凤冠) with soaring golden/obsidian wings + jewel
-      addMesh(head, k.sph, p.hair, 0, 0.16 * s, -0.03 * s, 0.16 * s, 0.16 * s, 0.17 * s);
-      addMesh(head, k.cyl, p.gold, 0, 0.26 * s, 0, 0.16 * s, 0.07 * s, 0.16 * s);
-      // Crown spires / phoenix wings
-      const spireMat = this.color === "w" ? p.gold : p.armor;
-      addMesh(head, k.cone, spireMat, 0, 0.42 * s, 0.04 * s, 0.055 * s, 0.26 * s, 0.04 * s);
-      addMesh(head, k.cone, spireMat, -0.11 * s, 0.38 * s, 0.02 * s, 0.045 * s, 0.22 * s, 0.04 * s, 0, 0, 0.35);
-      addMesh(head, k.cone, spireMat, 0.11 * s, 0.38 * s, 0.02 * s, 0.045 * s, 0.22 * s, 0.04 * s, 0, 0, -0.35);
-      addMesh(head, k.sph, p.gem, 0, 0.32 * s, 0.14 * s, 0.042 * s, 0.052 * s, 0.03 * s);
-    } else if (isKing) {
-      // Iconic Chinese Emperor Mian-Guan (十二旒冕冠) with flat ceremonial mortarboard & hanging jade beads!
-      addMesh(head, k.cyl, p.hair, 0, 0.23 * s, 0, 0.155 * s, 0.16 * s, 0.155 * s);
-      // Flat imperial board (冕板)
-      addMesh(head, k.box, p.armor, 0, 0.34 * s, 0, 0.44 * s, 0.042 * s, 0.34 * s);
-      addMesh(head, k.box, p.gold, 0, 0.365 * s, 0, 0.46 * s, 0.018 * s, 0.36 * s);
-      // Hanging bead strings (旒) in front and back
-      for (let i = -2; i <= 2; i++) {
-        addMesh(head, k.cyl, this.color === "w" ? p.gold : p.gem, i * 0.08 * s, 0.25 * s, 0.16 * s, 0.012 * s, 0.15 * s, 0.012 * s);
-        addMesh(head, k.cyl, this.color === "w" ? p.gold : p.gem, i * 0.08 * s, 0.25 * s, -0.16 * s, 0.012 * s, 0.15 * s, 0.012 * s);
-      }
-      // Imperial beard
-      addMesh(head, k.cone, p.hair, 0, -0.05 * s, 0.13 * s, 0.075 * s, 0.22 * s, 0.045 * s, Math.PI, 0, 0);
-    }
-
-    // Articulated Arms + Layered Beast Pauldrons (兽面肩甲)
-    const armX = chestW * 0.5 + 0.1 * s;
-    const buildArm = (side) => {
-      const arm = new THREE.Group();
-      arm.position.set(side * armX, chestH * 0.86, 0);
-      torso.add(arm);
-
-      // Pauldron
-      const pMat = isRook ? p.armorPlate : p.gold;
-      addMesh(arm, k.box, pMat, side * 0.05 * s, 0.04 * s, 0, (isRook ? 0.26 : 0.2) * s, 0.1 * s, 0.22 * s, 0, 0, side * -0.35);
-      if (isRook) {
-        // Battlement crenelations on heavy shoulders
-        addMesh(arm, k.box, p.gold, side * 0.09 * s, 0.12 * s, 0, 0.1 * s, 0.09 * s, 0.18 * s);
-      }
-      // Upper arm & bracer
-      addMesh(arm, k.cyl, p.robe, 0, -0.16 * s, 0, 0.07 * s, 0.28 * s, 0.07 * s);
-      addMesh(arm, k.cyl, p.armor, 0, -0.38 * s, 0.04 * s, 0.062 * s, 0.24 * s, 0.062 * s, -0.25, 0, 0);
-      addMesh(arm, k.sph, p.skin, 0, -0.51 * s, 0.08 * s, 0.055 * s, 0.055 * s, 0.055 * s);
-      return arm;
-    };
-    const leftArm = buildArm(-1);
-    const rightArm = buildArm(1);
-    this.parts.leftArm = leftArm;
-    this.parts.rightArm = rightArm;
-
-    // Signature Ancient Chinese Weapons & Offhand Equipment!
-    const weaponTip = new THREE.Object3D();
-    if (isPawn) {
-      // Right: Red-tasseled Long Spear (红缨枪)
-      const spear = new THREE.Group();
-      spear.position.set(0, -0.5 * s, 0.1 * s);
-      spear.rotation.x = 0.25;
-      rightArm.add(spear);
-      addMesh(spear, k.cyl, p.wood, 0, 0.35 * s, 0, 0.025 * s, 1.85 * s, 0.025 * s);
-      addMesh(spear, k.cone, p.blade, 0, 1.38 * s, 0, 0.055 * s, 0.3 * s, 0.03 * s);
-      addMesh(spear, k.cone, p.plume, 0, 1.18 * s, 0, 0.075 * s, 0.14 * s, 0.075 * s, Math.PI, 0, 0);
-      weaponTip.position.set(0, 1.48 * s, 0);
-      spear.add(weaponTip);
-
-      // Left: Round bronze-rimmed rattan shield (团牌) with glowing rune cross
-      const shield = new THREE.Group();
-      shield.position.set(-0.08 * s, -0.44 * s, 0.14 * s);
-      shield.rotation.y = -0.35;
-      leftArm.add(shield);
-      addMesh(shield, k.cyl, this.color === "w" ? p.wood : p.armor, 0, 0, 0, 0.28 * s, 0.045 * s, 0.28 * s, Math.PI / 2, 0, 0);
-      addMesh(shield, k.torus, p.gold, 0, 0, 0.02 * s, 0.27 * s, 0.27 * s, 0.15 * s);
-      addMesh(shield, k.sph, p.gem, 0, 0, 0.04 * s, 0.065 * s, 0.065 * s, 0.035 * s);
-      leftArm.rotation.x = -0.55;
-      rightArm.rotation.x = -0.35;
-    } else if (isBishop) {
-      // Right: Glowing Imperial Feather Fan / Jade Rune Staff (羽扇法杖)
-      const staff = new THREE.Group();
-      staff.position.set(0, -0.48 * s, 0.1 * s);
-      staff.rotation.x = 0.2;
-      rightArm.add(staff);
-      addMesh(staff, k.cyl, p.gold, 0, 0.28 * s, 0, 0.028 * s, 1.55 * s, 0.028 * s);
-      // Bagua ring crown on staff
-      addMesh(staff, k.torus, p.gold, 0, 1.12 * s, 0, 0.13 * s, 0.13 * s, 0.18 * s);
-      const orb = addMesh(staff, k.sph, p.gem, 0, 1.12 * s, 0, 0.075 * s, 0.075 * s, 0.075 * s);
-      this.parts.orb = orb;
-      weaponTip.position.set(0, 1.15 * s, 0);
-      staff.add(weaponTip);
-
-      // Left: White crane feather fan (鹤羽扇)
-      const fan = new THREE.Group();
-      fan.position.set(0, -0.48 * s, 0.14 * s);
-      fan.rotation.set(-0.5, 0.3, 0.2);
-      leftArm.add(fan);
-      addMesh(fan, k.cyl, p.gold, 0, 0.08 * s, 0, 0.015 * s, 0.2 * s, 0.015 * s);
-      addMesh(fan, k.sph, p.robe, 0, 0.26 * s, 0, 0.18 * s, 0.24 * s, 0.025 * s);
-      leftArm.rotation.x = -0.6;
-      rightArm.rotation.x = -0.45;
-    } else if (isRook) {
-      // Right: Massive Tang Modao Greatsword / Halberd (陌刀)
-      const modao = new THREE.Group();
-      modao.position.set(0, -0.5 * s, 0.12 * s);
-      modao.rotation.x = 0.22;
-      rightArm.add(modao);
-      addMesh(modao, k.cyl, p.wood, 0, 0.2 * s, 0, 0.036 * s, 1.3 * s, 0.036 * s);
-      addMesh(modao, k.box, p.gold, 0, 0.78 * s, 0, 0.16 * s, 0.05 * s, 0.09 * s);
-      addMesh(modao, k.box, p.blade, 0, 1.24 * s, 0.01 * s, 0.11 * s, 0.88 * s, 0.028 * s);
-      addMesh(modao, k.cone, p.blade, 0, 1.76 * s, 0.01 * s, 0.065 * s, 0.2 * s, 0.025 * s);
-      weaponTip.position.set(0, 1.78 * s, 0);
-      modao.add(weaponTip);
-
-      // Left: Heavy rectangular fortress tower shield (城楼大盾)
-      const tShield = new THREE.Group();
-      tShield.position.set(-0.08 * s, -0.35 * s, 0.16 * s);
-      tShield.rotation.y = -0.35;
-      leftArm.add(tShield);
-      addMesh(tShield, k.box, p.armor, 0, 0, 0, 0.36 * s, 0.68 * s, 0.06 * s);
-      addMesh(tShield, k.box, p.gold, 0, 0.34 * s, 0.01 * s, 0.38 * s, 0.06 * s, 0.07 * s);
-      addMesh(tShield, k.box, p.gold, 0, 0, 0.035 * s, 0.16 * s, 0.16 * s, 0.03 * s, 0, 0, Math.PI / 4);
-      leftArm.rotation.x = -0.4;
-      rightArm.rotation.x = -0.35;
-    } else if (isQueen) {
-      // Right: Luminous Imperial Dragon-Phoenix Jian Sword / Scepter (凤鸣御剑)
-      const sword = new THREE.Group();
-      sword.position.set(0, -0.5 * s, 0.12 * s);
-      sword.rotation.x = 0.55;
-      rightArm.add(sword);
-      addMesh(sword, k.cyl, p.gold, 0, -0.06 * s, 0, 0.024 * s, 0.22 * s, 0.024 * s);
-      addMesh(sword, k.box, p.gold, 0, 0.06 * s, 0, 0.2 * s, 0.045 * s, 0.06 * s);
-      addMesh(sword, k.box, p.glowBlade, 0, 0.62 * s, 0, 0.055 * s, 1.08 * s, 0.022 * s);
-      addMesh(sword, k.cone, p.glowBlade, 0, 1.24 * s, 0, 0.038 * s, 0.22 * s, 0.02 * s);
-      weaponTip.position.set(0, 1.3 * s, 0);
-      sword.add(weaponTip);
-
-      // Left: Secondary parry blade / phoenix fan-dagger
-      const offBlade = new THREE.Group();
-      offBlade.position.set(0, -0.5 * s, 0.1 * s);
-      offBlade.rotation.x = 0.7;
-      leftArm.add(offBlade);
-      addMesh(offBlade, k.box, p.gold, 0, 0.04 * s, 0, 0.14 * s, 0.035 * s, 0.05 * s);
-      addMesh(offBlade, k.box, p.blade, 0, 0.42 * s, 0, 0.04 * s, 0.72 * s, 0.018 * s);
-      leftArm.rotation.x = -0.5;
-      rightArm.rotation.x = -0.75;
-    } else if (isKing) {
-      // Right: Imperial Dragon Jian Sword (天子剑)
-      const jian = new THREE.Group();
-      jian.position.set(0, -0.5 * s, 0.12 * s);
-      jian.rotation.x = 0.35;
-      rightArm.add(jian);
-      addMesh(jian, k.cyl, p.gold, 0, -0.06 * s, 0, 0.03 * s, 0.26 * s, 0.03 * s);
-      addMesh(jian, k.box, p.gold, 0, 0.08 * s, 0, 0.24 * s, 0.06 * s, 0.07 * s);
-      addMesh(jian, k.box, p.blade, 0, 0.66 * s, 0, 0.07 * s, 1.12 * s, 0.026 * s);
-      addMesh(jian, k.cone, p.blade, 0, 1.31 * s, 0, 0.045 * s, 0.22 * s, 0.024 * s);
-      weaponTip.position.set(0, 1.38 * s, 0);
-      jian.add(weaponTip);
-
-      // Left: Imperial Jade Seal / Command Tally (虎符玉印)
-      addMesh(leftArm, k.box, p.gold, 0, -0.52 * s, 0.12 * s, 0.1 * s, 0.12 * s, 0.1 * s);
-      leftArm.rotation.x = -0.4;
-      rightArm.rotation.x = -0.55;
-    }
-    this.parts.weaponTip = weaponTip;
+    nextAction.play();
+    this.activeAction = nextAction;
   }
 
-  // Knight (铁骑): Sculpted articulated 3D armored warhorse + mounted Chinese cavalryman!
-  buildCavalry() {
-    const k = this.kit;
-    const p = this.pal;
-    const s = this.scaleFactor;
-
-    const horse = new THREE.Group();
-    horse.position.y = 0.56 * s;
-    this.rig.add(horse);
-    this.parts.horse = horse;
-
-    // Horse barrel / torso + armored saddle blanket (马铠与战鞍)
-    addMesh(horse, k.box, p.horse, 0, 0.12 * s, 0, 0.38 * s, 0.36 * s, 0.88 * s);
-    addMesh(horse, k.box, p.accent, 0, 0.14 * s, -0.02 * s, 0.42 * s, 0.32 * s, 0.52 * s);
-    addMesh(horse, k.box, p.gold, 0, 0.02 * s, -0.02 * s, 0.44 * s, 0.06 * s, 0.54 * s);
-
-    // Horse neck & head with armored chanfron (马首铠)
-    const neck = new THREE.Group();
-    neck.position.set(0, 0.24 * s, 0.36 * s);
-    neck.rotation.x = 0.48;
-    horse.add(neck);
-    addMesh(neck, k.box, p.horse, 0, 0.24 * s, 0, 0.22 * s, 0.48 * s, 0.24 * s);
-    // Flowing mane
-    addMesh(neck, k.box, p.hair, 0, 0.26 * s, -0.13 * s, 0.08 * s, 0.46 * s, 0.08 * s);
-    // Horse head & muzzle
-    const hHead = new THREE.Group();
-    hHead.position.set(0, 0.48 * s, 0.06 * s);
-    hHead.rotation.x = -0.78;
-    neck.add(hHead);
-    addMesh(hHead, k.box, p.horse, 0, 0, 0.12 * s, 0.19 * s, 0.2 * s, 0.36 * s);
-    addMesh(hHead, k.box, p.gold, 0, 0.07 * s, 0.14 * s, 0.15 * s, 0.08 * s, 0.32 * s);
-    // Ears
-    addMesh(hHead, k.cone, p.horse, -0.07 * s, 0.14 * s, -0.02 * s, 0.035 * s, 0.11 * s, 0.035 * s);
-    addMesh(hHead, k.cone, p.horse, 0.07 * s, 0.14 * s, -0.02 * s, 0.035 * s, 0.11 * s, 0.035 * s);
-    this.parts.horseNeck = neck;
-
-    // Tail
-    addMesh(horse, k.cone, p.hair, 0, -0.04 * s, -0.48 * s, 0.08 * s, 0.42 * s, 0.08 * s, -0.4, 0, 0);
-
-    // 4 Articulated Horse Legs
-    const legPos = [
-      [-0.14 * s, -0.04 * s, 0.3 * s],
-      [0.14 * s, -0.04 * s, 0.3 * s],
-      [-0.14 * s, -0.04 * s, -0.3 * s],
-      [0.14 * s, -0.04 * s, -0.3 * s],
-    ];
-    for (const [lx, ly, lz] of legPos) {
-      const hLeg = new THREE.Group();
-      hLeg.position.set(lx, ly, lz);
-      horse.add(hLeg);
-      addMesh(hLeg, k.cyl, p.horse, 0, -0.24 * s, 0, 0.055 * s, 0.46 * s, 0.055 * s);
-      addMesh(hLeg, k.cyl, p.wood, 0, -0.48 * s, 0, 0.062 * s, 0.08 * s, 0.062 * s);
-      this.parts.horseLegs.push(hLeg);
-    }
-
-    // Mounted Armored Cavalryman (骑将)
-    const torso = new THREE.Group();
-    torso.position.set(0, 0.34 * s, -0.02 * s);
-    horse.add(torso);
-    this.parts.torso = torso;
-
-    addMesh(torso, k.box, p.armor, 0, 0.24 * s, 0, 0.36 * s, 0.44 * s, 0.24 * s);
-    addMesh(torso, k.cyl, p.gold, 0, 0.28 * s, 0.13 * s, 0.085 * s, 0.03 * s, 0.085 * s, Math.PI / 2, 0, 0);
-
-    // Flowing rider cape
-    const cape = new THREE.Group();
-    cape.position.set(0, 0.42 * s, -0.14 * s);
-    torso.add(cape);
-    addMesh(cape, k.box, p.accent, 0, -0.34 * s, -0.06 * s, 0.36 * s, 0.68 * s, 0.03 * s, 0.28, 0, 0);
-    this.parts.cape = cape;
-
-    // Rider Head + Pheasant-Feather Winged Helm (凤翅雉翎盔)
-    const head = new THREE.Group();
-    head.position.set(0, 0.52 * s, 0);
-    torso.add(head);
-    this.parts.head = head;
-    addMesh(head, k.sph, p.skin, 0, 0.09 * s, 0, 0.125 * s, 0.14 * s, 0.125 * s);
-    addMesh(head, k.cone, p.armor, 0, 0.21 * s, 0, 0.16 * s, 0.18 * s, 0.16 * s);
-    // Twin curved pheasant plumes (双雉翎)
-    addMesh(head, k.box, p.plume, -0.12 * s, 0.34 * s, -0.08 * s, 0.025 * s, 0.38 * s, 0.04 * s, -0.45, 0, 0.45);
-    addMesh(head, k.box, p.plume, 0.12 * s, 0.34 * s, -0.08 * s, 0.025 * s, 0.38 * s, 0.04 * s, -0.45, 0, -0.45);
-
-    // Rider arms + Cavalry Crescent Halberd / Glaive (方天戟 / 雁翎刀)
-    const leftArm = new THREE.Group();
-    leftArm.position.set(-0.24 * s, 0.38 * s, 0.04 * s);
-    torso.add(leftArm);
-    addMesh(leftArm, k.cyl, p.armor, 0, -0.18 * s, 0.08 * s, 0.055 * s, 0.34 * s, 0.055 * s, -0.65, 0, 0);
-    this.parts.leftArm = leftArm;
-
-    const rightArm = new THREE.Group();
-    rightArm.position.set(0.24 * s, 0.38 * s, 0.02 * s);
-    torso.add(rightArm);
-    addMesh(rightArm, k.cyl, p.armor, 0, -0.18 * s, 0.06 * s, 0.055 * s, 0.34 * s, 0.055 * s, -0.4, 0, 0);
-
-    const halberd = new THREE.Group();
-    halberd.position.set(0, -0.32 * s, 0.16 * s);
-    halberd.rotation.x = 0.25;
-    rightArm.add(halberd);
-    addMesh(halberd, k.cyl, p.wood, 0, 0.28 * s, 0, 0.024 * s, 1.55 * s, 0.024 * s);
-    addMesh(halberd, k.cone, p.blade, 0, 1.15 * s, 0, 0.05 * s, 0.26 * s, 0.025 * s);
-    // Crescent side-blade (月牙刃)
-    addMesh(halberd, k.box, p.blade, 0, 0.94 * s, 0.09 * s, 0.02 * s, 0.26 * s, 0.16 * s, 0.15, 0, 0);
-    addMesh(halberd, k.cone, p.plume, 0, 0.8 * s, 0, 0.065 * s, 0.12 * s, 0.065 * s, Math.PI, 0, 0);
-
-    const tip = new THREE.Object3D();
-    tip.position.set(0, 1.24 * s, 0);
-    halberd.add(tip);
-    this.parts.rightArm = rightArm;
-    this.parts.weaponTip = tip;
-    rightArm.rotation.x = -0.5;
-  }
-
-  setPose(pose) {
-    if (this.pose !== pose) {
-      this.pose = pose;
-      this.poseTime = 0;
-    }
-  }
-
-  // Smoothly petrify every material on this warrior into ancient weathered terracotta / stone!
+  // Smooth real-time Qin-Terracotta / Carved Stone petrification!
   petrify(amount) {
     const a = Math.max(0, Math.min(1, amount));
     this.petrifyAmount = a;
     if (!this.petrifyMaterials) {
       this.petrifyMaterials = new Map();
-      this.root.traverse((obj) => {
-        if (obj.isMesh && obj.material) {
-          const orig = obj.material;
-          const clone = orig.clone();
-          clone.userData.origColor = orig.color.clone();
-          clone.userData.origMetal = orig.metalness ?? 0.2;
-          clone.userData.origRough = orig.roughness ?? 0.5;
-          clone.userData.origEmissive = orig.emissive ? orig.emissive.clone() : new THREE.Color(0x000000);
-          clone.userData.origEmissiveI = orig.emissiveIntensity ?? 0;
-          obj.material = clone;
-          this.petrifyMaterials.set(obj, clone);
-        }
+      this.rig.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+        const orig = obj.material;
+        const clone = orig.clone();
+        clone.userData.origColor = orig.color.clone();
+        clone.userData.origMetal = orig.metalness ?? 0.3;
+        clone.userData.origRough = orig.roughness ?? 0.5;
+        clone.userData.origClearcoat = orig.clearcoat ?? 0;
+        clone.userData.origEmissiveI = orig.emissiveIntensity ?? 0;
+        clone.userData.origEnvI = orig.envMapIntensity ?? 1.0;
+        obj.material = clone;
+        this.petrifyMaterials.set(obj, clone);
       });
     }
-    const targetColor = this.pal.statueColor;
+
+    const tc = cache.terracotta;
     for (const mat of this.petrifyMaterials.values()) {
-      mat.color.copy(mat.userData.origColor).lerp(targetColor, a);
+      mat.color.copy(mat.userData.origColor).lerp(this.statueColor, a);
       mat.metalness = THREE.MathUtils.lerp(mat.userData.origMetal, 0.06, a);
       mat.roughness = THREE.MathUtils.lerp(mat.userData.origRough, 0.94, a);
+      if ("clearcoat" in mat) {
+        mat.clearcoat = mat.userData.origClearcoat * (1 - a);
+      }
+      if ("envMapIntensity" in mat) {
+        mat.envMapIntensity = THREE.MathUtils.lerp(mat.userData.origEnvI, 0.5, a);
+      }
       if (mat.emissive) {
         mat.emissiveIntensity = mat.userData.origEmissiveI * (1 - a);
       }
-      if (a > 0.45 && mat.map !== this.kit.terracottaTex.map) {
-        mat.map = this.kit.terracottaTex.map;
-        mat.normalMap = this.kit.terracottaTex.normalMap;
-        mat.normalScale = new THREE.Vector2(1.1, 1.1);
+      if (a > 0.4 && tc && mat.map !== tc.map) {
+        mat.map = tc.map;
+        mat.roughnessMap = tc.mr;
+        mat.metalnessMap = tc.mr;
+        mat.normalMap = tc.normalMap;
+        mat.normalScale = new THREE.Vector2(1.4, 1.4);
         mat.needsUpdate = true;
       }
     }
   }
 
-  // Create a solemn petrified terracotta statue clone to stand beside the chessboard
+  // Solemn petrified terracotta warrior monument to stand beside the chessboard!
   toStatueClone() {
     const statue = new WarriorPiece(this.type, this.color, null);
-    statue.setPose("statue");
+    statue.setPose("statue", true);
+    if (statue.mixer) statue.mixer.update(0.05);
     statue.petrify(1);
-    statue.update(0, 0);
-    statue.root.scale.setScalar(0.84);
+    statue.root.scale.setScalar(0.82);
     statue.root.traverse((o) => {
       if (o.isMesh) {
         o.userData.piece = null;
-        o.castShadow = true;
-        o.receiveShadow = true;
+        if (!o.userData.isContactShadow) {
+          o.castShadow = true;
+          o.receiveShadow = true;
+        }
       }
     });
     return statue;
   }
 
   getWeaponWorldPosition(out = new THREE.Vector3()) {
-    if (this.parts.weaponTip) {
+    if (this.weaponTip) {
       this.root.updateMatrixWorld(true);
-      return this.parts.weaponTip.getWorldPosition(out);
+      return this.weaponTip.getWorldPosition(out);
     }
-    return this.root.getWorldPosition(out).add(new THREE.Vector3(0, 1.2, 0));
+    return this.root.getWorldPosition(out).add(new THREE.Vector3(0, 1.35, 0));
   }
 
-  update(time, dt) {
+  update(_time, dt) {
     this.poseTime += dt;
-    const t = time + this.phaseSeed;
-    const p = this.parts;
-    const s = this.scaleFactor;
-
-    if (this.pose === "statue") {
-      if (p.rightArm) p.rightArm.rotation.set(-0.22, 0, -0.05);
-      if (p.leftArm) p.leftArm.rotation.set(-0.25, 0, 0.05);
-      if (p.torso) p.torso.rotation.set(0.05, 0, 0);
-      if (p.head) p.head.rotation.set(0.14, 0, 0);
-      return;
+    if (this.mixer && this.pose !== "statue") {
+      this.mixer.update(dt);
     }
+  }
 
-    // Reset rig offsets smoothly for normal poses
-    if (this.pose !== "fall" && this.pose !== "kneel") {
-      this.rig.position.y = THREE.MathUtils.lerp(this.rig.position.y, 0.12, Math.min(1, dt * 10));
-      this.rig.rotation.x = THREE.MathUtils.lerp(this.rig.rotation.x, 0, Math.min(1, dt * 10));
-      this.rig.rotation.z = THREE.MathUtils.lerp(this.rig.rotation.z, 0, Math.min(1, dt * 10));
+  dispose() {
+    if (this.mixer && this.modelRoot) {
+      this.mixer.stopAllAction();
+      this.mixer.uncacheRoot(this.modelRoot);
     }
-
-    if (p.orb) {
-      p.orb.position.y = 1.12 * s + Math.sin(t * 3.2) * 0.035;
-      p.orb.rotation.y = t * 1.8;
+    if (this.petrifyMaterials) {
+      for (const m of this.petrifyMaterials.values()) m.dispose?.();
+      this.petrifyMaterials.clear();
     }
-
-    if (this.pose === "idle") {
-      const breathe = Math.sin(t * 1.85);
-      if (p.torso) {
-        p.torso.rotation.set(breathe * 0.025, Math.sin(t * 0.7) * 0.04, 0);
-      }
-      if (p.head) {
-        p.head.rotation.set(breathe * 0.02, Math.sin(t * 0.55) * 0.08, 0);
-      }
-      if (p.cape) {
-        p.cape.rotation.x = 0.08 + Math.sin(t * 2.3) * 0.06;
-      }
-      if (p.rightArm) {
-        p.rightArm.rotation.set(-0.45 + breathe * 0.05, 0, -0.05);
-      }
-      if (p.leftArm) {
-        p.leftArm.rotation.set(-0.42 - breathe * 0.04, 0, 0.05);
-      }
-      if (p.leftLeg) p.leftLeg.rotation.x = 0;
-      if (p.rightLeg) p.rightLeg.rotation.x = 0;
-      if (p.horse) {
-        p.horse.position.y = 0.56 * s + breathe * 0.015;
-        p.horse.rotation.x = 0;
-        if (p.horseNeck) p.horseNeck.rotation.x = 0.48 + Math.sin(t * 1.4) * 0.06;
-        p.horseLegs.forEach((leg) => (leg.rotation.x = 0));
-      }
-    } else if (this.pose === "walk" || this.pose === "charge") {
-      const spd = this.pose === "charge" ? 13 : 9.5;
-      const w = Math.sin(this.poseTime * spd);
-      if (p.leftLeg && p.rightLeg) {
-        p.leftLeg.rotation.x = w * 0.58;
-        p.rightLeg.rotation.x = -w * 0.58;
-      }
-      if (p.torso) {
-        p.torso.rotation.set(0.14, -w * 0.12, 0);
-      }
-      if (p.rightArm) {
-        p.rightArm.rotation.set(-0.55 - w * 0.35, 0, -0.1);
-      }
-      if (p.leftArm) {
-        p.leftArm.rotation.set(-0.45 + w * 0.25, 0, 0.1);
-      }
-      if (p.cape) {
-        p.cape.rotation.x = 0.38 + Math.sin(this.poseTime * 11) * 0.12;
-      }
-      if (p.horse) {
-        p.horse.position.y = 0.56 * s + Math.abs(Math.sin(this.poseTime * spd)) * 0.09;
-        p.horse.rotation.x = Math.sin(this.poseTime * spd) * 0.12;
-        if (p.horseNeck) p.horseNeck.rotation.x = 0.56 + Math.sin(this.poseTime * spd) * 0.12;
-        p.horseLegs.forEach((leg, i) => {
-          const phase = i < 2 ? 0 : Math.PI;
-          leg.rotation.x = Math.sin(this.poseTime * spd + phase + (i % 2) * 0.3) * 0.65;
-        });
-      }
-    } else if (this.pose === "attack") {
-      // Dramatic wind-up -> rapid forward cleave -> follow-through
-      const u = Math.min(1, this.poseTime / 0.58);
-      let swing = 0;
-      let twist = 0;
-      if (u < 0.38) {
-        const k = u / 0.38;
-        swing = -0.5 - k * 1.35; // raise weapon high behind shoulder
-        twist = -k * 0.45;
-      } else if (u < 0.68) {
-        const k = (u - 0.38) / 0.3;
-        swing = -1.85 + k * 2.55; // decisive downward slash/thrust
-        twist = -0.45 + k * 0.95;
-      } else {
-        const k = (u - 0.68) / 0.32;
-        swing = 0.7 - k * 1.15;
-        twist = 0.5 - k * 0.5;
-      }
-      if (p.rightArm) p.rightArm.rotation.set(swing, 0, -0.22);
-      if (p.leftArm) p.leftArm.rotation.set(-0.7 + twist * 0.4, 0, 0.2);
-      if (p.torso) p.torso.rotation.set(u > 0.38 && u < 0.72 ? 0.22 : -0.08, twist, 0);
-      if (p.cape) p.cape.rotation.x = 0.42;
-      if (p.horse) {
-        // Warhorse rears up during wind-up and slams down on strike!
-        const rear = u < 0.42 ? Math.sin((u / 0.42) * Math.PI * 0.5) : Math.max(0, 1 - (u - 0.42) / 0.35);
-        p.horse.rotation.x = -rear * 0.42;
-        p.horse.position.y = 0.56 * s + rear * 0.2;
-        p.horseLegs[0].rotation.x = -rear * 0.85;
-        p.horseLegs[1].rotation.x = -rear * 0.75;
-      }
-    } else if (this.pose === "cast") {
-      // Strategist channels Bagua spell with raised staff & circling fan
-      const u = Math.min(1, this.poseTime / 1.1);
-      const lift = Math.sin(Math.min(1, u * 1.4) * Math.PI * 0.5);
-      if (p.rightArm) p.rightArm.rotation.set(-0.45 - lift * 1.25, 0, -0.28);
-      if (p.leftArm) p.leftArm.rotation.set(-0.55 - lift * 0.75, 0.35 * Math.sin(this.poseTime * 6), 0.28);
-      if (p.torso) p.torso.rotation.set(-0.08 * lift, Math.sin(this.poseTime * 4) * 0.08, 0);
-      if (p.cape) p.cape.rotation.x = 0.32 + Math.sin(this.poseTime * 9) * 0.14;
-    } else if (this.pose === "defend") {
-      if (p.leftArm) p.leftArm.rotation.set(-1.15, 0.45, 0.25);
-      if (p.rightArm) p.rightArm.rotation.set(-1.05, -0.35, -0.25);
-      if (p.torso) p.torso.rotation.set(-0.1, -0.18, 0);
-      if (p.horse) p.horse.rotation.x = -0.14;
-    } else if (this.pose === "stagger") {
-      const u = Math.min(1, this.poseTime / 0.36);
-      const knock = Math.sin(u * Math.PI);
-      if (p.torso) p.torso.rotation.set(-0.35 * knock, 0.22 * knock, 0.14 * knock);
-      if (p.rightArm) p.rightArm.rotation.set(-0.2 + 0.5 * knock, 0, -0.4 * knock);
-      if (p.leftArm) p.leftArm.rotation.set(-0.2 + 0.4 * knock, 0, 0.4 * knock);
-    } else if (this.pose === "fall") {
-      const u = Math.min(1, this.poseTime / 0.72);
-      const ease = 1 - Math.pow(1 - u, 3);
-      this.rig.rotation.x = -ease * (Math.PI * 0.48);
-      this.rig.position.y = 0.12 + ease * 0.06;
-      if (p.rightArm) p.rightArm.rotation.set(-0.8 * (1 - ease), 0, -0.6 * ease);
-      if (p.leftArm) p.leftArm.rotation.set(-0.6 * (1 - ease), 0, 0.6 * ease);
-      if (p.head) p.head.rotation.x = 0.35 * ease;
-    } else if (this.pose === "kneel") {
-      const u = Math.min(1, this.poseTime / 0.9);
-      const ease = 1 - Math.pow(1 - u, 3);
-      this.rig.position.y = 0.12 - ease * 0.32 * s;
-      if (p.torso) p.torso.rotation.set(0.38 * ease, 0, 0);
-      if (p.head) p.head.rotation.set(0.45 * ease, 0, 0);
-      if (p.rightArm) p.rightArm.rotation.set(0.3 * ease, 0, -0.2);
-      if (p.leftArm) p.leftArm.rotation.set(0.25 * ease, 0, 0.2);
-      if (p.leftLeg) p.leftLeg.rotation.x = -0.95 * ease;
-      if (p.rightLeg) p.rightLeg.rotation.x = 0.85 * ease;
-    }
+    this.root.traverse((obj) => {
+      if (obj.isSkinnedMesh) obj.skeleton?.dispose?.();
+    });
+    this.contactShadow?.geometry?.dispose?.();
+    this.contactShadow?.material?.dispose?.();
   }
 }
