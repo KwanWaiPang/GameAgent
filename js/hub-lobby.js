@@ -14,6 +14,7 @@ const KIND = {
   chess: { felt: 0x2f4a3c, glow: 0xd7c4a2, plaque: "#1b2420", ink: "#f3ead8" },
   wizard: { felt: 0x243044, glow: 0xe2b56a, plaque: "#141a24", ink: "#f0d7a4" },
   wizard2: { felt: 0x2a2438, glow: 0xd7c4f0, plaque: "#1a1628", ink: "#f4ead4" },
+  "living-chess": { felt: 0x223648, glow: 0xf0c97a, plaque: "#1a1510", ink: "#f7e7c2" },
   xiangqi3d: { felt: 0x6e3428, glow: 0xe7c27a, plaque: "#2a1814", ink: "#f6e6d0" },
   mono: { felt: 0x2f8f62, glow: 0x8ee0b0, plaque: "#163028", ink: "#e7fff2" },
   richera: { felt: 0x6e2430, glow: 0xe2b56a, plaque: "#2a1614", ink: "#f8e7cf" },
@@ -591,6 +592,64 @@ function buildDiorama(kind, dio, ped) {
     });
     put(box, 0xd7c4a2, -0.1, 0.16, 0.06, 0.07, 0.2, 0.07, { metalness: 0.45 });
     ped.userData.tick = (t) => { flame.scale.y = 0.85 + Math.sin(t * 8) * 0.18; };
+  } else if (kind === "living-chess") {
+    const board = put(new THREE.BoxGeometry(0.6, 0.045, 0.56), 0xffffff, 0, 0.03, 0.03, 1, 1, 1);
+    board.material.map = checkTexture("#f2ebdd", "#202e2a", 4);
+    showMap(board);
+    for (let i = -2; i <= 2; i++) {
+      put(box, 0x7c6e58, i * 0.125, 0.09, -0.22, 0.09, 0.11, 0.06, { roughness: 0.88 });
+    }
+    put(sph, 0xf2ead2, 0.2, 0.37, -0.2, 0.046, 0.046, 0.018, {
+      emissive: 0xefe2be,
+      emissiveIntensity: 0.65,
+      roughness: 0.6,
+    });
+    // White / gold dueling queen
+    const whiteQ = new THREE.Group();
+    whiteQ.position.set(-0.13, 0.055, 0.03);
+    dio.add(whiteQ);
+    const addTo = (parent, geo, color, x, y, z, sx, sy, sz, extra = {}) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.42, metalness: 0.28, ...extra }));
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    addTo(whiteQ, new THREE.ConeGeometry(0.055, 0.17, 10), 0xf3ead8, 0, 0.085, 0, 1, 1, 1, { roughness: 0.65, metalness: 0.08 });
+    addTo(whiteQ, box, 0xd8b46c, 0, 0.18, 0, 0.06, 0.07, 0.045, { metalness: 0.72, roughness: 0.28 });
+    addTo(whiteQ, sph, 0x7b5239, 0, 0.245, 0, 0.028, 0.03, 0.028, { roughness: 0.7, metalness: 0.05 });
+    addTo(whiteQ, new THREE.CylinderGeometry(0.026, 0.024, 0.022, 8), 0xe9c46a, 0, 0.278, 0, 1, 1, 1, { metalness: 0.85, roughness: 0.22 });
+    const staff = addTo(whiteQ, box, 0xfff6dc, 0.068, 0.195, 0.01, 0.014, 0.19, 0.014, {
+      emissive: 0xffe094,
+      emissiveIntensity: 1.15,
+      metalness: 0.4,
+    });
+    staff.rotation.z = -0.18;
+    // Dark / obsidian dueling queen
+    const darkQ = new THREE.Group();
+    darkQ.position.set(0.13, 0.055, 0.03);
+    dio.add(darkQ);
+    addTo(darkQ, new THREE.ConeGeometry(0.055, 0.17, 10), 0x1a1c24, 0, 0.085, 0, 1, 1, 1, { roughness: 0.55, metalness: 0.42 });
+    addTo(darkQ, box, 0x2a2f3d, 0, 0.18, 0, 0.06, 0.07, 0.045, { metalness: 0.75, roughness: 0.3 });
+    addTo(darkQ, sph, 0xe8d0bf, 0, 0.245, 0, 0.028, 0.03, 0.028, { roughness: 0.65, metalness: 0.05 });
+    addTo(darkQ, new THREE.ConeGeometry(0.028, 0.042, 6), 0x181b24, 0, 0.282, 0, 1, 1, 1, { metalness: 0.8, roughness: 0.25 });
+    const blade = addTo(darkQ, box, 0xd8e2ec, -0.078, 0.19, 0.01, 0.125, 0.01, 0.01, { metalness: 0.9, roughness: 0.18 });
+    blade.rotation.z = 0.08;
+    // Clash spark between scepter and blade + stone fallen pawn beside board
+    const spark = put(sph, 0xffe49a, -0.01, 0.245, 0.04, 0.022, 0.022, 0.022, {
+      emissive: 0xffb84d,
+      emissiveIntensity: 1.8,
+      roughness: 0.2,
+    });
+    put(box, 0x72706b, 0.25, 0.11, -0.1, 0.045, 0.11, 0.045, { roughness: 0.94, metalness: 0.05 });
+    ped.userData.tick = (t) => {
+      whiteQ.position.y = 0.055 + Math.sin(t * 2.4) * 0.008;
+      darkQ.position.y = 0.055 + Math.sin(t * 2.4 + Math.PI) * 0.008;
+      const pulse = 0.75 + Math.sin(t * 9) * 0.35;
+      spark.scale.setScalar(0.02 * pulse);
+      spark.material.emissiveIntensity = 1.2 + Math.sin(t * 9) * 0.8;
+    };
   } else if (kind === "mono") {
     const colors = [0x2bb673, 0x3aa0e0, 0xe0b03a, 0xd05a4a];
     colors.forEach((color, i) => {

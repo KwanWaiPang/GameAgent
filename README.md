@@ -23,6 +23,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [`games/chess3d/`](./games/chess3d/) | Chess 3D | 3D board |
 | [`games/wizard-chess-3d/`](./games/wizard-chess-3d/) | Wizard Chess 3D | Gothic hall |
 | [`games/wizard-chess-sanctum/`](./games/wizard-chess-sanctum/) | Wizard Chess 2 | Sanctum |
+| [`games/living-chess/`](./games/living-chess/) | Living Chess | 3D living-piece duels |
 | [`games/monopoly/`](./games/monopoly/) | World Tour | Board game |
 | [`games/richera/`](./games/richera/) | Gold City Chronicle | 3D street-market richman |
 | [`games/majiang/`](./games/majiang/) | Guangdong Mahjong 3D | 3D table game |
@@ -43,6 +44,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 - **Wizard Chess** (`wizard-chess-3d`): procedural stone pieces in a Gothic hall. `chess.js` rules, human vs AI, local two-player, and auto-demo. Three.js and chess.js load from a CDN.
 - **Wizard Chess 2** (`wizard-chess-sanctum`): a second sanctum with the same chess rules.
+- **Living Chess** (`living-chess`): single-page 3D chess vendored from [madebysourasith-sudo/living-chess-game](https://github.com/madebysourasith-sudo/living-chess-game). Medieval armies fight duels and fallen pieces turn to stone beside the board; includes five campaign opponents, AI, local pass-and-play, and play-a-friend by link (~42 MB self-contained page with Three.js r170 bundled).
 - **Chinese Chess 3D** (`3D_xiangqi`): a Xiangqi tabletop (the river board). Take Red, or watch the AIs. This is not Western chess.
 - **Tactical Assault** (`fps`): about five per side, assault or mini battle royale, weapon pickups.
 - **Street Duty** (`street-duty`): local port of Claude-of-Duty; the player, two allies, and hostile waves. The three shooters do not replace each other.
@@ -177,5 +179,6 @@ Games written by other people stay under their copyright. The root MIT text does
 | Chess 3D | the Chess3D authors | GPL-3.0 |
 | Hong Kong Roam | Mr.doob and the slop-hongkong authors; hub adaptation by Kwan Wai-Pang | MIT for the code; map data is ODbL |
 | Battle Drones | Simon Willison and the upstream authors; single-player adaptation by Kwan Wai-Pang | Apache-2.0 |
+| Living Chess | madebysourasith-sudo; hub return-link adaptation by Kwan Wai-Pang | No separate upstream license file (not covered by root MIT); bundled Three.js r170 is MIT |
 
 Libraries such as Three.js and chess.js, and the CC0 Kenney board-game assets, keep their own terms. Inside Go, weekly problems at levels 4–9 are CC BY-NC-SA 4.0, so that part of `games/go/` is not in the MIT grant. `games/Dragon_Ball/` is listed in the hub Adventure section, but it remains a private fan page and is not released under this MIT text. The full list is [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

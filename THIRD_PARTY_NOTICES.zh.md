@@ -18,6 +18,12 @@
 - 规则库：[chess.js](https://github.com/jhlywa/chess.js) 1.4.0（BSD-2-Clause），运行时经 jsDelivr 加载
 - 渲染库：[Three.js](https://github.com/mrdoob/three.js) r180（MIT），运行时经 jsDelivr 加载
 
+## 活棋 · Living Chess（`games/living-chess/`）
+
+- 来源：[madebysourasith-sudo/living-chess-game](https://github.com/madebysourasith-sudo/living-chess-game)（在线版：<https://madebysourasith-sudo.github.io/living-chess-game/>），修订 `be851f45778f230055d5acb3b7ca1eb2d3e14e91`
+- 渲染库：[Three.js](https://github.com/mrdoob/three.js) r170（MIT），已随单页内嵌（版权声明保留在 `games/living-chess/index.html` 内）
+- 说明：完整引入上游单页源码与预览图，已接入大厅「棋类」分类；返回游戏馆链接与页面元信息为馆内适配。上游仓库未附带独立开源许可文件，原作版权归 madebysourasith-sudo，不适用仓库根目录 MIT 许可
+
 ## 中国象棋 · 3D（`games/3D_xiangqi/`）
 
 - 来源：本目录原创规则与立体沙盘

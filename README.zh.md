@@ -23,6 +23,7 @@
 | [`games/chess3d/`](./games/chess3d/) | 国际象棋 · 3D | 3D 棋类 |
 | [`games/wizard-chess-3d/`](./games/wizard-chess-3d/) | 巫师棋 · 3D | 3D 棋类（哥特圣殿） |
 | [`games/wizard-chess-sanctum/`](./games/wizard-chess-sanctum/) | 巫师棋 2 | 3D 棋类（圣殿） |
+| [`games/living-chess/`](./games/living-chess/) | 活棋 · Living Chess | 3D 棋类（活棋决斗） |
 | [`games/monopoly/`](./games/monopoly/) | 大富翁 · 世界之旅 | 桌游 |
 | [`games/richera/`](./games/richera/) | 大富翁 · 街市 | 桌游（3D 街市沙盘） |
 | [`games/majiang/`](./games/majiang/) | 广东麻将 · 3D | 桌游（3D 推倒胡） |
@@ -43,6 +44,7 @@
 
 - **巫师棋 · 3D**（`wizard-chess-3d`）：哥特圣殿中的程序化石甲棋子；`chess.js` 规则，人机 / 本地双人 / 自动演示。运行时从 CDN 加载 Three.js 与 chess.js。
 - **巫师棋 2**（`wizard-chess-sanctum`）：另一座圣殿式巫师棋，同样使用国际象棋规则。
+- **活棋 · Living Chess**（`living-chess`）：源自 [madebysourasith-sudo/living-chess-game](https://github.com/madebysourasith-sudo/living-chess-game) 的单页 3D 国际象棋。中世纪双军捉对厮杀，战败棋子化作石像立于棋盘旁；支持五位战役对手、AI、同屏双人与发链接联机（内置全部资源与 Three.js r170，首次加载约 42 MB）。
 - **中国象棋 · 3D**（`3D_xiangqi`）：楚河汉界立体沙盘，可接管红方或观看 AI 对弈。
 - **射击 · 红蓝对战**（`fps`）：红蓝各约 5 人、据点 / 大逃杀、可拾取武器。
 - **射击 · 城市**（`street-duty`）：Claude-of-Duty 本地完整落地；玩家 + 2 队友 + 动态敌方波次。三款射击互不替换。
@@ -178,5 +180,6 @@ cd games/BattleDrones && npm run build          # 写出 dist/
 | 国际象棋 · 3D | Chess3D 的作者 | GPL-3.0 |
 | 香港漫游 | Mr.doob 与 slop-hongkong 的作者；馆内改编为 Kwan Wai-Pang | 代码为 MIT；地图数据为 ODbL |
 | 无人机战争 | Simon Willison 与上游作者；单机改编为 Kwan Wai-Pang | Apache-2.0 |
+| 活棋 · Living Chess | madebysourasith-sudo；馆内返回入口适配为 Kwan Wai-Pang | 上游仓库未单列许可，不适用根目录 MIT；内嵌 Three.js r170 为 MIT |
 
 Three.js、chess.js，以及大富翁 · 街市使用的 Kenney CC0 素材，各自保留原许可。围棋每周一题（四到九级）是 CC BY-NC-SA 4.0，所以 `games/go/` 的这一部分不在 MIT 许可里。`games/Dragon_Ball/` 已挂在大厅「冒险」分类，但仍是私人同人页，不按这份 MIT 文本开放。完整名单见 [THIRD_PARTY_NOTICES.zh.md](./THIRD_PARTY_NOTICES.zh.md)。
