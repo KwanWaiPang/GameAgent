@@ -21,7 +21,7 @@ import {
 import { chooseBestMove, computeHint } from "./ai.js";
 import { LinkRoom, buildInviteUrl, randomRoomCode, readRoomFromHash } from "./net.js";
 import { generatePortraits } from "./textures.js";
-import { WarriorPiece, preloadWarriorAssets, render3DPortraits } from "./warriors.js";
+import { WarriorPiece, preloadWarriorAssets, render3DPortraitsAsync, streamWarriorTextures } from "./warriors.js";
 import { ChinesePassScene, squareToWorld } from "./scene.js";
 import { DuelDirector } from "./duels.js";
 import { audio } from "./audio.js";
@@ -969,76 +969,108 @@ function bindUIEvents() {
 
 // === Boot & Animation Loop ===
 async function boot() {
-  syncPortraitClass();
-  window.addEventListener("resize", syncPortraitClass);
+  window.__LC_BOOT_STARTED__ = true;
+  const setProgress = (pct, msg) => window.__LC_SET_PROGRESS__?.(pct, msg);
 
-  applyTranslations();
-  portraits = generatePortraits();
-  populateStaticPortraits();
-
-  passScene = new ChinesePassScene($("gl"));
-  duels = new DuelDirector(passScene);
-  audio.onDrumBeat((power) => passScene.pulseWarDrums(power));
-
-  // Unlock atmospheric Great Wall wind, firelight crackle & ancient Chinese Guqin/Xiao score on first user gesture
-  const unlockAudioOnce = () => {
-    audio.unlock();
-    window.removeEventListener("pointerdown", unlockAudioOnce);
-    window.removeEventListener("keydown", unlockAudioOnce);
-  };
-  window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
-  window.addEventListener("keydown", unlockAudioOnce, { passive: true });
-
-  // Load all 12 sculpted & rigged .glb ancient Chinese warriors + high-res PBR texture maps
   try {
-    await preloadWarriorAssets(passScene.renderer);
-    const studioPortraits = render3DPortraits(passScene.renderer, passScene.envMap);
-    portraits = { ...portraits, ...studioPortraits };
+    setProgress(10, L("正在构筑云巅古关 3D 场景…", "Building 3D mountain pass…"));
+    syncPortraitClass();
+    window.addEventListener("resize", syncPortraitClass);
+
+    applyTranslations();
+    portraits = generatePortraits();
     populateStaticPortraits();
-    passScene.populateGuardSentinels(WarriorPiece);
-  } catch (err) {
-    console.error("Failed to load 3D Chinese warrior GLB assets:", err);
-  }
 
-  // Set up initial picturesque 3D army formation behind the start menu!
-  chess.reset();
-  rebuildBoardFromChess();
-  passScene.setMenuOrbit(true);
+    passScene = new ChinesePassScene($("gl"));
+    duels = new DuelDirector(passScene);
+    audio.onDrumBeat((power) => passScene.pulseWarDrums(power));
 
-  bindUIEvents();
-  bindCanvasInput();
+    // Unlock atmospheric Great Wall wind, firelight crackle & ancient Chinese Guqin/Xiao score on first user gesture
+    const unlockAudioOnce = () => {
+      audio.unlock();
+      window.removeEventListener("pointerdown", unlockAudioOnce);
+      window.removeEventListener("keydown", unlockAudioOnce);
+    };
+    window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
+    window.addEventListener("keydown", unlockAudioOnce, { passive: true });
 
-  // Check if user opened a friend's invite link (#room=...)
-  const invite = readRoomFromHash();
-  if (invite) {
-    joinRoomFromHash(invite);
-  } else {
-    // Default campaign radio to next unbeaten general
-    const nextId = nextGeneralId();
-    const radio = $("menu").querySelector(`input[name="adv"][value="${nextId}"]`);
-    if (radio) radio.checked = true;
-    refreshMenuUI();
-    document.body.dataset.phase = "menu";
-  }
-
-  document.body.classList.add("in");
-
-  // Render loop
-  let prev = performance.now();
-  function frame(now) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - prev) / 1000);
-    prev = now;
-    const t = now / 1000;
-
-    for (const p of allPieces) {
-      p.update(t, dt);
+    // Phase 1 (Fast Boot): Load the 12 sculpted & rigged .glb models + terracotta maps with live progress
+    try {
+      await preloadWarriorAssets(passScene.renderer, (done, total) => {
+        const pct = 16 + (done / Math.max(1, total)) * 72;
+        setProgress(pct, L(`正在召唤 3D 兵马模型（${done}/${total}）…`, `Summoning 3D warriors (${done}/${total})…`));
+      });
+    } catch (err) {
+      console.error("3D Chinese warrior GLB load degraded to fallback:", err);
     }
-    duels.update(dt);
-    passScene.update(t, dt);
-    passScene.render();
+
+    setProgress(92, L("大军整肃列阵…", "Forming battle lines…"));
+    passScene.populateGuardSentinels(WarriorPiece);
+
+    // Set up initial picturesque 3D army formation behind the start menu!
+    chess.reset();
+    rebuildBoardFromChess();
+    passScene.setMenuOrbit(true);
+
+    bindUIEvents();
+    bindCanvasInput();
+
+    // Check if user opened a friend's invite link (#room=...)
+    const invite = readRoomFromHash();
+    if (invite) {
+      joinRoomFromHash(invite);
+    } else {
+      // Default campaign radio to next unbeaten general
+      const nextId = nextGeneralId();
+      const radio = $("menu").querySelector(`input[name="adv"][value="${nextId}"]`);
+      if (radio) radio.checked = true;
+      refreshMenuUI();
+      document.body.dataset.phase = "menu";
+    }
+
+    setProgress(100, L("列阵完毕！", "Ready!"));
+    document.body.classList.add("in");
+
+    // Render loop
+    let prev = performance.now();
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+      const t = now / 1000;
+
+      for (const p of allPieces) {
+        p.update(t, dt);
+      }
+      duels.update(dt);
+      passScene.update(t, dt);
+      passScene.render();
+    }
+    requestAnimationFrame(frame);
+
+    // Phase 2 & 3 (Non-blocking Background Upgrade): Stream high-res PBR textures into shared materials,
+    // then incrementally capture WebGL-safe 2x SSAA 3D studio portraits 1 warrior per frame!
+    streamWarriorTextures()
+      .then(() =>
+        render3DPortraitsAsync(passScene.renderer, passScene.envMap, (batch) => {
+          portraits = { ...portraits, ...batch };
+          populateStaticPortraits();
+          if (matchActive) {
+            updateArmyPanel();
+            updatePrisonersTray();
+          }
+        })
+      )
+      .catch((err) => console.warn("Background PBR/portrait upgrade skipped:", err));
+  } catch (err) {
+    console.error("Boot failed:", err);
+    window.__LC_SHOW_BOOT_ERROR__?.(
+      L(
+        `3D 场景初始化失败：${err?.message || err}（请确认浏览器已开启 WebGL / 硬件加速）`,
+        `3D initialization failed: ${err?.message || err} (ensure WebGL is enabled)`
+      )
+    );
   }
-  requestAnimationFrame(frame);
 }
 
 boot();

@@ -35,50 +35,62 @@ class ChineseBattleAudio {
     this.drumCallback = fn;
   }
 
+  wire(...nodes) {
+    for (let i = 0; i < nodes.length - 1; i++) {
+      nodes[i].connect(nodes[i + 1]);
+    }
+    return nodes[nodes.length - 1];
+  }
+
   ensure() {
     if (!this.enabled) return null;
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      const ctx = new AC();
-      this.ctx = ctx;
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        const ctx = new AC();
+        this.ctx = ctx;
 
-      // Master dynamics compressor prevents clipping during intense clashes & finishers
-      const comp = ctx.createDynamicsCompressor();
-      comp.threshold.value = -10;
-      comp.knee.value = 18;
-      comp.ratio.value = 4.5;
-      comp.attack.value = 0.004;
-      comp.release.value = 0.16;
+        // Master dynamics compressor prevents clipping during intense clashes & finishers
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -10;
+        comp.knee.value = 18;
+        comp.ratio.value = 4.5;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.16;
 
-      const master = ctx.createGain();
-      master.gain.value = 0.92;
-      comp.connect(master).connect(ctx.destination);
-      this.master = comp;
+        const master = ctx.createGain();
+        master.gain.value = 0.92;
+        this.wire(comp, master, ctx.destination);
+        this.master = comp;
 
-      // Synthesized Stone-Fortress Courtyard Stereo Reverb Impulse Response (2.2s tail)
-      this.reverb = ctx.createConvolver();
-      this.reverb.buffer = this.buildFortressImpulse(ctx, 2.25);
-      const revGain = ctx.createGain();
-      revGain.gain.value = 0.36;
-      this.reverb.connect(revGain).connect(this.master);
+        // Synthesized Stone-Fortress Courtyard Stereo Reverb Impulse Response (2.2s tail)
+        this.reverb = ctx.createConvolver();
+        this.reverb.buffer = this.buildFortressImpulse(ctx, 2.25);
+        const revGain = ctx.createGain();
+        revGain.gain.value = 0.36;
+        this.wire(this.reverb, revGain, this.master);
 
-      this.sfxBus = ctx.createGain();
-      this.sfxBus.gain.value = 0.95;
-      this.sfxBus.connect(this.master);
-      this.sfxBus.connect(this.reverb);
+        this.sfxBus = ctx.createGain();
+        this.sfxBus.gain.value = 0.95;
+        this.sfxBus.connect(this.master);
+        this.sfxBus.connect(this.reverb);
 
-      this.ambBus = ctx.createGain();
-      this.ambBus.gain.value = 0.85;
-      this.ambBus.connect(this.master);
+        this.ambBus = ctx.createGain();
+        this.ambBus.gain.value = 0.85;
+        this.ambBus.connect(this.master);
+      }
+      if (this.ctx.state === "suspended") {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.ambStarted) {
+        this.startAmbience();
+      }
+      return this.ctx;
+    } catch (err) {
+      console.warn("Web Audio init skipped:", err);
+      return null;
     }
-    if (this.ctx.state === "suspended") {
-      this.ctx.resume().catch(() => {});
-    }
-    if (!this.ambStarted) {
-      this.startAmbience();
-    }
-    return this.ctx;
   }
 
   buildFortressImpulse(ctx, dur = 2.2) {
@@ -203,11 +215,11 @@ class ChineseBattleAudio {
     const g = ctx.createGain();
     g.gain.value = volume;
 
-    let node = src.connect(lp).connect(g);
+    let node = this.wire(src, lp, g);
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
-      node = node.connect(p);
+      node = this.wire(node, p);
     }
     node.connect(this.ambBus);
     node.connect(this.reverb);
@@ -237,7 +249,7 @@ class ChineseBattleAudio {
     const vibG = ctx.createGain();
     vibG.gain.setValueAtTime(0.0, t);
     vibG.gain.linearRampToValueAtTime(freq * 0.011, t + 0.7);
-    vib.connect(vibG).connect(osc.frequency);
+    this.wire(vib, vibG, osc.frequency);
 
     // Breathy flute air-edge hiss
     const air = ctx.createBufferSource();
@@ -256,14 +268,14 @@ class ChineseBattleAudio {
     env.gain.exponentialRampToValueAtTime(0.0005, t + duration);
 
     osc.connect(env);
-    osc2.connect(g2).connect(env);
-    air.connect(af).connect(ag).connect(env);
+    this.wire(osc2, g2, env);
+    this.wire(air, af, ag, env);
 
     let out = env;
     if (ctx.createStereoPanner) {
       const p = ctx.createStereoPanner();
       p.pan.value = pan;
-      out = out.connect(p);
+      out = this.wire(out, p);
     }
     out.connect(this.ambBus);
     out.connect(this.reverb);
@@ -296,7 +308,7 @@ class ChineseBattleAudio {
       if (ctx.createStereoPanner) {
         const p = ctx.createStereoPanner();
         p.pan.value = pan;
-        g.connect(p).connect(this.ambBus);
+        this.wire(g, p, this.ambBus);
         p.connect(this.reverb);
       } else {
         g.connect(this.ambBus);
@@ -331,15 +343,15 @@ class ChineseBattleAudio {
       lfo.frequency.value = lfoRate;
       const lfoG = ctx.createGain();
       lfoG.gain.value = baseHz * 0.48;
-      lfo.connect(lfoG).connect(bp.frequency);
+      this.wire(lfo, lfoG, bp.frequency);
 
       const g = ctx.createGain();
       g.gain.value = gainVal;
-      let node = src.connect(bp).connect(g);
+      let node = this.wire(src, bp, g);
       if (ctx.createStereoPanner) {
         const p = ctx.createStereoPanner();
         p.pan.value = panVal;
-        node = node.connect(p);
+        node = this.wire(node, p);
       }
       node.connect(this.ambBus);
       src.start();
@@ -356,7 +368,7 @@ class ChineseBattleAudio {
     fireLp.frequency.value = 190;
     const fireG = ctx.createGain();
     fireG.gain.value = 0.09;
-    fireSrc.connect(fireLp).connect(fireG).connect(this.ambBus);
+    this.wire(fireSrc, fireLp, fireG, this.ambBus);
     fireSrc.start();
 
     this.crackleTimer = setInterval(() => {
@@ -372,11 +384,11 @@ class ChineseBattleAudio {
       const g = this.ctx.createGain();
       g.gain.setValueAtTime(0.025 + Math.random() * 0.035, t);
       g.gain.exponentialRampToValueAtTime(0.0005, t + 0.028);
-      let out = n.connect(hp).connect(g);
+      let out = this.wire(n, hp, g);
       if (this.ctx.createStereoPanner) {
         const p = this.ctx.createStereoPanner();
         p.pan.value = Math.random() < 0.5 ? -0.68 : 0.68;
-        out = out.connect(p);
+        out = this.wire(out, p);
       }
       out.connect(this.ambBus);
       n.start(t);
@@ -467,7 +479,7 @@ class ChineseBattleAudio {
     if (this.ctx.createStereoPanner) {
       const p = this.ctx.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan));
-      node.connect(p).connect(this.sfxBus);
+      this.wire(node, p, this.sfxBus);
     } else {
       node.connect(this.sfxBus);
     }
@@ -517,7 +529,7 @@ class ChineseBattleAudio {
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.22 * power, t);
     ng.gain.exponentialRampToValueAtTime(0.001, t + 0.10);
-    n.connect(f).connect(ng);
+    this.wire(n, f, ng);
     this.connectSfx(ng, pan);
     n.start(t);
   }
@@ -558,8 +570,8 @@ class ChineseBattleAudio {
     env.gain.setValueAtTime(volume * 0.88, t + dur * 0.65);
     env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
 
-    osc1.connect(g1).connect(lp);
-    osc2.connect(g2).connect(lp);
+    this.wire(osc1, g1, lp);
+    this.wire(osc2, g2, lp);
     lp.connect(env);
     this.connectSfx(env, (Math.random() - 0.5) * 0.3);
 
@@ -605,7 +617,7 @@ class ChineseBattleAudio {
     ng.gain.setValueAtTime(0.001, t);
     ng.gain.linearRampToValueAtTime(0.16, t + 0.06);
     ng.gain.exponentialRampToValueAtTime(0.0008, t + 0.32);
-    n.connect(bp).connect(ng);
+    this.wire(n, bp, ng);
     this.connectSfx(ng, pan);
     n.start(t);
 
@@ -646,7 +658,7 @@ class ChineseBattleAudio {
         const g = ctx.createGain();
         g.gain.setValueAtTime(amp, st);
         g.gain.exponentialRampToValueAtTime(0.0008, st + 0.055);
-        n.connect(f).connect(g);
+        this.wire(n, f, g);
         this.connectSfx(g, pan);
         n.start(st);
       }
@@ -661,7 +673,7 @@ class ChineseBattleAudio {
       const g = ctx.createGain();
       g.gain.setValueAtTime(heavy ? 0.19 : 0.12, t);
       g.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
-      n.connect(f).connect(g);
+      this.wire(n, f, g);
       this.connectSfx(g, pan);
       n.start(t);
 
@@ -675,7 +687,7 @@ class ChineseBattleAudio {
       const ag = ctx.createGain();
       ag.gain.setValueAtTime(heavy ? 0.07 : 0.04, t + 0.015);
       ag.gain.exponentialRampToValueAtTime(0.0006, t + 0.075);
-      arm.connect(hp).connect(ag);
+      this.wire(arm, hp, ag);
       this.connectSfx(ag, pan);
       arm.start(t + 0.015);
     }
@@ -696,7 +708,7 @@ class ChineseBattleAudio {
     trem.frequency.value = 26;
     const tremG = ctx.createGain();
     tremG.gain.value = 42;
-    trem.connect(tremG).connect(osc.frequency);
+    this.wire(trem, tremG, osc.frequency);
 
     const bp = ctx.createBiquadFilter();
     bp.type = "bandpass";
@@ -709,7 +721,7 @@ class ChineseBattleAudio {
     g.gain.linearRampToValueAtTime(0.11, t + 0.08);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 0.66);
 
-    osc.connect(bp).connect(g);
+    this.wire(osc, bp, g);
     this.connectSfx(g, 0);
     osc.start(t);
     trem.start(t);
@@ -749,7 +761,7 @@ class ChineseBattleAudio {
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.26 * intensity, t);
     ng.gain.exponentialRampToValueAtTime(0.0008, t + (bladeLock ? 0.34 : 0.12));
-    n.connect(hp).connect(ng);
+    this.wire(n, hp, ng);
     this.connectSfx(ng, pan);
     n.start(t);
 
@@ -796,7 +808,7 @@ class ChineseBattleAudio {
     g.gain.setValueAtTime(0.001, t);
     g.gain.linearRampToValueAtTime(heavy ? 0.34 : 0.22, t + dur * 0.38);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    n.connect(f).connect(g);
+    this.wire(n, f, g);
     this.connectSfx(g, pan);
     n.start(t);
   }
@@ -822,7 +834,7 @@ class ChineseBattleAudio {
     g.gain.linearRampToValueAtTime(0.085, t + 0.03);
     g.gain.exponentialRampToValueAtTime(0.0006, t + 0.24);
 
-    osc.connect(formant).connect(g);
+    this.wire(osc, formant, g);
     this.connectSfx(g, 0);
     osc.start(t);
     osc.stop(t + 0.26);
@@ -846,7 +858,7 @@ class ChineseBattleAudio {
       const g = ctx.createGain();
       g.gain.setValueAtTime(amp, st);
       g.gain.exponentialRampToValueAtTime(0.0006, st + 0.075);
-      n.connect(bp).connect(g);
+      this.wire(n, bp, g);
       this.connectSfx(g, pan);
       n.start(st);
     }
@@ -881,7 +893,7 @@ class ChineseBattleAudio {
     const g = ctx.createGain();
     g.gain.setValueAtTime(shatter ? 0.42 : 0.26, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    n.connect(f).connect(g);
+    this.wire(n, f, g);
     this.connectSfx(g, 0);
     n.start(t);
 
@@ -897,7 +909,7 @@ class ChineseBattleAudio {
       const cg = ctx.createGain();
       cg.gain.setValueAtTime(shatter ? 0.2 : 0.11, st);
       cg.gain.exponentialRampToValueAtTime(0.0008, st + 0.04);
-      cn.connect(hp).connect(cg);
+      this.wire(cn, hp, cg);
       this.connectSfx(cg, (Math.random() - 0.5) * 0.7);
       cn.start(st);
     }
@@ -918,7 +930,7 @@ class ChineseBattleAudio {
     const cg = ctx.createGain();
     cg.gain.setValueAtTime(0.45, t);
     cg.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    crack.connect(chp).connect(cg);
+    this.wire(crack, chp, cg);
     this.connectSfx(cg, 0);
     crack.start(t);
 
@@ -931,7 +943,7 @@ class ChineseBattleAudio {
     const rg = ctx.createGain();
     rg.gain.setValueAtTime(0.55, t);
     rg.gain.exponentialRampToValueAtTime(0.0008, t + 1.8);
-    roll.connect(lp).connect(rg);
+    this.wire(roll, lp, rg);
     this.connectSfx(rg, 0);
     roll.start(t);
   }

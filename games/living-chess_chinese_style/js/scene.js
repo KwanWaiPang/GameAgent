@@ -95,11 +95,23 @@ const FLAME_FRAG = /* glsl */ `
 export class ChinesePassScene {
   constructor(canvas) {
     this.canvas = canvas;
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: true,
-      alpha: false,
-      powerPreference: "high-performance",
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        alpha: false,
+        powerPreference: "high-performance",
+      });
+    } catch {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        alpha: false,
+      });
+    }
+    canvas.addEventListener("webglcontextlost", (ev) => {
+      ev.preventDefault();
+      console.warn("WebGL context lost — waiting for restore");
     });
     const coarse = matchMedia("(pointer: coarse)").matches;
     const low = coarse || (navigator.hardwareConcurrency || 8) <= 4;
@@ -153,7 +165,8 @@ export class ChinesePassScene {
     this.topView = false;
 
     this.envMap = this.buildMoonlitPassEnvironment();
-    this.scene.environment = this.envMap;
+    if (this.envMap) this.scene.environment = this.envMap;
+    this.fortressStoneTex = createFortressStoneTexture(505);
 
     this.setupLighting();
     this.buildSkyAndMountains();
@@ -169,60 +182,64 @@ export class ChinesePassScene {
   // Procedural PMREM HDR-style Moonlit Pass + Warm Brazier Firelight Environment Map
   // Gives real metallic specular gleams on gold lamellar armor, obsidian plates, blades, and mirror-jade tiles!
   buildMoonlitPassEnvironment() {
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    pmrem.compileEquirectangularShader();
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer);
 
-    const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x0f1a2d);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x0f1a2d);
 
-    // Sky hemisphere dome gradient
-    const domeGeo = new THREE.SphereGeometry(28, 24, 16);
-    const domeMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: `
-        varying vec3 vPos;
-        void main() {
-          vec3 d = normalize(vPos);
-          float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
-          vec3 ground = vec3(0.16, 0.12, 0.09);
-          vec3 horizon = vec3(0.28, 0.34, 0.48);
-          vec3 zenith = vec3(0.14, 0.24, 0.42);
-          vec3 col = mix(ground, horizon, smoothstep(0.32, 0.52, h));
-          col = mix(col, zenith, smoothstep(0.52, 0.92, h));
-          // Luminous silver-blue moon light lobe
-          vec3 moonDir = normalize(vec3(-0.32, 0.46, -0.82));
-          float moonDot = max(0.0, dot(d, moonDir));
-          col += vec3(1.9, 2.1, 2.6) * pow(moonDot, 16.0);
-          col += vec3(0.45, 0.55, 0.78) * pow(moonDot, 3.0);
-          // Soft warm imperial sky fill from front-right so faces & armor fronts catch rich golden luster
-          vec3 keyDir = normalize(vec3(0.55, 0.55, 0.62));
-          col += vec3(1.25, 0.98, 0.68) * pow(max(0.0, dot(d, keyDir)), 6.0);
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-    envScene.add(new THREE.Mesh(domeGeo, domeMat));
+      // Sky hemisphere dome gradient
+      const domeGeo = new THREE.SphereGeometry(28, 24, 16);
+      const domeMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: `varying vec3 vPos; void main() { vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `
+          varying vec3 vPos;
+          void main() {
+            vec3 d = normalize(vPos);
+            float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+            vec3 ground = vec3(0.16, 0.12, 0.09);
+            vec3 horizon = vec3(0.28, 0.34, 0.48);
+            vec3 zenith = vec3(0.14, 0.24, 0.42);
+            vec3 col = mix(ground, horizon, smoothstep(0.32, 0.52, h));
+            col = mix(col, zenith, smoothstep(0.52, 0.92, h));
+            // Luminous silver-blue moon light lobe
+            vec3 moonDir = normalize(vec3(-0.32, 0.46, -0.82));
+            float moonDot = max(0.0, dot(d, moonDir));
+            col += vec3(1.9, 2.1, 2.6) * pow(moonDot, 16.0);
+            col += vec3(0.45, 0.55, 0.78) * pow(moonDot, 3.0);
+            // Soft warm imperial sky fill from front-right so faces & armor fronts catch rich golden luster
+            vec3 keyDir = normalize(vec3(0.55, 0.55, 0.62));
+            col += vec3(1.25, 0.98, 0.68) * pow(max(0.0, dot(d, keyDir)), 6.0);
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+      });
+      envScene.add(new THREE.Mesh(domeGeo, domeMat));
 
-    // Four warm fiery brazier reflection panels + cool overhead rim strip
-    const warmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, 0.38) });
-    for (const [x, y, z] of [[-12, 4, -10], [12, 4, -10], [-12, 4, 10], [12, 4, 10]]) {
-      const p = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), warmMat);
-      p.position.set(x, y, z);
-      envScene.add(p);
+      // Four warm fiery brazier reflection panels + cool overhead rim strip
+      const warmMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 1.15, 0.38) });
+      for (const [x, y, z] of [[-12, 4, -10], [12, 4, -10], [-12, 4, 10], [12, 4, 10]]) {
+        const p = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 10), warmMat);
+        p.position.set(x, y, z);
+        envScene.add(p);
+      }
+      const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.75, 2.35) });
+      const overhead = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 6), rimMat);
+      overhead.position.set(0, 14, -4);
+      envScene.add(overhead);
+
+      const rt = pmrem.fromScene(envScene, 0.04);
+      domeGeo.dispose();
+      domeMat.dispose();
+      warmMat.dispose();
+      rimMat.dispose();
+      pmrem.dispose();
+      return rt.texture;
+    } catch (err) {
+      console.warn("PMREM environment fallback:", err);
+      return null;
     }
-    const rimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.75, 2.35) });
-    const overhead = new THREE.Mesh(new THREE.BoxGeometry(16, 0.5, 6), rimMat);
-    overhead.position.set(0, 14, -4);
-    envScene.add(overhead);
-
-    const rt = pmrem.fromScene(envScene, 0.04);
-    domeGeo.dispose();
-    domeMat.dispose();
-    warmMat.dispose();
-    rimMat.dispose();
-    pmrem.dispose();
-    return rt.texture;
   }
 
   setupLighting() {
@@ -401,7 +418,7 @@ export class ChinesePassScene {
 
   // Sculpted Chinese Great Wall Watchtowers (敌楼) with curved upturned eaves (飞檐) + winding wall wings!
   buildWatchtowersAndWall() {
-    const stoneTex = createFortressStoneTexture(505);
+    const stoneTex = this.fortressStoneTex || createFortressStoneTexture(505);
     const stoneMat = new THREE.MeshStandardMaterial({
       color: 0x6f675b,
       map: stoneTex.map,
@@ -751,28 +768,32 @@ export class ChinesePassScene {
   // Place 4 monumental sculpted Qin Terracotta Sentinel Guardians along the outer fortress battlements (matching preview.jpg!)
   populateGuardSentinels(WarriorClass) {
     if (this.sentinelClones.length) return;
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x524c44, roughness: 0.92, metalness: 0.05 });
-    const specs = [
-      ["r", "w", -10.1, -6.9, 0.6],
-      ["r", "b", 10.1, -6.9, -0.6],
-      ["p", "w", -10.1, 6.9, Math.PI - 0.6],
-      ["p", "b", 10.1, 6.9, Math.PI + 0.6],
-    ];
-    for (const [type, col, x, z, ry] of specs) {
-      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 1.15), stoneMat);
-      plinth.position.set(x, -0.02, z);
-      plinth.castShadow = true;
-      plinth.receiveShadow = true;
-      this.scene.add(plinth);
+    try {
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0x524c44, roughness: 0.92, metalness: 0.05 });
+      const specs = [
+        ["r", "w", -10.1, -6.9, 0.6],
+        ["r", "b", 10.1, -6.9, -0.6],
+        ["p", "w", -10.1, 6.9, Math.PI - 0.6],
+        ["p", "b", 10.1, 6.9, Math.PI + 0.6],
+      ];
+      for (const [type, col, x, z, ry] of specs) {
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 1.15), stoneMat);
+        plinth.position.set(x, -0.02, z);
+        plinth.castShadow = true;
+        plinth.receiveShadow = true;
+        this.scene.add(plinth);
 
-      const temp = new WarriorClass(type, col, null);
-      const statue = temp.toStatueClone();
-      temp.dispose?.();
-      statue.root.position.set(x, 0.22, z);
-      statue.root.rotation.y = ry;
-      statue.root.scale.setScalar(1.06);
-      this.scene.add(statue.root);
-      this.sentinelClones.push(statue);
+        const temp = new WarriorClass(type, col, null);
+        const statue = temp.toStatueClone();
+        temp.dispose?.();
+        statue.root.position.set(x, 0.22, z);
+        statue.root.rotation.y = ry;
+        statue.root.scale.setScalar(1.06);
+        this.scene.add(statue.root);
+        this.sentinelClones.push(statue);
+      }
+    } catch (err) {
+      console.warn("Guard sentinels fallback:", err);
     }
   }
 
@@ -783,7 +804,7 @@ export class ChinesePassScene {
   }
 
   buildFortressTerrace() {
-    const stoneTex = createFortressStoneTexture(505);
+    const stoneTex = this.fortressStoneTex || createFortressStoneTexture(505);
     const stoneMat = new THREE.MeshStandardMaterial({
       color: 0x7a7164,
       map: stoneTex.map,
