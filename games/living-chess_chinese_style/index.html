@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <title>国际象棋 · 铁甲风云 · 游戏馆</title>
+  <meta name="description" content="中国古代军人风格的 3D 国际象棋：白玉金甲军对阵玄铁赤焰军，阵前单挑、军师八卦法阵、战败化俑与五关名将战役。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="国际象棋 · 铁甲风云" />
+  <meta property="og:description" content="中国古代军人风格的 3D 国际象棋：白玉金甲军对阵玄铁赤焰军，阵前单挑、战败化俑与七种终局绝杀。" />
+  <meta property="og:url" content="https://kwanwaipang.github.io/GameAgent/games/living-chess_chinese_style/" />
+  <meta property="og:image" content="https://kwanwaipang.github.io/GameAgent/games/living-chess_chinese_style/preview.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23211410'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23dfb863' stroke-width='3'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23f5e4bc' font-family='serif'%3E%E5%85%B5%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/",
+        "chess.js": "https://cdn.jsdelivr.net/npm/chess.js@1.4.0/dist/esm/chess.js"
+      }
+    }
+  </script>
+</head>
+<body data-phase="boot">
+  <a class="gameagent-return" href="../../" data-t="hubBack">← 游戏馆</a>
+
+  <p id="wait" data-t="attente">大军列阵中，请稍候…</p>
+  <canvas id="gl" tabindex="0" data-a="a_plateau" aria-label="3D 古风国际象棋棋盘"></canvas>
+
+  <!-- START / CAMPAIGN SCROLL MENU -->
+  <form id="menu" class="scroll-panel frame-gold" data-mode="camp">
+    <div class="tete">
+      <div class="seal-emblem" aria-hidden="true">兵</div>
+      <div>
+        <h1 data-t="titre">国际象棋</h1>
+        <p data-t="sous">汉白玉与玄铁之阵，双军阵前决胜。</p>
+      </div>
+    </div>
+    <div class="filet"></div>
+
+    <fieldset class="un">
+      <div class="langue" role="group" aria-label="Language">
+        <button type="button" data-lang="zh" aria-pressed="true">中</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
+      <legend data-t="jeu">对局模式</legend>
+      <div class="opt modes">
+        <label>
+          <input type="radio" name="mode" value="camp" checked />
+          <span><i class="med p r"><img data-i="m_k_b" alt="" /></i><em data-t="m_camp">五关战役</em></span>
+        </label>
+        <label>
+          <input type="radio" name="mode" value="ia" />
+          <span><i class="med p"><img data-i="m_n_w" alt="" /></i><em data-t="m_ia">自由对弈</em></span>
+        </label>
+        <label>
+          <input type="radio" name="mode" value="duo" />
+          <span>
+            <i class="duo2">
+              <i class="med p"><img data-i="m_q_w" alt="" /></i>
+              <i class="med p r"><img data-i="m_q_b" alt="" /></i>
+            </i>
+            <em data-t="m_duo">同屏双人</em>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="mode" value="net" />
+          <span><i class="med p"><img data-i="m_b_w" alt="" /></i><em data-t="m_net">邀友联机</em></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <!-- Campaign: 5 Named Ancient Chinese Generals -->
+    <fieldset data-m="camp">
+      <legend data-t="adversaire">当关名将</legend>
+      <div class="advs" id="general-list">
+        <label data-gid="1"><input type="radio" name="adv" value="1" checked /><span><i class="med r"><img data-i="m_p_b" alt="" /></i><b class="gname">陆远</b><u></u></span></label>
+        <label data-gid="2"><input type="radio" name="adv" value="2" /><span><i class="med r"><img data-i="m_n_b" alt="" /></i><b class="gname">霍猛</b><u></u></span></label>
+        <label data-gid="3"><input type="radio" name="adv" value="3" /><span><i class="med r"><img data-i="m_b_b" alt="" /></i><b class="gname">沈无声</b><u></u></span></label>
+        <label data-gid="4"><input type="radio" name="adv" value="4" /><span><i class="med r"><img data-i="m_r_b" alt="" /></i><b class="gname">岳镇</b><u></u></span></label>
+        <label data-gid="5"><input type="radio" name="adv" value="5" /><span><i class="med r"><img data-i="m_k_b" alt="" /></i><b class="gname">玄武王</b><u></u></span></label>
+      </div>
+      <div id="mot"><b></b><q></q><small></small></div>
+    </fieldset>
+
+    <!-- Free Play AI Level -->
+    <fieldset data-m="ia">
+      <legend data-t="niveau">敌军智略</legend>
+      <div class="opt niv">
+        <label><input type="radio" name="level" value="1" /><span data-t="n1">新兵</span></label>
+        <label><input type="radio" name="level" value="2" /><span data-t="n2">校尉</span></label>
+        <label><input type="radio" name="level" value="3" checked /><span data-t="n3">偏将</span></label>
+        <label><input type="radio" name="level" value="4" /><span data-t="n4">谋士</span></label>
+        <label><input type="radio" name="level" value="5" /><span data-t="n5">国手</span></label>
+      </div>
+    </fieldset>
+
+    <!-- Side Selection -->
+    <fieldset data-m="ia net">
+      <legend data-t="pieces">执掌军阵</legend>
+      <div class="opt">
+        <label><input type="radio" name="side" value="w" checked /><span><i class="med q"><img data-i="m_q_w" alt="" /></i><em data-t="blancs">白玉金甲</em></span></label>
+        <label><input type="radio" name="side" value="b" /><span><i class="med q r"><img data-i="m_q_b" alt="" /></i><em data-t="rouges">玄铁赤焰</em></span></label>
+        <label><input type="radio" name="side" value="r" /><span data-t="hasard">听天由命</span></label>
+      </div>
+    </fieldset>
+
+    <!-- Unlockable Finishing Move Selector -->
+    <fieldset id="coup">
+      <legend data-t="fin">终局绝杀</legend>
+      <div class="fin-picker">
+        <button type="button" id="prec" data-a="a_prec" aria-label="上一个终局绝杀">‹</button>
+        <p aria-live="polite"><b id="fin-name">天命归属</b><small id="fin-desc">白玉金柱裁决 / 玄墨深渊封印</small></p>
+        <button type="button" id="suiv" data-a="a_suiv" aria-label="下一个终局绝杀">›</button>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <button type="submit" class="bouton go" id="start-btn"><span>出阵开战</span></button>
+      <button type="button" class="bouton" id="resume" hidden><span data-t="reprendre">继续战局</span></button>
+    </div>
+  </form>
+
+  <!-- LINK PLAY WAIT ROOM -->
+  <section id="salon" class="scroll-panel frame-gold" aria-live="polite">
+    <div class="langue" role="group" aria-label="Language">
+      <button type="button" data-lang="zh" aria-pressed="true">中</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <h2 id="salon-title">邀友对弈</h2>
+    <p class="t1" id="salon-t1">将下方战帖链接发送给好友，对方打开即可入阵交锋。</p>
+    <div class="ligne">
+      <input id="lien" readonly data-a="a_lien" />
+      <button type="button" class="bouton" id="copier"><span data-t="copier">复制战帖</span></button>
+    </div>
+    <p class="t2" id="salon-t2">正在静候友军赴约…</p>
+    <button type="button" class="bouton" id="sortir"><span data-t="retour">返回军帐</span></button>
+  </section>
+
+  <!-- IN-GAME LEFT PANEL: BOTH ARMIES -->
+  <section id="armees" class="lacquer-panel frame-gold" data-a="a_armees">
+    <h1><span class="seal-mini" aria-hidden="true">兵</span><span data-t="titre">国际象棋</span></h1>
+    <p id="sujet"></p>
+    <div class="camp" id="haut">
+      <i class="med"><img alt="" /></i>
+      <span class="t"></span>
+      <p></p>
+      <span class="plaque"></span>
+    </div>
+    <div class="camp" id="moi">
+      <i class="med"><img alt="" /></i>
+      <span class="t"></span>
+      <p></p>
+      <span class="plaque"></span>
+    </div>
+  </section>
+
+  <!-- IN-GAME RIGHT PANEL: CHRONICLE & ACTIVE FIGURE -->
+  <aside id="side" class="scroll-panel frame-gold">
+    <p id="status"></p>
+    <hr />
+    <div id="fig"><img alt="" /></div>
+    <p id="dire"></p>
+    <div id="end" hidden>
+      <p id="end-sub"></p>
+      <div id="cadeau" hidden><small id="gift-kicker"></small><b id="gift-name"></b></div>
+      <button type="button" class="bouton" id="again"><span>再战一局</span></button>
+    </div>
+    <button type="button" id="hint" class="bouton"><span data-t="conseil">军师献策</span></button>
+    <h2 data-t="chronique">战报纪略</h2>
+    <div id="chron" tabindex="0" data-a="a_coups">
+      <p id="vide" data-t="vide">尚未鸣鼓开战。</p>
+      <ol id="moves"></ol>
+    </div>
+  </aside>
+
+  <!-- IN-GAME BOTTOM DOCK: FALLEN STATUES & COMMAND TILES -->
+  <footer id="bas" class="lacquer-panel frame-gold">
+    <div id="prises" role="group">
+      <h2 data-t="prisTitle">阵亡石俑</h2>
+      <div id="prises-cards"></div>
+    </div>
+    <div id="tools">
+      <button type="button" id="undo" class="tuile"><i>↶</i><span id="undo-label" data-t="annuler">悔棋</span></button>
+      <button type="button" id="turn" class="tuile"><i>⟳</i><span data-t="tourner">换边</span></button>
+      <button type="button" id="top" class="tuile" aria-pressed="false"><i>⊞</i><span data-t="dessus">俯瞰</span></button>
+      <button type="button" id="pres" class="tuile" aria-pressed="true"><i>⚔</i><span data-t="gros">决斗特写</span></button>
+      <button type="button" id="son" class="tuile" aria-pressed="true"><i>♪</i><span data-t="son">金鼓声效</span></button>
+      <button type="button" id="new" class="tuile"><i>☰</i><span data-t="nouvelle">军帐菜单</span></button>
+    </div>
+  </footer>
+
+  <!-- SKIP DUEL / FINISHER BUTTON -->
+  <button type="button" id="passer" class="bouton" hidden><span data-t="passer">跳过演出</span></button>
+
+  <!-- PAWN PROMOTION DIALOG -->
+  <div id="promo" class="card scroll-panel frame-gold" role="dialog" data-a="a_promo" hidden>
+    <h2 data-t="promo">步卒晋升封将</h2>
+    <div class="promo-row">
+      <button type="button" data-p="q"><em data-t="p5">女帅 · 后</em><img alt="" /></button>
+      <button type="button" data-p="r"><em data-t="p4">重甲 · 车</em><img alt="" /></button>
+      <button type="button" data-p="b"><em data-t="p3">军师 · 象</em><img alt="" /></button>
+      <button type="button" data-p="n"><em data-t="p2">铁骑 · 马</em><img alt="" /></button>
+    </div>
+  </div>
+
+  <p id="live" aria-live="polite"></p>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

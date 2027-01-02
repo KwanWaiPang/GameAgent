@@ -1,0 +1,810 @@
+// Real-time 3D Combat Choreography, Strategist Bagua Spell, Petrification, VFX Particles,
+// and all 7 unlockable Ancient Chinese Checkmate Finishing Moves.
+
+import * as THREE from "three";
+import { audio } from "./audio.js";
+import { squareToWorld } from "./scene.js";
+import { createBaguaCircleTexture } from "./textures.js";
+
+function shortestAngle(from, to) {
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+export class DuelDirector {
+  constructor(passScene) {
+    this.passScene = passScene;
+    this.scene = passScene.scene;
+    this.fxGroup = new THREE.Group();
+    this.scene.add(this.fxGroup);
+
+    this.particles = []; // { mesh, vel, rotVel, life, maxLife, gravity, shrink }
+    this.tempObjects = new Set();
+    this.activeRun = null;
+
+    this.sparkGeo = new THREE.SphereGeometry(0.055, 6, 6);
+    this.shardGeo = new THREE.DodecahedronGeometry(0.11, 0);
+    this.dustGeo = new THREE.SphereGeometry(0.16, 8, 6);
+    this.baguaGoldTex = createBaguaCircleTexture("#f6d27a");
+    this.baguaRedTex = createBaguaCircleTexture("#ff5d47");
+    this.baguaJadeTex = createBaguaCircleTexture("#56e0ad");
+  }
+
+  track(obj) {
+    this.fxGroup.add(obj);
+    this.tempObjects.add(obj);
+    return obj;
+  }
+
+  untrack(obj) {
+    this.fxGroup.remove(obj);
+    this.tempObjects.delete(obj);
+  }
+
+  clearTemp() {
+    for (const obj of [...this.tempObjects]) {
+      this.fxGroup.remove(obj);
+    }
+    this.tempObjects.clear();
+    this.passScene.fxLight.intensity = 0;
+  }
+
+  spawnSparks(origin, colorHex, count = 24, speed = 4.2) {
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(this.sparkGeo, mat.clone());
+      m.position.copy(origin);
+      const a = Math.random() * Math.PI * 2;
+      const up = 0.35 + Math.random() * 1.1;
+      const spd = speed * (0.45 + Math.random() * 0.85);
+      this.fxGroup.add(m);
+      this.particles.push({
+        mesh: m,
+        vel: new THREE.Vector3(Math.cos(a) * spd, up * spd * 0.65, Math.sin(a) * spd),
+        rotVel: null,
+        life: 0,
+        maxLife: 0.35 + Math.random() * 0.45,
+        gravity: 9.5,
+        shrink: true,
+        bounce: false,
+      });
+    }
+  }
+
+  spawnDust(origin, colorHex = 0xbfb49e, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.52, depthWrite: false });
+      const m = new THREE.Mesh(this.dustGeo, mat);
+      m.position.set(
+        origin.x + (Math.random() - 0.5) * 0.7,
+        origin.y + 0.12 + Math.random() * 0.5,
+        origin.z + (Math.random() - 0.5) * 0.7
+      );
+      m.scale.setScalar(0.7 + Math.random() * 0.9);
+      this.fxGroup.add(m);
+      this.particles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 1.1, 0.7 + Math.random() * 0.9, (Math.random() - 0.5) * 1.1),
+        rotVel: null,
+        life: 0,
+        maxLife: 0.85 + Math.random() * 0.6,
+        gravity: -0.35,
+        shrink: false,
+        grow: true,
+        bounce: false,
+      });
+    }
+  }
+
+  spawnStoneShards(origin, colorHex = 0x9b8f7c, count = 44) {
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: colorHex,
+        roughness: 0.9,
+        metalness: 0.06,
+        transparent: true,
+        opacity: 1,
+      });
+      const m = new THREE.Mesh(this.shardGeo, mat);
+      m.position.set(
+        origin.x + (Math.random() - 0.5) * 0.45,
+        origin.y + 0.35 + Math.random() * 1.35,
+        origin.z + (Math.random() - 0.5) * 0.45
+      );
+      m.scale.set(0.6 + Math.random() * 0.9, 0.5 + Math.random() * 0.9, 0.6 + Math.random() * 0.9);
+      m.castShadow = true;
+      this.fxGroup.add(m);
+      const a = Math.random() * Math.PI * 2;
+      const spd = 1.6 + Math.random() * 4.4;
+      this.particles.push({
+        mesh: m,
+        vel: new THREE.Vector3(Math.cos(a) * spd, 2.2 + Math.random() * 4.2, Math.sin(a) * spd),
+        rotVel: new THREE.Vector3(Math.random() * 9, Math.random() * 9, Math.random() * 9),
+        life: 0,
+        maxLife: 1.55 + Math.random() * 0.7,
+        gravity: 12.5,
+        shrink: false,
+        bounce: true,
+      });
+    }
+  }
+
+  spawnBaguaRing(pos, tex, radius = 1.2) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2, radius * 2), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(pos.x, 0.035, pos.z);
+    return this.track(mesh);
+  }
+
+  spawnLightPillar(pos, colorHex, radius = 0.65, height = 10) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.75, radius, height, 20, 1, true), mat);
+    mesh.position.set(pos.x, height * 0.5, pos.z);
+    return this.track(mesh);
+  }
+
+  spawnLightningBolt(from, to, colorHex = 0x99dcff, duration = 0.28) {
+    const pts = [];
+    const segs = 14;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const p = new THREE.Vector3().lerpVectors(from, to, t);
+      if (i > 0 && i < segs) {
+        const amp = Math.sin(t * Math.PI) * 0.55;
+        p.x += (Math.random() - 0.5) * amp;
+        p.z += (Math.random() - 0.5) * amp;
+      }
+      pts.push(p);
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    const line = new THREE.Line(geo, mat);
+    this.fxGroup.add(line);
+    this.particles.push({
+      mesh: line,
+      vel: new THREE.Vector3(),
+      rotVel: null,
+      life: 0,
+      maxLife: duration,
+      gravity: 0,
+      shrink: false,
+      bounce: false,
+    });
+  }
+
+  // Helper returning a promise driven by elapsed real time that cleanly aborts if skipped
+  animate(duration, fn, runToken) {
+    return new Promise((resolve) => {
+      if (runToken.cancelled) {
+        resolve(false);
+        return;
+      }
+      const start = performance.now();
+      const step = (now) => {
+        if (runToken.cancelled) {
+          resolve(false);
+          return;
+        }
+        const elapsed = (now - start) / 1000;
+        const t = duration <= 0 ? 1 : Math.min(1, elapsed / duration);
+        fn(t, elapsed);
+        if (t >= 1) {
+          resolve(true);
+        } else {
+          requestAnimationFrame(step);
+        }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  wait(sec, runToken) {
+    return this.animate(sec, () => {}, runToken);
+  }
+
+  skipCurrent() {
+    if (this.activeRun) {
+      this.activeRun.cancelled = true;
+    }
+  }
+
+  // Smoothly turn + march (or cavalry leap) a piece from its current position to targetVec
+  async movePieceTo(piece, targetVec, runToken, { jump = false, speed = 4.8 } = {}) {
+    const startPos = piece.root.position.clone();
+    const dist = startPos.distanceTo(targetVec);
+    if (dist < 0.02) return true;
+
+    const targetYaw = Math.atan2(targetVec.x - startPos.x, targetVec.z - startPos.z);
+    const startYaw = piece.root.rotation.y;
+    const dYaw = shortestAngle(startYaw, targetYaw);
+
+    await this.animate(0.14, (t) => {
+      piece.root.rotation.y = startYaw + dYaw * t;
+    }, runToken);
+    if (runToken.cancelled) return false;
+
+    piece.setPose(jump ? "charge" : "walk");
+    const dur = Math.max(0.32, Math.min(0.95, dist / speed));
+    let lastStep = 0;
+    await this.animate(dur, (t, el) => {
+      const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      piece.root.position.lerpVectors(startPos, targetVec, e);
+      if (jump) {
+        piece.root.position.y = Math.sin(t * Math.PI) * 1.45;
+      }
+      if (el - lastStep > (jump ? 0.16 : 0.22)) {
+        lastStep = el;
+        audio.playStep(jump);
+      }
+    }, runToken);
+
+    piece.root.position.copy(targetVec);
+    piece.root.position.y = 0;
+    piece.setPose("idle");
+    return !runToken.cancelled;
+  }
+
+  async faceYaw(piece, targetYaw, dur, runToken) {
+    const startYaw = piece.root.rotation.y;
+    const d = shortestAngle(startYaw, targetYaw);
+    await this.animate(dur, (t) => {
+      piece.root.rotation.y = startYaw + d * t;
+    }, runToken);
+    piece.root.rotation.y = targetYaw;
+  }
+
+  // Non-capture move (including castling & Knight leap)
+  async playMove(piece, toSq, rookMove = null) {
+    const runToken = { cancelled: false };
+    this.activeRun = runToken;
+    const targetPos = squareToWorld(toSq);
+    const isKnight = piece.type === "n";
+
+    if (rookMove) {
+      const rookTarget = squareToWorld(rookMove.to);
+      await Promise.all([
+        this.movePieceTo(piece, targetPos, runToken, { jump: false, speed: 4.5 }),
+        this.movePieceTo(rookMove.piece, rookTarget, runToken, { jump: false, speed: 5.5 }),
+      ]);
+      await Promise.all([
+        this.faceYaw(piece, piece.baseYaw, 0.18, runToken),
+        this.faceYaw(rookMove.piece, rookMove.piece.baseYaw, 0.18, runToken),
+      ]);
+    } else {
+      await this.movePieceTo(piece, targetPos, runToken, { jump: isKnight, speed: isKnight ? 5.6 : 5.0 });
+      await this.faceYaw(piece, piece.baseYaw, 0.18, runToken);
+    }
+
+    // Ensure final placement even if skipped
+    piece.root.position.copy(targetPos);
+    piece.root.rotation.y = piece.baseYaw;
+    piece.setPose("idle");
+    if (rookMove) {
+      rookMove.piece.root.position.copy(squareToWorld(rookMove.to));
+      rookMove.piece.root.rotation.y = rookMove.piece.baseYaw;
+      rookMove.piece.setPose("idle");
+    }
+    audio.playDrum(0.45, 96);
+    this.activeRun = null;
+  }
+
+  // Dramatic 3D Duel on Capture!
+  // Attacker fights Defender (melee clash OR Strategist Bagua spell);
+  // Defender falls, petrifies to terracotta stone, and stands in the Fallen Statues gallery beside the board.
+  async playDuel(attacker, defender, destSq, { closeUps = true, onShowSkip = null, onHideSkip = null } = {}) {
+    const runToken = { cancelled: false };
+    this.activeRun = runToken;
+    const destPos = squareToWorld(destSq);
+    const defPos = defender.root.position.clone();
+    const attStart = attacker.root.position.clone();
+    const isSpell = attacker.type === "b";
+    const isKnight = attacker.type === "n";
+    const isHeavyDuel = ["q", "r", "k", "n"].includes(attacker.type) || ["q", "r", "k"].includes(defender.type);
+
+    const dir = new THREE.Vector3().subVectors(defPos, attStart);
+    const flatDist = Math.hypot(dir.x, dir.z) || 1;
+    dir.y = 0;
+    dir.normalize();
+
+    const attYaw = Math.atan2(dir.x, dir.z);
+    const defYaw = Math.atan2(-dir.x, -dir.z);
+    const sidePerp = new THREE.Vector3(-dir.z, 0, dir.x);
+
+    onShowSkip?.();
+
+    // Frame cinematic close-up camera beside the duel
+    if (closeUps) {
+      const mid = isSpell
+        ? attStart.clone().lerp(defPos, 0.58)
+        : defPos.clone().addScaledVector(dir, -0.65);
+      const camSide = sidePerp.clone().multiplyScalar(3.9);
+      const camPos = mid.clone().add(camSide).add(new THREE.Vector3(0, 2.35, 0)).addScaledVector(dir, -1.2);
+      // Keep camera inside fortress courtyard nicely
+      camPos.x = THREE.MathUtils.clamp(camPos.x, -9.8, 9.8);
+      camPos.z = THREE.MathUtils.clamp(camPos.z, -9.2, 9.2);
+      this.passScene.moveCameraTo(camPos, mid.clone().add(new THREE.Vector3(0, 1.05, 0)), 0.55);
+    }
+
+    if (isSpell) {
+      // === STRATEGIST BAGUA SPELL DUEL (羽士八卦符阵) ===
+      await Promise.all([
+        this.faceYaw(attacker, attYaw, 0.22, runToken),
+        this.faceYaw(defender, defYaw, 0.22, runToken),
+      ]);
+      if (!runToken.cancelled) {
+        attacker.setPose("cast");
+        defender.setPose("defend");
+        audio.playSpell();
+
+        const isW = attacker.color === "w";
+        const ring = this.spawnBaguaRing(defPos, isW ? this.baguaGoldTex : this.baguaRedTex, 1.15);
+        const pillar = this.spawnLightPillar(defPos, isW ? 0xffdd88 : 0xff4a34, 0.58, 7.5);
+        const fxCol = isW ? 0xffd578 : 0xff4b36;
+        this.passScene.fxLight.color.setHex(fxCol);
+        this.passScene.fxLight.position.set(defPos.x, 2.2, defPos.z);
+
+        // Energy bolt from staff tip to target
+        const staffPos = attacker.getWeaponWorldPosition();
+        const orb = this.track(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(0.16, 12, 10),
+            new THREE.MeshBasicMaterial({ color: fxCol })
+          )
+        );
+        orb.position.copy(staffPos);
+
+        await this.animate(0.55, (t) => {
+          ring.material.opacity = t * 0.92;
+          ring.rotation.z = t * 2.2;
+          orb.position.lerpVectors(staffPos, defPos.clone().add(new THREE.Vector3(0, 1.2, 0)), t);
+          this.passScene.fxLight.intensity = t * 14;
+        }, runToken);
+        this.untrack(orb);
+
+        if (!runToken.cancelled) {
+          audio.playStone(false);
+          this.passScene.addShake(0.16);
+          this.spawnSparks(defPos.clone().add(new THREE.Vector3(0, 1.1, 0)), fxCol, 34, 4.8);
+          this.spawnDust(defPos, isW ? 0xd9cfa8 : 0x7a5c54, 16);
+          defender.setPose("stagger");
+
+          await this.animate(0.85, (t) => {
+            ring.rotation.z += 0.05;
+            ring.material.opacity = (1 - t) * 0.92;
+            pillar.material.opacity = Math.sin(t * Math.PI) * 0.62;
+            pillar.scale.x = pillar.scale.z = 1 + t * 0.35;
+            defender.petrify(Math.min(1, t * 1.4));
+            defender.root.position.y = Math.sin(t * Math.PI) * 0.25;
+            this.passScene.fxLight.intensity = (1 - t) * 18;
+          }, runToken);
+
+          this.untrack(ring);
+          this.untrack(pillar);
+        }
+
+        if (!runToken.cancelled) {
+          defender.setPose("fall");
+          await this.wait(0.35, runToken);
+          defender.root.visible = false;
+          this.passScene.addFallenStatue(defender);
+          await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 5.5 });
+        }
+      }
+    } else {
+      // === MELEE / CAVALRY DUEL (阵前兵器单挑) ===
+      const duelSpot = flatDist > 1.35 ? defPos.clone().addScaledVector(dir, -1.25) : attStart.clone();
+      await Promise.all([
+        this.movePieceTo(attacker, duelSpot, runToken, { jump: isKnight, speed: isKnight ? 5.8 : 4.8 }),
+        this.faceYaw(defender, defYaw, 0.28, runToken),
+      ]);
+
+      if (!runToken.cancelled) {
+        await this.faceYaw(attacker, attYaw, 0.14, runToken);
+        defender.setPose("defend");
+
+        // Exchange 1: Clash & Parry for heavy / noble duels
+        if (isHeavyDuel && !runToken.cancelled) {
+          attacker.setPose("attack");
+          audio.playWhoosh();
+          await this.wait(0.24, runToken);
+          if (!runToken.cancelled) {
+            const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.15, 0));
+            audio.playClang(1.0);
+            this.passScene.addShake(0.14);
+            this.spawnSparks(clashPt, 0xffe296, 28, 4.8);
+            this.passScene.fxLight.color.setHex(0xffd078);
+            this.passScene.fxLight.position.copy(clashPt);
+            this.passScene.fxLight.intensity = 15;
+            defender.setPose("stagger");
+            await this.wait(0.26, runToken);
+            this.passScene.fxLight.intensity = 0;
+          }
+          // Defender counter-swing blocked by attacker
+          if (!runToken.cancelled) {
+            defender.setPose("attack");
+            attacker.setPose("defend");
+            audio.playWhoosh();
+            await this.wait(0.25, runToken);
+            if (!runToken.cancelled) {
+              const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.1, 0));
+              audio.playClang(0.85);
+              this.spawnSparks(clashPt, 0xffb86c, 22, 4.2);
+              await this.wait(0.24, runToken);
+            }
+          }
+        }
+
+        // Decisive Final Strike!
+        if (!runToken.cancelled) {
+          attacker.setPose("attack");
+          audio.playWhoosh();
+          await this.wait(0.24, runToken);
+        }
+        if (!runToken.cancelled) {
+          const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.1, 0));
+          audio.playClang(1.25);
+          this.passScene.addShake(0.22);
+          this.spawnSparks(hitPt, attacker.color === "w" ? 0xffe89e : 0xff6b44, 34, 5.4);
+          this.passScene.fxLight.color.setHex(attacker.color === "w" ? 0xffe292 : 0xff5a38);
+          this.passScene.fxLight.position.copy(hitPt);
+          this.passScene.fxLight.intensity = 18;
+
+          defender.setPose("fall");
+          audio.playStone(false);
+          this.spawnDust(defPos, 0xb6a892, 18);
+
+          // Petrify fallen warrior into stone as they collapse!
+          await this.animate(0.75, (t) => {
+            defender.petrify(t);
+            this.passScene.fxLight.intensity = (1 - t) * 18;
+          }, runToken);
+
+          if (!runToken.cancelled) {
+            defender.root.visible = false;
+            this.passScene.addFallenStatue(defender);
+            await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 4.5 });
+          }
+        }
+      }
+    }
+
+    // Finalize state cleanly (handles both normal completion AND user Skip!)
+    this.clearTemp();
+    onHideSkip?.();
+    if (defender.root.visible) {
+      defender.petrify(1);
+      defender.root.visible = false;
+      this.passScene.addFallenStatue(defender);
+    }
+    attacker.root.position.copy(destPos);
+    attacker.root.rotation.y = attacker.baseYaw;
+    attacker.setPose("idle");
+
+    if (closeUps) {
+      this.passScene.resetCamera(0.7);
+    }
+    this.activeRun = null;
+  }
+
+  // === ALL 7 CHECKMATE FINISHING MOVES (终局绝杀演出) ===
+  async playFinisher(finisherKey, loserKing, winnerColor, { onShowSkip = null, onHideSkip = null } = {}) {
+    const runToken = { cancelled: false };
+    this.activeRun = runToken;
+    onShowSkip?.();
+
+    const pos = loserKing.root.position.clone();
+    const isWhiteWin = winnerColor === "w";
+    const key = finisherKey === "auto" ? (isWhiteWin ? "heaven" : "abyss") : finisherKey;
+
+    // Frame dramatic low hero shot on the defeated Emperor
+    const camOff = new THREE.Vector3(2.8, 2.2, isWhiteWin ? 3.8 : -3.8);
+    const camPos = pos.clone().add(camOff);
+    camPos.x = THREE.MathUtils.clamp(camPos.x, -9.5, 9.5);
+    camPos.z = THREE.MathUtils.clamp(camPos.z, -9.2, 9.2);
+    this.passScene.moveCameraTo(camPos, pos.clone().add(new THREE.Vector3(0, 1.25, 0)), 0.75);
+    await this.wait(0.65, runToken);
+
+    if (!runToken.cancelled) {
+      if (key === "surrender") {
+        // 1. 解甲归降 (The Surrender)
+        audio.playDrum(0.9, 64);
+        loserKing.setPose("kneel");
+        await this.wait(1.3, runToken);
+      } else if (key === "heaven") {
+        // 2a. 天命金柱 (Imperial Golden Judgment — White Auto)
+        audio.playSpell();
+        const ring = this.spawnBaguaRing(pos, this.baguaGoldTex, 1.65);
+        const pillar = this.spawnLightPillar(pos, 0xffe494, 0.85, 13);
+        const core = this.spawnLightPillar(pos, 0xffffff, 0.3, 13);
+        this.passScene.fxLight.color.setHex(0xffdf86);
+        this.passScene.fxLight.position.set(pos.x, 3.0, pos.z);
+
+        await this.animate(2.2, (t) => {
+          ring.material.opacity = Math.sin(t * Math.PI) * 0.95;
+          ring.rotation.z = t * 3.2;
+          pillar.material.opacity = Math.sin(t * Math.PI) * 0.58;
+          core.material.opacity = Math.sin(t * Math.PI) * 0.42;
+          loserKing.root.position.y = Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.5) * 0.85;
+          loserKing.petrify(Math.min(1, t * 1.25));
+          this.passScene.fxLight.intensity = Math.sin(t * Math.PI) * 28;
+        }, runToken);
+        if (!runToken.cancelled) {
+          audio.playStone(true);
+          this.passScene.addShake(0.28);
+          this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffe896, 65, 6.2);
+          loserKing.root.visible = false;
+          await this.wait(0.85, runToken);
+        }
+      } else if (key === "abyss") {
+        // 2b. 玄墨深渊 (Obsidian Abyssal Seal — Black Auto)
+        audio.playDrum(1.0, 52);
+        this.passScene.setAtmosphere({ fogTint: 0x160912, bgHex: 0x0e060b, exposure: 0.92, moonIntensity: 0.7, warmIntensity: 0.35 });
+        const ring = this.spawnBaguaRing(pos, this.baguaRedTex, 1.7);
+        const pillar = this.spawnLightPillar(pos, 0x9c1828, 0.95, 9);
+        this.passScene.fxLight.color.setHex(0xe82a38);
+        this.passScene.fxLight.position.set(pos.x, 1.2, pos.z);
+
+        await this.animate(2.1, (t) => {
+          ring.material.opacity = Math.min(1, t * 2) * (1 - Math.max(0, (t - 0.78) / 0.22));
+          ring.rotation.z = -t * 3.0;
+          pillar.material.opacity = Math.sin(t * Math.PI) * 0.45;
+          loserKing.root.position.y = -Math.pow(t, 2) * 2.5;
+          loserKing.root.rotation.y += 0.03;
+          this.passScene.fxLight.intensity = Math.sin(t * Math.PI) * 24;
+        }, runToken);
+        if (!runToken.cancelled) {
+          audio.playStone(true);
+          this.passScene.addShake(0.26);
+          this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0xff4636, 52, 5.5);
+          this.spawnDust(pos, 0x3b1b1e, 24);
+          loserKing.root.visible = false;
+          await this.wait(0.85, runToken);
+        }
+      } else if (key === "terracotta") {
+        // 3. 陶俑碎甲 (Shattered Terracotta — Unlocked by Lv 1 Lu Yuan)
+        audio.playStone(false);
+        this.spawnDust(pos, 0xc9b99d, 18);
+        await this.animate(1.15, (t) => {
+          loserKing.petrify(t);
+          loserKing.root.position.x = pos.x + Math.sin(t * 48) * 0.03 * t;
+        }, runToken);
+        if (!runToken.cancelled) {
+          // 3 cracking tremors
+          for (let c = 0; c < 3 && !runToken.cancelled; c++) {
+            audio.playClang(0.55);
+            this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 0.9 + c * 0.3, 0)), 0xffb85c, 12, 2.5);
+            this.passScene.addShake(0.1);
+            await this.wait(0.24, runToken);
+          }
+        }
+        if (!runToken.cancelled) {
+          audio.playStone(true);
+          this.passScene.addShake(0.36);
+          loserKing.root.visible = false;
+          this.spawnStoneShards(pos, loserKing.color === "w" ? 0xc6b89e : 0x70685e, 54);
+          this.spawnDust(pos, 0xbfb39d, 26);
+          await this.wait(1.3, runToken);
+        }
+      } else if (key === "thunder") {
+        // 4. 九霄惊雷 (Heavenly Thunder — Unlocked by Lv 2 Huo Meng)
+        this.passScene.setAtmosphere({ fogTint: 0x09111f, bgHex: 0x060b14, exposure: 0.86, moonIntensity: 0.55, warmIntensity: 0.25 });
+        const sky = (x, z) => new THREE.Vector3(x + (Math.random() - 0.5) * 2.5, 13.5, z + (Math.random() - 0.5) * 2.5);
+
+        // 2 warning strikes around the Emperor
+        for (const [ox, oz] of [[-1.6, 1.1], [1.5, -1.2]]) {
+          if (runToken.cancelled) break;
+          const strikePt = new THREE.Vector3(pos.x + ox, 0.05, pos.z + oz);
+          this.spawnLightningBolt(sky(strikePt.x, strikePt.z), strikePt, 0x8ed6ff, 0.28);
+          audio.playThunder();
+          this.passScene.addShake(0.18);
+          this.spawnSparks(strikePt, 0x99e0ff, 20, 4.5);
+          this.passScene.fxLight.color.setHex(0x8ed8ff);
+          this.passScene.fxLight.position.set(strikePt.x, 2.5, strikePt.z);
+          this.passScene.fxLight.intensity = 32;
+          await this.wait(0.14, runToken);
+          this.passScene.fxLight.intensity = 0;
+          await this.wait(0.42, runToken);
+        }
+        // Main devastating thunderbolt!
+        if (!runToken.cancelled) {
+          const hitPt = pos.clone().add(new THREE.Vector3(0, 1.2, 0));
+          for (let b = 0; b < 3; b++) {
+            this.spawnLightningBolt(sky(pos.x, pos.z), hitPt, b === 0 ? 0xffffff : 0x7accff, 0.45);
+          }
+          audio.playThunder();
+          audio.playStone(true);
+          this.passScene.addShake(0.42);
+          this.spawnSparks(hitPt, 0xb8ecff, 62, 6.8);
+          this.passScene.fxLight.color.setHex(0xbbe8ff);
+          this.passScene.fxLight.position.copy(hitPt);
+          this.passScene.fxLight.intensity = 55;
+          loserKing.setPose("fall");
+          loserKing.petrify(1);
+          await this.animate(0.95, (t) => {
+            this.passScene.fxLight.intensity = Math.pow(1 - t, 2) * 55;
+          }, runToken);
+          await this.wait(0.65, runToken);
+        }
+      } else if (key === "blades") {
+        // 5. 万剑归宗 (Ring of Ten Thousand Blades — Unlocked by Lv 3 Shen Wusheng)
+        audio.playSpell();
+        const ring = this.spawnBaguaRing(pos, isWhiteWin ? this.baguaGoldTex : this.baguaRedTex, 1.75);
+        const bladeCol = isWhiteWin ? 0xffe494 : 0xff624a;
+        const swordCount = 9;
+        const swords = [];
+        for (let i = 0; i < swordCount; i++) {
+          const g = new THREE.Group();
+          const bMat = new THREE.MeshBasicMaterial({ color: bladeCol });
+          const guardMat = new THREE.MeshBasicMaterial({ color: 0xe2b85c });
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.15, 0.02), bMat);
+          blade.position.y = 0.2;
+          g.add(blade);
+          const guard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.045, 0.05), guardMat);
+          guard.position.y = -0.36;
+          g.add(guard);
+          this.track(g);
+          swords.push(g);
+        }
+
+        // Orbit & rise around the Emperor
+        await this.animate(1.5, (t) => {
+          ring.material.opacity = Math.min(1, t * 2) * 0.88;
+          ring.rotation.z = t * 2.5;
+          for (let i = 0; i < swordCount; i++) {
+            const a = (i / swordCount) * Math.PI * 2 + t * 3.4;
+            const r = 2.05;
+            swords[i].position.set(pos.x + Math.cos(a) * r, 0.9 + t * 1.45, pos.z + Math.sin(a) * r);
+            swords[i].lookAt(pos.x, 1.0, pos.z);
+            swords[i].rotateX(Math.PI / 2);
+          }
+        }, runToken);
+
+        // Converge inward simultaneously!
+        if (!runToken.cancelled) {
+          audio.playWhoosh();
+          const starts = swords.map((s) => s.position.clone());
+          const center = pos.clone().add(new THREE.Vector3(0, 1.05, 0));
+          await this.animate(0.24, (t) => {
+            for (let i = 0; i < swordCount; i++) {
+              swords[i].position.lerpVectors(starts[i], center, t);
+            }
+          }, runToken);
+          if (!runToken.cancelled) {
+            audio.playClang(1.3);
+            this.passScene.addShake(0.32);
+            this.spawnSparks(center, bladeCol, 68, 6.4);
+            loserKing.setPose("fall");
+            loserKing.petrify(1);
+            await this.wait(0.85, runToken);
+          }
+        }
+      } else if (key === "legion") {
+        // 6. 英魂归阵 (March of the Terracotta Fallen — Unlocked by Lv 4 Yue Zhen)
+        audio.playDrum(0.95, 58);
+        const ring = this.spawnBaguaRing(pos, this.baguaJadeTex, 1.85);
+        const ghosts = [];
+        const ghostCount = 5;
+        for (let i = 0; i < ghostCount; i++) {
+          const clone = loserKing.toStatueClone();
+          const a = (i / ghostCount) * Math.PI * 2;
+          clone.root.position.set(pos.x + Math.cos(a) * 1.9, -2.0, pos.z + Math.sin(a) * 1.9);
+          clone.root.lookAt(pos.x, 0, pos.z);
+          this.track(clone.root);
+          ghosts.push({ obj: clone.root, a });
+        }
+
+        await this.animate(1.6, (t) => {
+          ring.material.opacity = Math.sin(t * Math.PI) * 0.85;
+          ring.rotation.z = -t * 1.6;
+          for (const g of ghosts) {
+            const r = 1.9 - t * 0.55;
+            g.obj.position.set(pos.x + Math.cos(g.a) * r, -2.0 + Math.min(1, t * 1.4) * 2.0, pos.z + Math.sin(g.a) * r);
+          }
+          loserKing.petrify(t);
+        }, runToken);
+        if (!runToken.cancelled) {
+          audio.playStone(true);
+          this.passScene.addShake(0.28);
+          this.spawnDust(pos, 0x76c9a8, 28);
+          this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 1.0, 0)), 0x62e8b6, 44, 4.5);
+          loserKing.setPose("kneel");
+          await this.wait(1.0, runToken);
+        }
+      } else if (key === "dawn") {
+        // 7. 金乌破晓 (Imperial Dawn — Unlocked by Lv 5 King Xuanwu)
+        audio.playFanfare(true);
+        const pillar = this.spawnLightPillar(pos, 0xffd578, 1.4, 15);
+        this.passScene.fxLight.color.setHex(0xffc966);
+        this.passScene.fxLight.position.set(pos.x, 4.0, pos.z);
+
+        await this.animate(2.4, (t) => {
+          // Shift entire mountain pass atmosphere from midnight to golden sunrise!
+          const rBg = Math.round(THREE.MathUtils.lerp(11, 88, t));
+          const gBg = Math.round(THREE.MathUtils.lerp(18, 52, t));
+          const bBg = Math.round(THREE.MathUtils.lerp(32, 34, t));
+          const bgHex = (rBg << 16) | (gBg << 8) | bBg;
+          this.passScene.setAtmosphere({
+            bgHex,
+            fogTint: bgHex,
+            exposure: 1.18 + t * 0.42,
+            moonIntensity: 1.55 + t * 1.2,
+            warmIntensity: 0.85 + t * 2.1,
+          });
+          pillar.material.opacity = Math.sin(t * Math.PI) * 0.55;
+          loserKing.root.position.y = t * 0.9;
+          loserKing.petrify(Math.min(1, t * 1.3));
+          this.passScene.fxLight.intensity = Math.sin(t * Math.PI) * 30;
+          if (Math.random() < 0.35) {
+            this.spawnSparks(pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.8, 0.5 + Math.random() * 1.4, (Math.random() - 0.5) * 0.8)), 0xffe394, 3, 2.2);
+          }
+        }, runToken);
+        if (!runToken.cancelled) {
+          this.spawnSparks(pos.clone().add(new THREE.Vector3(0, 1.4, 0)), 0xffe89e, 75, 5.2);
+          loserKing.root.visible = false;
+          await this.wait(1.0, runToken);
+        }
+      }
+    }
+
+    // Cleanup & restore normal pass atmosphere smoothly
+    this.clearTemp();
+    onHideSkip?.();
+    if (key !== "dawn") {
+      this.passScene.setAtmosphere({ fogTint: 0x0d1524, bgHex: 0x0b1220, exposure: 1.18, moonIntensity: 1.55, warmIntensity: 0.85 });
+    }
+    this.passScene.resetCamera(0.95);
+    this.activeRun = null;
+  }
+
+  update(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        this.fxGroup.remove(p.mesh);
+        if (p.mesh.geometry && p.mesh.geometry !== this.sparkGeo && p.mesh.geometry !== this.shardGeo && p.mesh.geometry !== this.dustGeo) {
+          p.mesh.geometry.dispose();
+        }
+        p.mesh.material?.dispose?.();
+        this.particles.splice(i, 1);
+        continue;
+      }
+      const u = p.life / p.maxLife;
+      p.vel.y -= p.gravity * dt;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      if (p.bounce && p.mesh.position.y < 0.06) {
+        p.mesh.position.y = 0.06;
+        p.vel.y = Math.abs(p.vel.y) * 0.36;
+        p.vel.x *= 0.72;
+        p.vel.z *= 0.72;
+      }
+      if (p.rotVel) {
+        p.mesh.rotation.x += p.rotVel.x * dt;
+        p.mesh.rotation.y += p.rotVel.y * dt;
+        p.mesh.rotation.z += p.rotVel.z * dt;
+      }
+      if (p.shrink) p.mesh.scale.setScalar(Math.max(0.01, 1 - u));
+      if (p.grow) p.mesh.scale.multiplyScalar(1 + dt * 1.1);
+      if (p.mesh.material && "opacity" in p.mesh.material) {
+        p.mesh.material.opacity = Math.max(0, (p.grow ? 0.52 : 1) * (1 - u));
+      }
+    }
+  }
+}

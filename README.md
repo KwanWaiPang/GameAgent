@@ -24,6 +24,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 | [`games/wizard-chess-3d/`](./games/wizard-chess-3d/) | Wizard Chess 3D | Gothic hall |
 | [`games/wizard-chess-sanctum/`](./games/wizard-chess-sanctum/) | Wizard Chess 2 | Sanctum |
 | [`games/living-chess/`](./games/living-chess/) | Living Chess | 3D living-piece duels |
+| [`games/living-chess_chinese_style/`](./games/living-chess_chinese_style/) | Living Chess · Iron & Jade | 3D ancient Chinese warrior chess |
 | [`games/monopoly/`](./games/monopoly/) | World Tour | Board game |
 | [`games/richera/`](./games/richera/) | Gold City Chronicle | 3D street-market richman |
 | [`games/majiang/`](./games/majiang/) | Guangdong Mahjong 3D | 3D table game |
@@ -45,6 +46,7 @@ Architecture: [ARCHITECTURE.md](./ARCHITECTURE.md).
 - **Wizard Chess** (`wizard-chess-3d`): procedural stone pieces in a Gothic hall. `chess.js` rules, human vs AI, local two-player, and auto-demo. Three.js and chess.js load from a CDN.
 - **Wizard Chess 2** (`wizard-chess-sanctum`): a second sanctum with the same chess rules.
 - **Living Chess** (`living-chess`): single-page 3D chess vendored from [madebysourasith-sudo/living-chess-game](https://github.com/madebysourasith-sudo/living-chess-game). Medieval armies fight duels and fallen pieces turn to stone beside the board; includes five campaign opponents, AI, local pass-and-play, and play-a-friend by link (~42 MB self-contained page with Three.js r170 bundled).
+- **Living Chess · Iron & Jade** (`living-chess_chinese_style`): original ancient Chinese military 3D living-chess edition built for this hub. Jade & Gold Imperial Guard vs Obsidian Iron Legion with articulated warriors, warhorse cavalry, Bagua-casting strategists, fallen terracotta statues, a 5-general campaign with 7 unlockable checkmate finishers, 5-level AI, local 2P, and link play.
 - **Chinese Chess 3D** (`3D_xiangqi`): a Xiangqi tabletop (the river board). Take Red, or watch the AIs. This is not Western chess.
 - **Tactical Assault** (`fps`): about five per side, assault or mini battle royale, weapon pickups.
 - **Street Duty** (`street-duty`): local port of Claude-of-Duty; the player, two allies, and hostile waves. The three shooters do not replace each other.

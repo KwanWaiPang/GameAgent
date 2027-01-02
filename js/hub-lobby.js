@@ -15,6 +15,7 @@ const KIND = {
   wizard: { felt: 0x243044, glow: 0xe2b56a, plaque: "#141a24", ink: "#f0d7a4" },
   wizard2: { felt: 0x2a2438, glow: 0xd7c4f0, plaque: "#1a1628", ink: "#f4ead4" },
   "living-chess": { felt: 0x223648, glow: 0xf0c97a, plaque: "#1a1510", ink: "#f7e7c2" },
+  "living-chess-cn": { felt: 0x6b1b18, glow: 0xf2c86b, plaque: "#21120e", ink: "#faeac6" },
   xiangqi3d: { felt: 0x6e3428, glow: 0xe7c27a, plaque: "#2a1814", ink: "#f6e6d0" },
   mono: { felt: 0x2f8f62, glow: 0x8ee0b0, plaque: "#163028", ink: "#e7fff2" },
   richera: { felt: 0x6e2430, glow: 0xe2b56a, plaque: "#2a1614", ink: "#f8e7cf" },
@@ -649,6 +650,73 @@ function buildDiorama(kind, dio, ped) {
       const pulse = 0.75 + Math.sin(t * 9) * 0.35;
       spark.scale.setScalar(0.02 * pulse);
       spark.material.emissiveIntensity = 1.2 + Math.sin(t * 9) * 0.8;
+    };
+  } else if (kind === "living-chess-cn") {
+    const board = put(new THREE.BoxGeometry(0.6, 0.045, 0.56), 0xffffff, 0, 0.03, 0.03, 1, 1, 1);
+    board.material.map = checkTexture("#efe8d7", "#1b2b27", 4);
+    showMap(board);
+    // Great Wall battlements & glowing corner fire braziers
+    for (let i = -2; i <= 2; i++) {
+      put(box, 0x766c5c, i * 0.13, 0.095, -0.22, 0.09, 0.12, 0.06, { roughness: 0.9 });
+    }
+    const leftFire = put(new THREE.ConeGeometry(0.028, 0.08, 7), 0xff8a2a, -0.24, 0.18, -0.2, 1, 1, 1, {
+      emissive: 0xff7018,
+      emissiveIntensity: 1.5,
+    });
+    const rightFire = put(new THREE.ConeGeometry(0.028, 0.08, 7), 0xff8a2a, 0.24, 0.18, -0.2, 1, 1, 1, {
+      emissive: 0xff7018,
+      emissiveIntensity: 1.5,
+    });
+    // Crimson banner
+    put(box, 0xa8221e, -0.25, 0.24, -0.08, 0.014, 0.18, 0.08, { roughness: 0.72 });
+    // White-jade gilded Chinese female marshal vs Obsidian-crimson warrior general
+    const jadeGen = new THREE.Group();
+    jadeGen.position.set(-0.12, 0.055, 0.04);
+    dio.add(jadeGen);
+    const darkGen = new THREE.Group();
+    darkGen.position.set(0.12, 0.055, 0.04);
+    dio.add(darkGen);
+    const addPart = (parent, geo, color, x, y, z, sx, sy, sz, extra = {}) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.36, ...extra }));
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+    addPart(jadeGen, new THREE.ConeGeometry(0.055, 0.17, 10), 0xf4eee0, 0, 0.085, 0, 1, 1, 1, { roughness: 0.65, metalness: 0.08 });
+    addPart(jadeGen, box, 0xdfb863, 0, 0.18, 0, 0.064, 0.074, 0.048, { metalness: 0.78, roughness: 0.26 });
+    addPart(jadeGen, sph, 0xd9ae89, 0, 0.245, 0, 0.028, 0.03, 0.028, { roughness: 0.6, metalness: 0.05 });
+    addPart(jadeGen, new THREE.ConeGeometry(0.026, 0.045, 6), 0xebc66c, 0, 0.285, 0, 1, 1, 1, { metalness: 0.86, roughness: 0.2 });
+    const jian = addPart(jadeGen, box, 0xfff3c4, 0.072, 0.2, 0.01, 0.13, 0.012, 0.012, {
+      emissive: 0xffd570,
+      emissiveIntensity: 1.1,
+    });
+    jian.rotation.z = 0.28;
+
+    addPart(darkGen, new THREE.ConeGeometry(0.055, 0.17, 10), 0x6b1818, 0, 0.085, 0, 1, 1, 1, { roughness: 0.65, metalness: 0.12 });
+    addPart(darkGen, box, 0x282d36, 0, 0.18, 0, 0.066, 0.076, 0.05, { metalness: 0.76, roughness: 0.32 });
+    addPart(darkGen, sph, 0xc89e7e, 0, 0.245, 0, 0.028, 0.03, 0.028, { roughness: 0.6, metalness: 0.05 });
+    addPart(darkGen, new THREE.ConeGeometry(0.03, 0.046, 6), 0x1a1c24, 0, 0.285, 0, 1, 1, 1, { metalness: 0.8, roughness: 0.28 });
+    const glaive = addPart(darkGen, box, 0xe2533a, -0.075, 0.205, 0.01, 0.135, 0.018, 0.012, {
+      emissive: 0xb82418,
+      emissiveIntensity: 0.65,
+    });
+    glaive.rotation.z = -0.32;
+
+    const clash = put(sph, 0xffe69c, 0, 0.255, 0.05, 0.022, 0.022, 0.022, {
+      emissive: 0xffb844,
+      emissiveIntensity: 1.9,
+      roughness: 0.2,
+    });
+    // Terracotta statue standing beside the jade board
+    put(box, 0x8e8372, 0.25, 0.11, -0.06, 0.048, 0.115, 0.048, { roughness: 0.94, metalness: 0.04 });
+    ped.userData.tick = (t) => {
+      jadeGen.position.y = 0.055 + Math.sin(t * 2.5) * 0.008;
+      darkGen.position.y = 0.055 + Math.sin(t * 2.5 + Math.PI) * 0.008;
+      leftFire.scale.y = 0.85 + Math.sin(t * 9) * 0.2;
+      rightFire.scale.y = 0.85 + Math.cos(t * 8.5) * 0.2;
+      clash.scale.setScalar(0.02 * (0.78 + Math.sin(t * 10) * 0.34));
     };
   } else if (kind === "mono") {
     const colors = [0x2bb673, 0x3aa0e0, 0xe0b03a, 0xd05a4a];

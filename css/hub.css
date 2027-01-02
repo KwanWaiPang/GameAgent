@@ -569,3 +569,15 @@
 .preview-living-chess {
   background: #141c2c url("../games/living-chess/preview.jpg") center 28% / cover no-repeat;
 }
+
+.game-card-living-chess-cn .mark {
+  color: #b82923;
+}
+
+.game-card-living-chess-cn::before {
+  background: radial-gradient(circle, rgba(184, 41, 35, 0.24), transparent 68%);
+}
+
+.preview-living-chess-cn {
+  background: #111826 url("../games/living-chess_chinese_style/preview.jpg") center 30% / cover no-repeat;
+}

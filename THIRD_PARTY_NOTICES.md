@@ -24,6 +24,13 @@ The Game Hub aggregates several open-source games under a shared shell. Use the 
 - Renderer: [Three.js](https://github.com/mrdoob/three.js) r170 (MIT), bundled inside `games/living-chess/index.html` (license header retained in file)
 - Note: full upstream single-file source and key art vendored in `games/living-chess/` and listed in the hub Board section. The link back to the hub and OG URL metadata are local adaptations. Upstream does not include a separate license file; upstream copyright stays with madebysourasith-sudo and this folder is not covered by the root MIT grant.
 
+## Living Chess · Iron & Jade (`games/living-chess_chinese_style/`)
+
+- Source: original ancient Chinese military procedural 3D chess in this repository (modeled on Living Chess gameplay)
+- License: MIT (repository root [`LICENSE`](./LICENSE))
+- Rules: [chess.js](https://github.com/jhlywa/chess.js) 1.4.0 (BSD-2-Clause), loaded at runtime from jsDelivr
+- Renderer: [Three.js](https://github.com/mrdoob/three.js) r160 (MIT), including `OrbitControls`, loaded at runtime from jsDelivr
+
 ## Chinese Chess 3D (`games/3D_xiangqi/`)
 
 - Source: original rules and tabletop scene in this folder
