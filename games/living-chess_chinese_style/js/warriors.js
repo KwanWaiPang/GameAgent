@@ -22,6 +22,8 @@ const TEXTURED_MATS = {
   armor_b: { clamp: false, normalScale: 1.35, envI: 1.55, physical: true, clearcoat: 0.42, clearcoatRoughness: 0.2, fbColor: 0x262932, fbMetal: 0.78, fbRough: 0.32 },
   shield_w: { clamp: true, normalScale: 1.2, envI: 1.35, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.24, fbColor: 0xdfcfad, fbMetal: 0.45, fbRough: 0.36 },
   shield_b: { clamp: true, normalScale: 1.3, envI: 1.45, physical: true, clearcoat: 0.32, clearcoatRoughness: 0.25, emberGlow: true, fbColor: 0x2c1b1c, fbMetal: 0.72, fbRough: 0.38 },
+  shield_tower_w: { clamp: true, normalScale: 1.25, envI: 1.4, physical: true, clearcoat: 0.38, clearcoatRoughness: 0.22, fbColor: 0xd9cba8, fbMetal: 0.48, fbRough: 0.32 },
+  shield_tower_b: { clamp: true, normalScale: 1.35, envI: 1.5, physical: true, clearcoat: 0.35, clearcoatRoughness: 0.24, emberGlow: true, fbColor: 0x252024, fbMetal: 0.78, fbRough: 0.32 },
   blade_steel: { clamp: false, normalScale: 0.75, envI: 2.0, physical: true, clearcoat: 0.55, clearcoatRoughness: 0.08, fbColor: 0xdbe3eb, fbMetal: 0.94, fbRough: 0.16 },
   blade_gold: { clamp: false, normalScale: 0.75, envI: 1.85, physical: true, clearcoat: 0.6, clearcoatRoughness: 0.1, emissive: 0xffd268, emissiveI: 0.42, fbColor: 0xf4d480, fbMetal: 0.9, fbRough: 0.18 },
   blade_crimson: { clamp: false, normalScale: 0.8, envI: 1.8, physical: true, clearcoat: 0.5, clearcoatRoughness: 0.12, emberGlow: true, fbColor: 0x452224, fbMetal: 0.86, fbRough: 0.22 },

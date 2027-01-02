@@ -121,6 +121,8 @@ MATERIAL_DEFS = {
     "accent_b": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.12, "rgh": 0.58},
     "shield_w": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.62, "rgh": 0.30},
     "shield_b": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.78, "rgh": 0.28, "em": [0.22, 0.04, 0.01]},
+    "shield_tower_w": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.65, "rgh": 0.28},
+    "shield_tower_b": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.80, "rgh": 0.26, "em": [0.20, 0.04, 0.01]},
     "blade_steel": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.96, "rgh": 0.14},
     "blade_gold": {"bc": [1.0, 0.96, 0.84, 1.0], "met": 0.82, "rgh": 0.16, "em": [0.32, 0.22, 0.05]},
     "blade_crimson": {"bc": [1.0, 1.0, 1.0, 1.0], "met": 0.90, "rgh": 0.18, "em": [0.16, 0.03, 0.01]},
@@ -580,11 +582,11 @@ class SculptModel:
                 # Flatten the front face plane very slightly so features read naturally (not spherical!)
                 front_mask = max(0.0, ca) ** 1.6
                 if 0.25 < v < 0.80:
-                    # Cheek taper toward oval chin for female, stronger jaw corners for male
+                    # Cheek taper toward oval chin for female, smooth noble jawline for male (no sharp cheek spikes!)
                     if not female:
-                        jaw_corner = math.exp(-(((adu - 0.165) / 0.055) ** 2) - (((v - 0.72) / 0.065) ** 2))
-                        px += (1.0 if du >= 0 else -1.0) * jaw_corner * 0.010 * scale
-                        pz += jaw_corner * 0.006 * scale
+                        jaw_corner = math.exp(-(((adu - 0.160) / 0.085) ** 2) - (((v - 0.72) / 0.075) ** 2))
+                        px += (1.0 if du >= 0 else -1.0) * jaw_corner * 0.005 * scale
+                        pz += jaw_corner * 0.004 * scale
 
                     # 1. Brow ridge prominence
                     brow = math.exp(-(((v - 0.442) / 0.032) ** 2)) * smoothstep(0.16, 0.05, adu)
@@ -629,10 +631,10 @@ class SculptModel:
                         occ = math.exp(-(((v - 0.36) / 0.18) ** 2)) * (-ca)
                         pz -= occ * 0.012 * scale
 
-                # Subtle sculpted ears on sides (|du| ~ 0.25)
-                ear = math.exp(-(((adu - 0.248) / 0.022) ** 2) - (((v - 0.585) / 0.058) ** 2))
-                px += (1.0 if du >= 0 else -1.0) * ear * 0.014 * scale
-                pz -= ear * 0.005 * scale
+                # Smooth subtle sculpted ears tucked naturally behind temples (zero cheek poke!)
+                ear = math.exp(-(((adu - 0.270) / 0.032) ** 2) - (((v - 0.575) / 0.062) ** 2))
+                px += (1.0 if du >= 0 else -1.0) * ear * 0.007 * scale
+                pz -= ear * 0.004 * scale
 
                 nrm = v_norm((sa, (0.5 - v) * 0.6, ca))
                 row.append(sm.add_v((px, py, pz), nrm, (u, v), j4, w4, sg=sg))
@@ -696,39 +698,164 @@ class SculptModel:
                 mat,
                 rows,
                 lambda tv, t=tier: ((j_sh, j_chest, 0, 0), (0.55 + 0.35 * tv if t == 0 else 0.88, 0.45 - 0.35 * tv if t == 0 else 0.12, 0, 0)),
-                thickness=(0.016 if tier == 0 else 0.013) * s,
+                thickness=(0.018 if tier == 0 else 0.014) * s,
                 uv_repeat_u=1.4,
                 uv_repeat_v=0.9,
             )
+            # Crisp 3D gilded bevel piping hugging the flared lower rim of every pauldron tier!
+            if tier > 0:
+                rim_pts = [(*p, 0.010 * s, 0.010 * s) for p in rows[-1]]
+                self.add_tube_along_curve(gold_mat, rim_pts, 6, lambda _t: ((j_sh, j_chest, 0, 0), (0.88, 0.12, 0, 0)))
 
-        # Embossed Beast-Mouth Medallion (吞肩兽首) seated cleanly on outer shoulder crown
+        # Sculpted Beast-Mouth Shoulder Medallion (吞肩兽首 — domed muzzle + gilded brow crest!)
         self.add_sphere(
             gold_mat,
             (cx + side * (r_base * 0.88), cy + 0.018 * s, cz + 0.018 * s),
-            (0.034 * s, 0.044 * s, 0.048 * s),
+            (0.036 * s, 0.046 * s, 0.052 * s),
             (j_sh, j_chest, 0, 0),
             (0.8, 0.2, 0, 0),
             segs_u=12,
             segs_v=8,
         )
+        # Sculpted upper beast brow horns framing the shoulder crest
+        for bz in (-0.028 * s, 0.032 * s):
+            self.add_sphere(
+                gold_mat,
+                (cx + side * (r_base * 0.72), cy + 0.058 * s, cz + bz),
+                (0.020 * s, 0.018 * s, 0.018 * s),
+                (j_sh, j_chest, 0, 0),
+                (0.75, 0.25, 0, 0),
+                segs_u=8,
+                segs_v=6,
+            )
         if spiked:
             # Swept sleek dark dragon-horn rising naturally from the top outer shoulder crest
             horn = [
-                (cx + side * (r_base * 0.65), cy + 0.048 * s, cz, 0.020 * s, 0.020 * s),
-                (cx + side * (r_base * 1.15), cy + 0.095 * s, cz - 0.015 * s, 0.012 * s, 0.012 * s),
-                (cx + side * (r_base * 1.38), cy + 0.155 * s, cz - 0.035 * s, 0.003 * s, 0.003 * s),
+                (cx + side * (r_base * 0.62), cy + 0.046 * s, cz, 0.022 * s, 0.022 * s),
+                (cx + side * (r_base * 1.15), cy + 0.098 * s, cz - 0.015 * s, 0.013 * s, 0.013 * s),
+                (cx + side * (r_base * 1.42), cy + 0.165 * s, cz - 0.035 * s, 0.003 * s, 0.003 * s),
             ]
             self.add_tube_along_curve(gold_mat, horn, 8, lambda _t: ((j_sh, j_chest, 0, 0), (0.75, 0.25, 0, 0)))
-        # Architectural Watchtower battlement merlons mounted snugly on Siege Rook shoulders!
+        # Refined curved armored ridge crest on Siege Rook shoulders (replaces chunky straw blocks!)
         if crenelated:
-            for m_z in (-0.055 * s, 0.0, 0.055 * s):
-                self.add_beveled_box(
+            arch = [
+                (cx + side * (r_base * 0.42), cy + 0.072 * s, cz - 0.068 * s, 0.018 * s, 0.022 * s),
+                (cx + side * (r_base * 0.56), cy + 0.105 * s, cz, 0.024 * s, 0.028 * s),
+                (cx + side * (r_base * 0.42), cy + 0.072 * s, cz + 0.068 * s, 0.018 * s, 0.022 * s),
+            ]
+            self.add_tube_along_curve(gold_mat, arch, 8, lambda _t: ((j_sh, j_chest, 0, 0), (0.7, 0.3, 0, 0)))
+
+    # -----------------------------------------------------------------------
+    # 3a. Iconic 4-Panel Flared Ming/Tang Battle Armor Tassets (四片包边腿裙甲 + 腹吞甲)
+    #     Matches preview.jpg's bold flared A-line warrior waist silhouette!
+    # -----------------------------------------------------------------------
+    def add_layered_armor_tassets(
+        self,
+        armor_mat: str,
+        gold_mat: str,
+        accent_mat: str,
+        hip_y: float,
+        waist_rx: float,
+        waist_rz: float,
+        scale: float,
+        female: bool = False,
+        heavy: bool = False,
+    ):
+        s = scale
+        J = self.J
+        t_len = (0.48 if female else (0.52 if heavy else 0.46)) * s
+        flare_x = 1.68 if female else (1.58 if heavy else 1.50)
+        flare_z = 1.55 if female else 1.48
+
+        # 1. Left & Right Curved Flared Outer Thigh Tasset Panels (左右外展甲裙) with 3D Gilded Borders!
+        for side, j_th in ((+1.0, J["ThighL"]), (-1.0, J["ThighR"])):
+            t_rows = []
+            for ir in range(6):
+                tv = ir / 5.0
+                ty = hip_y + 0.03 * s - tv * t_len
+                row = []
+                for ic in range(7):
+                    tu = ic / 6.0
+                    ang = side * lerp(0.18, 2.66, tu)
+                    # Graceful flaring curve outward over hips (gives dramatic heroic silhouette, zero hip gap!)
+                    flare = 1.0 + (tv ** 0.85) * (flare_x - 1.0)
+                    rad_x = waist_rx * 1.13 * flare
+                    rad_z = waist_rz * 1.13 * (1.0 + (tv ** 0.85) * (flare_z - 1.0))
+                    # Pointed Chinese palace-armor lower hem scallop!
+                    hem_dip = -0.045 * s * math.sin(tu * math.pi) * tv
+                    row.append((math.sin(ang) * rad_x, ty + hem_dip, math.cos(ang) * rad_z))
+                t_rows.append(row)
+            self.add_thick_sheet(
+                armor_mat,
+                t_rows,
+                lambda tv, jt=j_th: ((J["Hips"], jt, 0, 0), (max(0.18, 1.0 - tv * 0.82), min(0.82, tv * 0.82), 0, 0)),
+                thickness=0.018 * s,
+                uv_repeat_u=1.4,
+                uv_repeat_v=1.2,
+            )
+            # Crisp 3D Gilded Metal Frame along bottom, front, & rear borders of every tasset!
+            for border in (
+                [t_rows[-1][c] for c in range(7)],
+                [t_rows[r][0] for r in range(6)],
+                [t_rows[r][-1] for r in range(6)],
+            ):
+                self.add_tube_along_curve(
                     gold_mat,
-                    (cx + side * (r_base * 0.55), cy + 0.088 * s, cz + m_z),
-                    (0.032 * s, 0.036 * s, 0.020 * s),
-                    (j_sh, j_chest, 0, 0),
-                    (0.7, 0.3, 0, 0),
+                    [(*p, 0.011 * s, 0.011 * s) for p in border],
+                    6,
+                    lambda t, jt=j_th: ((J["Hips"], jt, 0, 0), (max(0.2, 1.0 - t * 0.75), min(0.8, t * 0.75), 0, 0)),
                 )
+
+        # 2. Central Sculpted Pointed Armored Front Tasset (前裆鱼鳞护甲 + 金边) + Flowing Sash Underlayer!
+        fa_rows = []
+        fa_len = (0.44 if female else 0.42) * s
+        for ir in range(6):
+            tv = ir / 5.0
+            ay = hip_y + 0.02 * s - tv * fa_len
+            # Pointed pentagon/lotus front armor plate (matches preview.jpg White & Black Queen center tasset!)
+            aw = (0.105 + 0.028 * math.sin(tv * math.pi * 0.75) - 0.055 * (tv ** 2.2)) * s
+            az = waist_rz + 0.028 * s + tv * 0.088 * s
+            row = []
+            for ic in range(5):
+                u = (ic / 4.0) * 2.0 - 1.0
+                row.append((u * aw, ay - (1.0 - u * u) * 0.032 * s * tv, az - (u * u) * 0.018 * s))
+            fa_rows.append(row)
+        self.add_thick_sheet(
+            armor_mat,
+            fa_rows,
+            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.32, 1.0 - tv * 0.56), tv * 0.28, tv * 0.28, 0.0)),
+            thickness=0.016 * s,
+            uv_repeat_u=0.8,
+            uv_repeat_v=1.1,
+        )
+        # Gilded perimeter trim on central front armor plate
+        for border in (
+            [fa_rows[-1][c] for c in range(5)],
+            [fa_rows[r][0] for r in range(6)],
+            [fa_rows[r][-1] for r in range(6)],
+        ):
+            self.add_tube_along_curve(
+                gold_mat,
+                [(*p, 0.010 * s, 0.010 * s) for p in border],
+                6,
+                lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.35, 1.0 - tv * 0.5), tv * 0.25, tv * 0.25, 0.0)),
+            )
+
+        # Flowing embroidered silk battle sash peeking beneath front armor plate!
+        ap_rows = []
+        ap_len = (0.60 if female else 0.54) * s
+        for ir in range(6):
+            tv = ir / 5.0
+            ay = hip_y - 0.02 * s - tv * ap_len
+            aw = (0.082 + tv * 0.048) * s
+            az = waist_rz + 0.012 * s + tv * 0.072 * s
+            ap_rows.append([(-aw, ay, az - 0.012 * s), (0.0, ay - 0.020 * s * tv, az + 0.008 * s), (aw, ay, az - 0.012 * s)])
+        self.add_thick_sheet(
+            accent_mat,
+            ap_rows,
+            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.28, 1.0 - tv * 0.60), tv * 0.30, tv * 0.30, 0.0)),
+            thickness=0.011 * s,
+        )
 
     # -----------------------------------------------------------------------
     # 3b. Iconic Ancient Chinese Military General Back War-Flags (靠旗 / 护背战旗)!
@@ -831,175 +958,195 @@ class SculptModel:
         body_curve = catmull_rom_sample(body_ctrl, 3)
         self.add_tube_along_curve(horse_mat, body_curve, 20, lambda _t: (jb, (1, 0, 0, 0)), uv_repeat_v=2.0)
 
-        # 2. Graceful S-Curved Muscular Neck (HorseBody -> HorseNeck -> HorseHead)
+        # 2. Graceful Heroic Arched Tang Warhorse Neck (昭陵六骏 arched muscular crest!)
         neck_ctrl = [
-            (0.0, 0.94 * s, 0.34 * s, 0.155 * s, 0.185 * s),
-            (0.0, 1.12 * s, 0.44 * s, 0.125 * s, 0.155 * s),
-            (0.0, 1.32 * s, 0.50 * s, 0.100 * s, 0.125 * s),
-            (0.0, 1.48 * s, 0.54 * s, 0.082 * s, 0.102 * s),
+            (0.0, 0.94 * s, 0.33 * s, 0.165 * s, 0.205 * s),
+            (0.0, 1.14 * s, 0.44 * s, 0.132 * s, 0.168 * s),
+            (0.0, 1.35 * s, 0.51 * s, 0.104 * s, 0.134 * s),
+            (0.0, 1.50 * s, 0.55 * s, 0.084 * s, 0.108 * s),
         ]
         neck_curve = catmull_rom_sample(neck_ctrl, 3)
         self.add_tube_along_curve(
             horse_mat,
             neck_curve,
-            16,
+            18,
             lambda t: ((J["HorseBody"], J["HorseNeck"], J["HorseHead"], 0), (max(0.0, 1.0 - t * 2.2), max(0.0, 1.0 - abs(t - 0.5) * 1.8), max(0.0, (t - 0.55) * 2.2), 0.0)),
             uv_repeat_v=1.5,
         )
 
-        # Layered Lamellar Horse Neck Barding (鸡颈铠) draping the front/sides of the arched neck
+        # Contoured Lamellar Horse Neck Barding (鸡颈铠) hugging throat & sides with gilded trim
         barding_rows = []
         for r in range(6):
             t = r / 5.0
-            ny = lerp(0.95 * s, 1.42 * s, t)
-            nz = lerp(0.47 * s, 0.58 * s, t)
-            rw = lerp(0.165 * s, 0.095 * s, t)
+            ny = lerp(0.96 * s, 1.44 * s, t)
+            nz = lerp(0.49 * s, 0.59 * s, t)
+            rw = lerp(0.165 * s, 0.096 * s, t)
             row = []
             for c in range(7):
-                a = ((c / 6.0) * 2.0 - 1.0) * 1.45
-                row.append((math.sin(a) * rw, ny, nz + math.cos(a) * rw * 0.65 - 0.05 * s))
+                a = ((c / 6.0) * 2.0 - 1.0) * 1.40
+                row.append((math.sin(a) * rw, ny, nz + math.cos(a) * rw * 0.62 - 0.055 * s))
             barding_rows.append(row)
         self.add_thick_sheet(
             armor_mat,
             barding_rows,
             lambda t: ((J["HorseBody"], J["HorseNeck"], 0, 0), (max(0.0, 1.0 - t * 1.6), min(1.0, t * 1.6), 0, 0)),
-            thickness=0.016 * s,
+            thickness=0.014 * s,
         )
 
-        # Sculpted Flowing Mane seamlessly rooted into the dorsal neck crest!
-        mane_mat = horse_mat if not dark else hair_mat
-        mane_rows = []
-        for r in range(8):
-            t = r / 7.0
-            my = lerp(1.06 * s, 1.54 * s, t)
-            mz = lerp(0.32 * s, 0.49 * s, t)
-            w = (0.022 + math.sin(t * math.pi) * 0.042) * s
-            mane_rows.append([(-w * 0.5, my + 0.04 * s, mz - 0.06 * s), (0.0, my + 0.01 * s, mz + 0.02 * s), (w * 0.7, my - 0.04 * s, mz - 0.04 * s)])
-        self.add_thick_sheet(
-            mane_mat,
-            mane_rows,
-            lambda t: ((J["HorseBody"], J["HorseNeck"], J["HorseHead"], 0), (max(0.0, 1.0 - t * 2.0), max(0.0, 1.0 - abs(t - 0.5) * 2.0), max(0.0, (t - 0.5) * 2.0), 0.0)),
-            thickness=0.026 * s,
-        )
+        # Sculpted Multi-Lock Flowing Horse Mane cascading naturally down the dorsal crest!
+        mane_mat = hair_mat if dark else "gold_w"
+        if not dark:
+            # Silver-white flowing mane locks (uses horse_mat with layered swept tufts for real depth!)
+            mane_mat = horse_mat
+        for lk in range(7):
+            t0 = lk / 6.0
+            my0 = lerp(1.08 * s, 1.54 * s, t0)
+            mz0 = lerp(0.28 * s, 0.49 * s, t0)
+            lock_pts = [
+                (0.0, my0 + 0.02 * s, mz0 + 0.01 * s, 0.032 * s, 0.034 * s),
+                (0.035 * s * (1 if lk % 2 == 0 else -1), my0 - 0.03 * s, mz0 - 0.07 * s, 0.026 * s, 0.026 * s),
+                (0.055 * s * (1 if lk % 2 == 0 else -1), my0 - 0.11 * s, mz0 - 0.14 * s, 0.008 * s, 0.009 * s),
+            ]
+            self.add_tube_along_curve(
+                mane_mat,
+                lock_pts,
+                8,
+                lambda _u, tt=t0: ((J["HorseBody"], J["HorseNeck"], J["HorseHead"], 0), (max(0.0, 1.0 - tt * 2.0), max(0.0, 1.0 - abs(tt - 0.5) * 2.0), max(0.0, (tt - 0.5) * 2.0), 0.0)),
+            )
 
-        # 3. Anatomically Sculpted Horse Head (broad jowl, sculpted cheekbones, brow, muzzle, nostrils!)
+        # 3. Anatomically Sculpted Tang Warhorse Head (sculpted brow, orbital ridge, muscular jowl, nostrils, jaw, ears!)
         head_ctrl = [
-            (0.0, 1.53 * s, 0.49 * s, 0.088 * s, 0.092 * s),   # poll / cranium
-            (0.0, 1.48 * s, 0.58 * s, 0.106 * s, 0.125 * s),   # broad sculpted horse cheek / jowl!
-            (0.0, 1.41 * s, 0.70 * s, 0.072 * s, 0.088 * s),   # bridge of nose
-            (0.0, 1.32 * s, 0.82 * s, 0.064 * s, 0.072 * s),   # broad flared muzzle & nostrils!
-            (0.0, 1.28 * s, 0.87 * s, 0.048 * s, 0.052 * s),   # rounded velvet lips/chin
+            (0.0, 1.55 * s, 0.48 * s, 0.090 * s, 0.098 * s),   # poll / cranium
+            (0.0, 1.50 * s, 0.58 * s, 0.112 * s, 0.132 * s),   # broad sculpted brow & cheek jowl
+            (0.0, 1.41 * s, 0.71 * s, 0.074 * s, 0.092 * s),   # sculpted nasal bridge
+            (0.0, 1.32 * s, 0.83 * s, 0.068 * s, 0.078 * s),   # broad flared muzzle & nostrils
+            (0.0, 1.27 * s, 0.89 * s, 0.052 * s, 0.056 * s),   # rounded upper lip & chin
         ]
         head_curve = catmull_rom_sample(head_ctrl, 3)
-        self.add_tube_along_curve(horse_mat, head_curve, 18, lambda _t: (jh, (1, 0, 0, 0)))
-        # Sculpted Rounded Cheek Jowls (gives true noble warhorse silhouette instead of pointy cone!)
+        self.add_tube_along_curve(horse_mat, head_curve, 20, lambda _t: (jh, (1, 0, 0, 0)))
+        # Sculpted Muscular Equine Cheek Jowls + Lower Jawbone + Flared Nostril Wings!
         for side in (-1.0, 1.0):
-            self.add_sphere(horse_mat, (side * 0.058 * s, 1.43 * s, 0.58 * s), (0.064 * s, 0.088 * s, 0.082 * s), jh, segs_u=12, segs_v=8)
-            # Flared Nostril ridges
-            self.add_sphere(horse_mat, (side * 0.042 * s, 1.32 * s, 0.82 * s), (0.026 * s, 0.024 * s, 0.032 * s), jh, segs_u=8, segs_v=6)
-
-        # Sculpted Alert Ears
-        for side in (-1.0, 1.0):
+            self.add_sphere(horse_mat, (side * 0.062 * s, 1.43 * s, 0.58 * s), (0.068 * s, 0.092 * s, 0.088 * s), jh, segs_u=12, segs_v=8)
+            # Orbital brow ridge above each eye
+            self.add_sphere(horse_mat, (side * 0.078 * s, 1.525 * s, 0.625 * s), (0.028 * s, 0.020 * s, 0.036 * s), jh, segs_u=8, segs_v=6)
+            # Sculpted flared nostril ridge + dark nostril recess
+            self.add_sphere(horse_mat, (side * 0.044 * s, 1.325 * s, 0.835 * s), (0.028 * s, 0.026 * s, 0.034 * s), jh, segs_u=8, segs_v=6)
+            self.add_sphere("leather", (side * 0.052 * s, 1.320 * s, 0.855 * s), (0.011 * s, 0.013 * s, 0.010 * s), jh, segs_u=6, segs_v=6)
+            # Tall Alert Sculpted Cupped Warhorse Ears!
             ear_pts = [
-                (side * 0.052 * s, 1.56 * s, 0.50 * s, 0.022 * s, 0.026 * s),
-                (side * 0.066 * s, 1.64 * s, 0.53 * s, 0.015 * s, 0.018 * s),
-                (side * 0.060 * s, 1.70 * s, 0.56 * s, 0.004 * s, 0.005 * s),
+                (side * 0.054 * s, 1.57 * s, 0.50 * s, 0.024 * s, 0.030 * s),
+                (side * 0.072 * s, 1.66 * s, 0.54 * s, 0.017 * s, 0.022 * s),
+                (side * 0.064 * s, 1.74 * s, 0.58 * s, 0.004 * s, 0.005 * s),
             ]
             self.add_tube_along_curve(horse_mat, ear_pts, 8, lambda _t: (jh, (1, 0, 0, 0)))
-            # Glossy Dark Horse Eyes
-            self.add_sphere("hair", (side * 0.084 * s, 1.485 * s, 0.625 * s), (0.018 * s, 0.018 * s, 0.022 * s), jh, segs_u=10, segs_v=8)
+            # Glossy Expressive Dark Warhorse Eyes + Gilded Cheek Blinker Guard
+            self.add_sphere("hair", (side * 0.088 * s, 1.495 * s, 0.630 * s), (0.020 * s, 0.021 * s, 0.025 * s), jh, segs_u=10, segs_v=8)
+            # Leather bridle cheek-strap & bronze bit ring at mouth corner!
+            strap_pts = [
+                (side * 0.082 * s, 1.55 * s, 0.52 * s, 0.008 * s, 0.008 * s),
+                (side * 0.092 * s, 1.43 * s, 0.66 * s, 0.008 * s, 0.008 * s),
+                (side * 0.068 * s, 1.30 * s, 0.80 * s, 0.008 * s, 0.008 * s),
+            ]
+            self.add_tube_along_curve("leather", strap_pts, 6, lambda _t: (jh, (1, 0, 0, 0)))
+            self.add_sphere(gold_mat, (side * 0.068 * s, 1.295 * s, 0.805 * s), (0.018 * s, 0.018 * s, 0.018 * s), jh, segs_u=8, segs_v=6)
 
-        # Leather Bridle / Noseband & Ornate Gilded Chanfron Armor Plate (马面帘)
+        # Ornate Gilded Bronze Chamfron Face-Armor (马面帘) + Brow Gem + Noseband!
         self.add_tube_along_curve(
             gold_mat,
-            [(-0.072 * s, 1.34 * s, 0.77 * s, 0.010 * s, 0.010 * s), (0.0, 1.37 * s, 0.81 * s, 0.010 * s, 0.010 * s), (0.072 * s, 1.34 * s, 0.77 * s, 0.010 * s, 0.010 * s)],
+            [(-0.076 * s, 1.335 * s, 0.78 * s, 0.011 * s, 0.011 * s), (0.0, 1.375 * s, 0.825 * s, 0.012 * s, 0.012 * s), (0.076 * s, 1.335 * s, 0.78 * s, 0.011 * s, 0.011 * s)],
             6,
             lambda _t: (jh, (1, 0, 0, 0)),
         )
         chanfron_rows = []
-        for r in range(5):
-            t = r / 4.0
-            cy = lerp(1.57 * s, 1.37 * s, t)
-            cz = lerp(0.56 * s, 0.83 * s, t)
-            cw = lerp(0.074 * s, 0.038 * s, t)
-            chanfron_rows.append([(-cw, cy - 0.016 * s, cz - 0.012 * s), (0.0, cy + 0.024 * s, cz + 0.020 * s), (cw, cy - 0.016 * s, cz - 0.012 * s)])
-        self.add_thick_sheet(gold_mat, chanfron_rows, lambda _t: (jh, (1, 0, 0, 0)), thickness=0.014 * s)
+        for r in range(6):
+            t = r / 5.0
+            cy = lerp(1.58 * s, 1.36 * s, t)
+            cz = lerp(0.56 * s, 0.84 * s, t)
+            cw = lerp(0.082 * s, 0.042 * s, t)
+            chanfron_rows.append([(-cw, cy - 0.018 * s, cz - 0.014 * s), (0.0, cy + 0.026 * s, cz + 0.024 * s), (cw, cy - 0.018 * s, cz - 0.014 * s)])
+        self.add_thick_sheet(gold_mat if not dark else armor_mat, chanfron_rows, lambda _t: (jh, (1, 0, 0, 0)), thickness=0.015 * s)
+        self.add_sphere("jade_w" if not dark else "gem_b", (0.0, 1.53 * s, 0.65 * s), (0.018 * s, 0.024 * s, 0.016 * s), jh, segs_u=10, segs_v=8)
         # Central chanfron crest spire
         spire = [
-            (0.0, 1.56 * s, 0.58 * s, 0.016 * s, 0.016 * s),
-            (0.0, 1.66 * s, 0.62 * s, 0.010 * s, 0.010 * s),
-            (0.0, 1.74 * s, 0.64 * s if dark else 0.56 * s, 0.003 * s, 0.003 * s),
+            (0.0, 1.57 * s, 0.59 * s, 0.016 * s, 0.016 * s),
+            (0.0, 1.68 * s, 0.63 * s, 0.010 * s, 0.010 * s),
+            (0.0, 1.77 * s, 0.65 * s if dark else 0.57 * s, 0.003 * s, 0.003 * s),
         ]
-        self.add_tube_along_curve(gold_mat if not dark else "gem_b", spire, 8, lambda _t: (jh, (1, 0, 0, 0)))
+        self.add_tube_along_curve(gold_mat, spire, 8, lambda _t: (jh, (1, 0, 0, 0)))
 
         # 4. Contour-Hugging Sculpted Silk Saddlecloth & Lamellar Barding (贴体具装马铠 — NO flat box skirts!)
         for side in (-1.0, 1.0):
-            # Contoured draped Tang-style saddlecloth hugging the curved ribs & croup cleanly!
             skirt_rows = []
             for r in range(7):
-                tv = r / 6.0  # 0 = top of back, 1 = curved scalloped lower edge near belly
-                ang = lerp(0.22, 1.85, tv)  # wraps around the rounded horse barrel!
+                tv = r / 6.0
+                ang = lerp(0.22, 1.85, tv)
                 row = []
                 for c in range(9):
-                    tu = c / 8.0  # back (-0.42*s) to front (+0.32*s)
+                    tu = c / 8.0
                     sz = lerp(-0.43 * s, 0.30 * s, tu)
-                    # Sculpted scalloped rear/front arch so horse's muscular legs & shoulders stay clearly visible!
-                    arch_cut = 1.0 - 0.25 * (math.sin(tu * math.pi) ** 2) * 0.0 + 0.14 * math.sin(tu * math.pi)
                     eff_ang = ang * (0.78 + 0.22 * math.sin(tu * math.pi))
-                    barrel_rx = (0.218 + 0.018 * math.cos((tu - 0.5) * math.pi)) * s
-                    barrel_ry = 0.220 * s
-                    cy_b = 0.93 * s - 0.025 * s * math.sin(tu * math.pi)
-                    sx = side * (math.sin(eff_ang) * (barrel_rx + 0.016 * s) + math.sin(tu * TAU * 3.0) * 0.008 * s * tv)
-                    sy = cy_b + math.cos(eff_ang) * (barrel_ry + 0.016 * s)
+                    barrel_rx = (0.222 + 0.020 * math.cos((tu - 0.5) * math.pi)) * s
+                    barrel_ry = 0.224 * s
+                    cy_b = 0.93 * s - 0.022 * s * math.sin(tu * math.pi)
+                    sx = side * (math.sin(eff_ang) * (barrel_rx + 0.032 * s) + math.sin(tu * TAU * 3.0) * 0.006 * s * tv)
+                    sy = cy_b + math.cos(eff_ang) * (barrel_ry + 0.030 * s)
                     row.append((sx, sy, sz))
                 skirt_rows.append(row)
             self.add_thick_sheet(accent_mat, skirt_rows, lambda _t: (jb, (1, 0, 0, 0)), thickness=0.014 * s, uv_repeat_u=1.8, uv_repeat_v=1.0)
-
-            # Gilded Scalloped Hem Border hugging the lower edge of the saddlecloth
             hem_pts = [skirt_rows[-1][c] for c in range(9)]
             self.add_tube_along_curve(gold_mat, [(*p, 0.016 * s, 0.016 * s) for p in hem_pts], 8, lambda _t: (jb, (1, 0, 0, 0)))
 
-        # Curved Lamellar Breastplate Peytral (当胸铠) wrapping naturally around the muscular horse chest!
+        # Snug Contoured Curved Lamellar Chest Peytral (贴体当胸铠 — follows curved barrel, ZERO flat slab!)
         peytral_rows = []
-        for r in range(5):
-            tv = r / 4.0
-            phi = lerp(-0.35, 0.85, tv)
+        for r in range(6):
+            tv = r / 5.0
+            phi = lerp(-0.32, 0.86, tv)  # curves smoothly around upper-to-lower chest
             row = []
             for c in range(9):
-                a = ((c / 8.0) * 2.0 - 1.0) * 1.38
-                rad = 0.228 * s
-                px = math.sin(a) * rad * math.cos(phi * 0.45)
-                py = 0.92 * s - math.sin(phi) * 0.22 * s
-                pz = 0.34 * s + math.cos(a) * rad * 0.88 * math.cos(phi * 0.35)
+                a = ((c / 8.0) * 2.0 - 1.0) * 1.48
+                rad = (0.224 - 0.024 * tv) * s
+                px = math.sin(a) * rad * math.cos(phi * 0.55)
+                py = 0.94 * s - math.sin(phi) * 0.21 * s
+                pz = 0.34 * s + math.cos(a) * rad * 0.86 * math.cos(phi * 0.45)
                 row.append((px, py, pz))
             peytral_rows.append(row)
-        self.add_thick_sheet(armor_mat, peytral_rows, lambda _t: (jb, (1, 0, 0, 0)), thickness=0.016 * s, uv_repeat_u=1.8, uv_repeat_v=1.0)
+        self.add_thick_sheet(armor_mat, peytral_rows, lambda _t: (jb, (1, 0, 0, 0)), thickness=0.014 * s, uv_repeat_u=1.8, uv_repeat_v=1.0)
+        # Gilded lower & upper border rims on horse breastplate
+        for rim_row in (peytral_rows[0], peytral_rows[-1]):
+            self.add_tube_along_curve(gold_mat, [(*p, 0.012 * s, 0.012 * s) for p in rim_row], 6, lambda _t: (jb, (1, 0, 0, 0)))
         # Central gilded horse-chest medallion + iconic Chinese hanging silk chest tassel (马胸红缨流苏)!
-        self.add_sphere(gold_mat, (0.0, 0.90 * s, 0.555 * s), (0.052 * s, 0.052 * s, 0.024 * s), jb, segs_u=12, segs_v=8)
+        self.add_sphere(gold_mat, (0.0, 0.91 * s, 0.545 * s), (0.052 * s, 0.052 * s, 0.024 * s), jb, segs_u=12, segs_v=8)
         self.add_loft(
             "plume_b" if dark else "plume_w",
             [
-                (0.0, 0.67 * s, 0.56 * s, 0.048 * s, 0.044 * s),
-                (0.0, 0.78 * s, 0.56 * s, 0.036 * s, 0.034 * s),
-                (0.0, 0.86 * s, 0.555 * s, 0.014 * s, 0.014 * s),
+                (0.0, 0.68 * s, 0.545 * s, 0.044 * s, 0.040 * s),
+                (0.0, 0.79 * s, 0.548 * s, 0.032 * s, 0.030 * s),
+                (0.0, 0.87 * s, 0.545 * s, 0.014 * s, 0.014 * s),
             ],
             12,
             lambda _y, _t: (jb, (1, 0, 0, 0)),
         )
 
-        # High-bridge Ancient Chinese War Saddle (高桥龙头战鞍) + Bronze Stirrups (马镫)!
-        self.add_beveled_box(leather_mat, (0.0, 1.11 * s, -0.02 * s), (0.16 * s, 0.032 * s, 0.22 * s), jb)
+        # High-bridge Ancient Chinese War Saddle (高桥龙头战鞍) + Sleek Sculpted Bronze Stirrup Arches (马镫)!
+        self.add_beveled_box(leather_mat, (0.0, 1.11 * s, -0.02 * s), (0.16 * s, 0.030 * s, 0.22 * s), jb)
         self.add_sphere(gold_mat, (0.0, 1.19 * s, 0.17 * s), (0.135 * s, 0.080 * s, 0.034 * s), jb, segs_u=12, segs_v=8)
         self.add_sphere(gold_mat, (0.0, 1.23 * s, -0.21 * s), (0.155 * s, 0.100 * s, 0.036 * s), jb, segs_u=12, segs_v=8)
         for side in (-1.0, 1.0):
-            # Leather stirrup strap & sculpted bronze stirrup loop
+            # Leather stirrup strap & sleek bronze U-arch stirrup ring (no chunky foot-box!)
             self.add_tube_along_curve(
                 leather_mat,
-                [(side * 0.19 * s, 1.05 * s, 0.02 * s, 0.008 * s, 0.008 * s), (side * 0.24 * s, 0.64 * s, 0.04 * s, 0.008 * s, 0.008 * s)],
+                [(side * 0.19 * s, 1.05 * s, 0.02 * s, 0.007 * s, 0.007 * s), (side * 0.24 * s, 0.65 * s, 0.04 * s, 0.007 * s, 0.007 * s)],
                 6,
                 lambda _t: (jb, (1, 0, 0, 0)),
             )
-            self.add_beveled_box(gold_mat, (side * 0.24 * s, 0.58 * s, 0.04 * s), (0.032 * s, 0.010 * s, 0.042 * s), jb)
+            st_ring = [
+                (side * 0.24 * s, 0.65 * s, 0.04 * s, 0.009 * s, 0.009 * s),
+                (side * 0.24 * s, 0.61 * s, 0.09 * s, 0.009 * s, 0.009 * s),
+                (side * 0.24 * s, 0.56 * s, 0.04 * s, 0.011 * s, 0.009 * s),
+                (side * 0.24 * s, 0.61 * s, -0.01 * s, 0.009 * s, 0.009 * s),
+                (side * 0.24 * s, 0.65 * s, 0.04 * s, 0.009 * s, 0.009 * s),
+            ]
+            self.add_tube_along_curve(gold_mat, st_ring, 6, lambda _t: (jb, (1, 0, 0, 0)), cap_start=False, cap_end=False)
 
         # 5. Four Anatomically Articulated Multi-Jointed Horse Legs (Grounded cleanly at Y = 0.0!)
         leg_specs = [
@@ -1051,21 +1198,23 @@ class SculptModel:
             ]
             self.add_loft("leather", hoof_rings, 12, lambda _y, _t, c=jhf: ((c, 0, 0, 0), (1, 0, 0, 0)))
 
-        # 6. Flowing Sculpted Horsetail (skinned to HorseTail)
-        tail_ctrl = [
-            (0.0, 0.96 * s, -0.50 * s, 0.036 * s, 0.036 * s),
-            (0.0, 0.92 * s, -0.60 * s, 0.055 * s, 0.060 * s),
-            (0.0, 0.72 * s, -0.68 * s, 0.072 * s, 0.076 * s),
-            (0.0, 0.44 * s, -0.73 * s, 0.060 * s, 0.064 * s),
-            (0.0, 0.22 * s, -0.77 * s, 0.022 * s, 0.024 * s),
-        ]
-        tail_curve = catmull_rom_sample(tail_ctrl, 3)
-        self.add_tube_along_curve(
-            horse_mat if not dark else hair_mat,
-            tail_curve,
-            10,
-            lambda t: ((J["HorseBody"], J["HorseTail"], 0, 0), (max(0.0, 1.0 - t * 3.0), min(1.0, t * 3.0), 0, 0)),
-        )
+        # 6. Flowing Multi-Strand Sculpted Horsetail (skinned to HorseTail)
+        tail_mat = horse_mat if not dark else hair_mat
+        for ti, tx_off, tz_off, rad_sc in ((0, 0.0, 0.0, 1.0), (1, -0.042, 0.015, 0.72), (2, +0.042, 0.015, 0.72)):
+            tail_ctrl = [
+                (tx_off * 0.4 * s, 0.96 * s, (-0.50 + tz_off) * s, 0.034 * s * rad_sc, 0.034 * s * rad_sc),
+                (tx_off * 0.9 * s, 0.91 * s, (-0.61 + tz_off) * s, 0.052 * s * rad_sc, 0.056 * s * rad_sc),
+                (tx_off * 1.4 * s, 0.70 * s, (-0.70 + tz_off) * s, 0.064 * s * rad_sc, 0.068 * s * rad_sc),
+                (tx_off * 1.6 * s, 0.42 * s, (-0.75 + tz_off) * s, 0.050 * s * rad_sc, 0.054 * s * rad_sc),
+                (tx_off * 1.3 * s, 0.20 * s, (-0.80 + tz_off) * s, 0.016 * s * rad_sc, 0.018 * s * rad_sc),
+            ]
+            tail_curve = catmull_rom_sample(tail_ctrl, 3)
+            self.add_tube_along_curve(
+                tail_mat,
+                tail_curve,
+                10,
+                lambda t: ((J["HorseBody"], J["HorseTail"], 0, 0), (max(0.0, 1.0 - t * 3.0), min(1.0, t * 3.0), 0, 0)),
+            )
 
     # -----------------------------------------------------------------------
     # 5. Export Multi-Material Skinned glTF 2.0 (.glb) with Animations!

@@ -205,10 +205,10 @@ def make_cavalry_skeleton():
         "Hips": (0.0, seat_y, seat_z),
         "Spine": (0.0, seat_y + 0.17 * rs, seat_z),
         "Chest": (0.0, seat_y + 0.35 * rs, seat_z),
-        "Neck": (0.0, seat_y + 0.50 * rs, seat_z),
-        "Head": (0.0, seat_y + 0.555 * rs, seat_z),
-        "PlumeL": (+0.05 * rs, seat_y + 0.80 * rs, seat_z - 0.02 * rs),
-        "PlumeR": (-0.05 * rs, seat_y + 0.80 * rs, seat_z - 0.02 * rs),
+        "Neck": (0.0, seat_y + 0.47 * rs, seat_z),
+        "Head": (0.0, seat_y + 0.515 * rs, seat_z),
+        "PlumeL": (+0.05 * rs, seat_y + 0.76 * rs, seat_z - 0.02 * rs),
+        "PlumeR": (-0.05 * rs, seat_y + 0.76 * rs, seat_z - 0.02 * rs),
         "Cape1": (0.0, sh_y, seat_z - 0.13 * rs),
         "Cape2": (0.0, seat_y + 0.05 * rs, seat_z - 0.25 * rs),
         "ShoulderL": (+sh_x, sh_y, seat_z),
@@ -270,6 +270,7 @@ def palette_for(color: str, female: bool = False):
         "robe": "robe_w" if w else "robe_b",
         "accent": "accent_w" if w else "accent_b",
         "shield": "shield_w" if w else "shield_b",
+        "tower_shield": "shield_tower_w" if w else "shield_tower_b",
         "plume": "plume_w" if w else "plume_b",
         "gem": "jade_w" if w else "gem_b",
         "glow_blade": "blade_gold" if w else "blade_crimson",
@@ -429,26 +430,67 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
         m.add_tube_along_curve("hair", catmull_rom_sample(beard_pts, 2), 10, lambda t: ((J["Head"], J["Hair1"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
 
     elif piece == "r":
-        # ROOK / SIEGE GUARDIAN: Unmistakable Crenelated Great-Wall Watchtower Helmet (城垛重盔)!
+        # ROOK / SIEGE GUARDIAN: Fearsome Tang/Ming Domed Heavy General Helmet (重甲铁兜鍪) + Sculpted Watchtower Crown Collar!
         helm_rings = [
-            (0.0, head_y + 0.155 * s, 0.006 * s, 0.126 * s, 0.134 * s),
-            (0.0, head_y + 0.255 * s, 0.004 * s, 0.118 * s, 0.126 * s),
-            (0.0, head_y + 0.305 * s, 0.002 * s, 0.130 * s, 0.138 * s),
+            (0.0, head_y + 0.148 * s, 0.008 * s, 0.128 * s, 0.136 * s),
+            (0.0, head_y + 0.215 * s, 0.004 * s, 0.118 * s, 0.128 * s),
+            (0.0, head_y + 0.278 * s, 0.001 * s, 0.106 * s, 0.114 * s),
+            (0.0, head_y + 0.315 * s, 0.0, 0.072 * s, 0.078 * s),
+            (0.0, head_y + 0.365 * s, 0.0, 0.020 * s, 0.022 * s),
+            (0.0, head_y + 0.410 * s, 0.0, 0.005 * s, 0.005 * s),
         ]
-        m.add_loft(pal["plate"], helm_rings, 20, lambda _y, _t: (jh, (1, 0, 0, 0)))
+        m.add_loft(pal["plate"], helm_rings, 22, lambda _y, _t: (jh, (1, 0, 0, 0)))
+        # Sculpted Golden Crown Collar & Refined Architectural Fortress Battlement Crest (sleek low-profile merlons!)
+        m.add_loft(
+            pal["gold"],
+            [
+                (0.0, head_y + 0.252 * s, 0.002 * s, 0.114 * s, 0.122 * s),
+                (0.0, head_y + 0.290 * s, 0.001 * s, 0.118 * s, 0.126 * s),
+            ],
+            22,
+            lambda _y, _t: (jh, (1, 0, 0, 0)),
+            cap_bottom=False,
+            cap_top=False,
+        )
         for i in range(6):
             ang = (i / 6.0) * TAU + math.pi / 6.0
             mx = math.sin(ang) * 0.106 * s
             mz = math.cos(ang) * 0.112 * s
-            m.add_beveled_box(pal["gold"], (mx, head_y + 0.348 * s, mz), (0.032 * s, 0.044 * s, 0.024 * s), jh, rot=(0.0, ang, 0.0))
-        m.add_beveled_box(pal["gold"], (0.0, head_y + 0.168 * s, 0.126 * s), (0.088 * s, 0.024 * s, 0.022 * s), jh)
-        for side in (-1.0, 1.0):
-            m.add_beveled_box(pal["plate"], (side * 0.102 * s, head_y + 0.09 * s, 0.035 * s), (0.018 * s, 0.068 * s, 0.056 * s), jh, rot=(0.0, side * -0.25, 0.0))
-        # Tapered powerful warrior chin beard
+            m.add_beveled_box(pal["gold"], (mx, head_y + 0.310 * s, mz), (0.026 * s, 0.026 * s, 0.016 * s), jh, rot=(0.0, ang, 0.0))
+        # Full Sweeping Armored Forehead Brow Visor Rim (眉庇) + Top Crimson War Tassel Plume!
+        brow_rim = []
+        for ic in range(9):
+            a = lerp(-1.18, 1.18, ic / 8.0)
+            brow_rim.append((math.sin(a) * 0.130 * s, head_y + 0.155 * s + math.cos(a) * 0.012 * s, math.cos(a) * 0.138 * s + 0.008 * s, 0.013 * s, 0.014 * s))
+        m.add_tube_along_curve(pal["gold"], brow_rim, 8, lambda _t: (jh, (1, 0, 0, 0)))
+        m.add_sphere(pal["gem"], (0.0, head_y + 0.212 * s, 0.128 * s), (0.018 * s, 0.022 * s, 0.014 * s), jh, segs_u=10, segs_v=8)
+        # Heroic top helm plume tuft emerging from the golden finial!
+        m.add_loft(
+            pal["plume"],
+            [
+                (0.0, head_y + 0.355 * s, -0.02 * s, 0.044 * s, 0.044 * s),
+                (0.0, head_y + 0.415 * s, 0.0, 0.016 * s, 0.016 * s),
+            ],
+            10,
+            lambda _y, _t: (jh, (1, 0, 0, 0)),
+        )
+        # Flared Lamellar Cheek & Neck-Guard Curtain (重甲顿项护颈)
+        ng_rows = []
+        for ir in range(5):
+            tv = ir / 4.0
+            ny = lerp(head_y + 0.155 * s, head_y - 0.015 * s, tv)
+            rad = lerp(0.112 * s, 0.148 * s, tv)
+            row = []
+            for ic in range(9):
+                ang = lerp(math.pi * 0.34, math.pi * 1.66, ic / 8.0)
+                row.append((math.sin(ang) * rad, ny, math.cos(ang) * rad * 1.04))
+            ng_rows.append(row)
+        m.add_thick_sheet(pal["armor"], ng_rows, lambda _t: (jh, (1, 0, 0, 0)), thickness=0.016 * s)
+        # Tapered powerful warrior chin beard & mustache
         beard_pts = [
-            (0.0, head_y + 0.036 * s, 0.092 * s, 0.050 * s, 0.026 * s),
-            (0.0, head_y - 0.035 * s, 0.100 * s, 0.040 * s, 0.020 * s),
-            (0.0, head_y - 0.095 * s, 0.094 * s, 0.014 * s, 0.010 * s),
+            (0.0, head_y + 0.036 * s, 0.092 * s, 0.048 * s, 0.024 * s),
+            (0.0, head_y - 0.035 * s, 0.100 * s, 0.038 * s, 0.018 * s),
+            (0.0, head_y - 0.095 * s, 0.094 * s, 0.012 * s, 0.009 * s),
         ]
         m.add_tube_along_curve("hair", beard_pts, 10, lambda _t: (jh, (1, 0, 0, 0)))
 
@@ -457,117 +499,159 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
         # Sculpted Hair Cap + Delicate 3D Side Hair Locks framing her cheekbones!
         m.add_sphere("hair", (0.0, head_y + 0.175 * s, -0.014 * s), (0.094 * s, 0.090 * s, 0.106 * s), jh, segs_u=18, segs_v=12)
         for side in (-1.0, 1.0):
-            # Graceful temple & cheek-framing hair locks (鬓发)
             lock = [
-                (side * 0.072 * s, head_y + 0.19 * s, 0.052 * s, 0.022 * s, 0.016 * s),
-                (side * 0.088 * s, head_y + 0.12 * s, 0.046 * s, 0.020 * s, 0.018 * s),
-                (side * 0.084 * s, head_y + 0.02 * s, 0.038 * s, 0.016 * s, 0.016 * s),
-                (side * 0.075 * s, head_y - 0.08 * s, 0.022 * s, 0.008 * s, 0.009 * s),
+                (side * 0.072 * s, head_y + 0.19 * s, 0.052 * s, 0.020 * s, 0.015 * s),
+                (side * 0.088 * s, head_y + 0.12 * s, 0.044 * s, 0.018 * s, 0.016 * s),
+                (side * 0.084 * s, head_y + 0.02 * s, 0.036 * s, 0.014 * s, 0.014 * s),
+                (side * 0.075 * s, head_y - 0.08 * s, 0.020 * s, 0.006 * s, 0.007 * s),
             ]
             m.add_tube_along_curve("hair", catmull_rom_sample(lock, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
 
         if not dark:
-            # WHITE MARSHAL: High Flowing Dark Ponytail + Sleek Golden Phoenix Coronet-Helm + Sweeping Pheasant Plumes!
-            pony_ctrl = [
-                (0.0, head_y + 0.24 * s, -0.08 * s, 0.038 * s, 0.038 * s),
-                (0.0, head_y + 0.22 * s, -0.17 * s, 0.052 * s, 0.048 * s),
-                (0.0, head_y + 0.04 * s, -0.22 * s, 0.058 * s, 0.048 * s),
-                (0.0, head_y - 0.18 * s, -0.24 * s, 0.046 * s, 0.038 * s),
-                (0.0, head_y - 0.35 * s, -0.23 * s, 0.016 * s, 0.014 * s),
-            ]
-            m.add_tube_along_curve(
-                "hair",
-                catmull_rom_sample(pony_ctrl, 3),
+            # WHITE MARSHAL: Lush Multi-Strand Billowing High Ponytail + Open-Faced Golden Phoenix War-Helm (matches preview.jpg!)
+            for li, (xo, zo, rsc, len_sc) in enumerate([
+                (0.0, 0.0, 1.0, 1.0),
+                (-0.036, 0.010, 0.72, 0.90),
+                (+0.036, 0.010, 0.72, 0.90),
+                (-0.022, -0.022, 0.65, 0.80),
+                (+0.022, -0.022, 0.65, 0.80),
+            ]):
+                pony_ctrl = [
+                    (xo * 0.4 * s, head_y + 0.24 * s, (-0.07 + zo * 0.4) * s, 0.034 * s * rsc, 0.034 * s * rsc),
+                    (xo * 1.1 * s, head_y + 0.23 * s, (-0.17 + zo) * s, 0.044 * s * rsc, 0.040 * s * rsc),
+                    (xo * 1.5 * s, head_y + (0.04 * len_sc) * s, (-0.23 + zo) * s, 0.046 * s * rsc, 0.038 * s * rsc),
+                    (xo * 1.6 * s, head_y - (0.20 * len_sc) * s, (-0.25 + zo) * s, 0.034 * s * rsc, 0.028 * s * rsc),
+                    (xo * 1.3 * s, head_y - (0.38 * len_sc) * s, (-0.23 + zo) * s, 0.010 * s * rsc, 0.009 * s * rsc),
+                ]
+                m.add_tube_along_curve(
+                    "hair",
+                    catmull_rom_sample(pony_ctrl, 3),
+                    10,
+                    lambda t: ((J["Head"], J["Hair1"], J["Hair2"], 0), (max(0.0, 1.0 - t * 2.4), max(0.0, 1.0 - abs(t - 0.45) * 2.0), max(0.0, (t - 0.35) * 1.54), 0.0)),
+                )
+            # Sleek Golden Hair-Crown Collar gripping high ponytail
+            m.add_loft(
+                pal["gold"],
+                [(0.0, head_y + 0.22 * s, -0.095 * s, 0.046 * s, 0.046 * s), (0.0, head_y + 0.26 * s, -0.105 * s, 0.042 * s, 0.042 * s)],
                 12,
-                lambda t: ((J["Head"], J["Hair1"], J["Hair2"], 0), (max(0.0, 1.0 - t * 2.4), max(0.0, 1.0 - abs(t - 0.45) * 2.0), max(0.0, (t - 0.35) * 1.54), 0.0)),
+                lambda _y, _t: (jh, (1, 0, 0, 0)),
             )
-            # Sleek Golden Phoenix War-Helm (金凤朝冠盔) with delicate phoenix wings!
+            # Open-Faced Sculpted Imperial Phoenix War-Helm (金凤朝冠盔 — sleek dome + cheek-wings hugging jaw!)
             crown_rings = [
-                (0.0, head_y + 0.172 * s, 0.008 * s, 0.100 * s, 0.110 * s),
-                (0.0, head_y + 0.222 * s, 0.002 * s, 0.094 * s, 0.104 * s),
-                (0.0, head_y + 0.280 * s, -0.006 * s, 0.066 * s, 0.072 * s),
-                (0.0, head_y + 0.330 * s, -0.014 * s, 0.030 * s, 0.034 * s),
+                (0.0, head_y + 0.175 * s, 0.006 * s, 0.098 * s, 0.108 * s),
+                (0.0, head_y + 0.222 * s, 0.000 * s, 0.092 * s, 0.102 * s),
+                (0.0, head_y + 0.268 * s, -0.006 * s, 0.068 * s, 0.074 * s),
+                (0.0, head_y + 0.305 * s, -0.012 * s, 0.032 * s, 0.036 * s),
             ]
-            m.add_loft(pal["gold"], crown_rings, 20, lambda _y, _t: (jh, (1, 0, 0, 0)))
+            m.add_loft(pal["gold"], crown_rings, 22, lambda _y, _t: (jh, (1, 0, 0, 0)))
+            # Delicate arched forehead tiara brow + rising phoenix-beak spire + jade gem!
+            brow = [
+                (-0.088 * s, head_y + 0.165 * s, 0.065 * s, 0.011 * s, 0.014 * s),
+                (-0.048 * s, head_y + 0.195 * s, 0.100 * s, 0.013 * s, 0.016 * s),
+                (0.0, head_y + 0.176 * s, 0.112 * s, 0.015 * s, 0.018 * s),
+                (+0.048 * s, head_y + 0.195 * s, 0.100 * s, 0.013 * s, 0.016 * s),
+                (+0.088 * s, head_y + 0.165 * s, 0.065 * s, 0.011 * s, 0.014 * s),
+            ]
+            m.add_tube_along_curve(pal["gold"], catmull_rom_sample(brow, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
             crest = [
-                (0.0, head_y + 0.19 * s, 0.106 * s, 0.016 * s, 0.012 * s),
-                (0.0, head_y + 0.30 * s, 0.108 * s, 0.012 * s, 0.010 * s),
-                (0.0, head_y + 0.41 * s, 0.088 * s, 0.003 * s, 0.003 * s),
+                (0.0, head_y + 0.20 * s, 0.106 * s, 0.015 * s, 0.011 * s),
+                (0.0, head_y + 0.30 * s, 0.106 * s, 0.011 * s, 0.009 * s),
+                (0.0, head_y + 0.40 * s, 0.084 * s, 0.003 * s, 0.003 * s),
             ]
             m.add_tube_along_curve(pal["gold"], crest, 8, lambda _t: (jh, (1, 0, 0, 0)))
-            m.add_sphere("jade_w", (0.0, head_y + 0.215 * s, 0.116 * s), (0.015 * s, 0.020 * s, 0.011 * s), jh, segs_u=10, segs_v=8)
+            m.add_sphere("jade_w", (0.0, head_y + 0.212 * s, 0.115 * s), (0.015 * s, 0.020 * s, 0.011 * s), jh, segs_u=10, segs_v=8)
             for side in (-1.0, 1.0):
+                # Sculpted cheek-guard wings sweeping from jaw up into flared phoenix crest wings!
                 wing = [
-                    (side * 0.092 * s, head_y + 0.11 * s, 0.042 * s, 0.009 * s, 0.020 * s),
-                    (side * 0.102 * s, head_y + 0.18 * s, 0.032 * s, 0.011 * s, 0.026 * s),
-                    (side * 0.130 * s, head_y + 0.28 * s, 0.002 * s, 0.009 * s, 0.022 * s),
-                    (side * 0.118 * s, head_y + 0.36 * s, -0.025 * s, 0.003 * s, 0.008 * s),
+                    (side * 0.078 * s, head_y + 0.068 * s, 0.056 * s, 0.008 * s, 0.016 * s),
+                    (side * 0.094 * s, head_y + 0.145 * s, 0.044 * s, 0.011 * s, 0.024 * s),
+                    (side * 0.122 * s, head_y + 0.245 * s, 0.008 * s, 0.010 * s, 0.022 * s),
+                    (side * 0.132 * s, head_y + 0.345 * s, -0.028 * s, 0.003 * s, 0.008 * s),
                 ]
-                m.add_tube_along_curve(pal["gold"], wing, 8, lambda _t: (jh, (1, 0, 0, 0)))
+                m.add_tube_along_curve(pal["gold"], catmull_rom_sample(wing, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
             for side, j_pl in ((+1.0, J["PlumeL"]), (-1.0, J["PlumeR"])):
                 pl_rows = []
-                for ir in range(9):
-                    t = ir / 8.0
-                    px = side * (0.032 + t * 0.22 + math.sin(t * math.pi) * 0.06) * s
-                    py = head_y + (0.31 + math.sin(t * math.pi * 0.85) * 0.34 - t * t * 0.20) * s
-                    pz = (-0.02 - t * 0.72) * s
-                    pw = (0.012 + math.sin(t * math.pi) * 0.022) * s
+                for ir in range(10):
+                    t = ir / 9.0
+                    px = side * (0.032 + t * 0.24 + math.sin(t * math.pi) * 0.065) * s
+                    py = head_y + (0.30 + math.sin(t * math.pi * 0.85) * 0.36 - t * t * 0.22) * s
+                    pz = (-0.02 - t * 0.78) * s
+                    pw = (0.011 + math.sin(t * math.pi) * 0.024) * s
                     pl_rows.append([(px - pw * 0.5, py + pw * 0.6, pz), (px + pw * 0.5, py - pw * 0.6, pz)])
-                m.add_thick_sheet(pal["plume"], pl_rows, lambda t, jp=j_pl: ((J["Head"], jp, 0, 0), (max(0.0, 1.0 - t * 1.8), min(1.0, t * 1.8), 0, 0)), thickness=0.008 * s)
+                m.add_thick_sheet(pal["plume"], pl_rows, lambda t, jp=j_pl: ((J["Head"], jp, 0, 0), (max(0.0, 1.0 - t * 1.8), min(1.0, t * 1.8), 0, 0)), thickness=0.007 * s)
         else:
-            # BLACK MARSHAL: Cascading Raven Hair + Sleek Burnished Obsidian Twin-Horned Dragon Crown (玄龙双角冠)!
-            hair_rows = []
-            for ir in range(7):
-                t = ir / 6.0
-                hy = head_y + (0.20 - t * 0.54) * s
-                hz = (-0.09 - t * 0.07 - math.sin(t * math.pi) * 0.03) * s
-                hw = (0.095 + t * 0.055) * s
-                row = []
-                for ic in range(7):
-                    u = (ic / 6.0) * 2.0 - 1.0
-                    wave_z = math.sin(u * 4.5 + t * 3.0) * 0.012 * s
-                    arch_z = -(1.0 - u * u) * 0.035 * s
-                    row.append((u * hw, hy, hz + arch_z + wave_z))
-                hair_rows.append(row)
-            m.add_thick_sheet(
-                "hair",
-                hair_rows,
-                lambda t: ((J["Head"], J["Hair1"], J["Hair2"], 0), (max(0.0, 1.0 - t * 2.2), max(0.0, 1.0 - abs(t - 0.5) * 2.0), max(0.0, (t - 0.35) * 1.54), 0.0)),
-                thickness=0.022 * s,
-            )
-            # Sleek burnished obsidian steel diadem & curved dragon horns (using pal["plate"]!)
+            # BLACK MARSHAL: Multi-Strand Cascading Raven Hair + Faceted Obsidian Dragon-Antler War-Crown (matches preview.jpg!)
+            for li, (xo, zo, rsc, len_sc) in enumerate([
+                (0.0, 0.0, 1.0, 1.0),
+                (-0.055, 0.015, 0.78, 0.92),
+                (+0.055, 0.015, 0.78, 0.92),
+                (-0.095, 0.035, 0.62, 0.78),
+                (+0.095, 0.035, 0.62, 0.78),
+            ]):
+                strand = [
+                    (xo * 0.75 * s, head_y + 0.19 * s, (-0.08 + zo) * s, 0.038 * s * rsc, 0.028 * s * rsc),
+                    (xo * 1.15 * s, head_y + 0.02 * s, (-0.12 + zo) * s, 0.044 * s * rsc, 0.030 * s * rsc),
+                    (xo * 1.45 * s, head_y - (0.18 * len_sc) * s, (-0.15 + zo) * s, 0.036 * s * rsc, 0.026 * s * rsc),
+                    (xo * 1.65 * s, head_y - (0.38 * len_sc) * s, (-0.17 + zo) * s, 0.012 * s * rsc, 0.010 * s * rsc),
+                ]
+                m.add_tube_along_curve(
+                    "hair",
+                    catmull_rom_sample(strand, 3),
+                    8,
+                    lambda t: ((J["Head"], J["Hair1"], J["Hair2"], 0), (max(0.0, 1.0 - t * 2.2), max(0.0, 1.0 - abs(t - 0.5) * 2.0), max(0.0, (t - 0.35) * 1.54), 0.0)),
+                )
+            # Sleek burnished obsidian steel crown band + forehead dragon peak + ruby gem
             diadem_rings = [
-                (0.0, head_y + 0.172 * s, 0.010 * s, 0.100 * s, 0.110 * s),
-                (0.0, head_y + 0.218 * s, 0.008 * s, 0.104 * s, 0.114 * s),
+                (0.0, head_y + 0.170 * s, 0.008 * s, 0.100 * s, 0.110 * s),
+                (0.0, head_y + 0.220 * s, 0.005 * s, 0.104 * s, 0.114 * s),
             ]
             m.add_loft(pal["plate"], diadem_rings, 20, lambda _y, _t: (jh, (1, 0, 0, 0)), cap_top=False, cap_bottom=False)
             m.add_tube_along_curve(
-                pal["plate"],
+                pal["gold"],
                 [
-                    (0.0, head_y + 0.18 * s, 0.110 * s, 0.018 * s, 0.011 * s),
-                    (0.0, head_y + 0.28 * s, 0.110 * s, 0.012 * s, 0.009 * s),
-                    (0.0, head_y + 0.37 * s, 0.095 * s, 0.003 * s, 0.003 * s),
+                    (-0.088 * s, head_y + 0.172 * s, 0.068 * s, 0.010 * s, 0.012 * s),
+                    (0.0, head_y + 0.168 * s, 0.114 * s, 0.014 * s, 0.016 * s),
+                    (+0.088 * s, head_y + 0.172 * s, 0.068 * s, 0.010 * s, 0.012 * s),
                 ],
                 8,
                 lambda _t: (jh, (1, 0, 0, 0)),
             )
-            m.add_sphere("gem_b", (0.0, head_y + 0.212 * s, 0.118 * s), (0.014 * s, 0.019 * s, 0.011 * s), jh, segs_u=10, segs_v=8)
+            m.add_tube_along_curve(
+                pal["plate"],
+                [
+                    (0.0, head_y + 0.18 * s, 0.110 * s, 0.018 * s, 0.012 * s),
+                    (0.0, head_y + 0.29 * s, 0.108 * s, 0.012 * s, 0.009 * s),
+                    (0.0, head_y + 0.39 * s, 0.092 * s, 0.003 * s, 0.003 * s),
+                ],
+                6,
+                lambda _t: (jh, (1, 0, 0, 0)),
+                smooth=False,
+            )
+            m.add_sphere("gem_b", (0.0, head_y + 0.212 * s, 0.118 * s), (0.015 * s, 0.021 * s, 0.012 * s), jh, segs_u=10, segs_v=8)
             for side in (-1.0, 1.0):
+                # Sharp faceted notched Obsidian Dragon-Antler Horns (6-sided angular facets + forked dragon tines!)
                 horn = [
-                    (side * 0.068 * s, head_y + 0.20 * s, 0.065 * s, 0.022 * s, 0.022 * s),
-                    (side * 0.110 * s, head_y + 0.28 * s, 0.055 * s, 0.018 * s, 0.018 * s),
-                    (side * 0.118 * s, head_y + 0.38 * s, 0.032 * s, 0.011 * s, 0.011 * s),
-                    (side * 0.088 * s, head_y + 0.47 * s, 0.018 * s, 0.003 * s, 0.003 * s),
+                    (side * 0.064 * s, head_y + 0.195 * s, 0.066 * s, 0.022 * s, 0.022 * s),
+                    (side * 0.108 * s, head_y + 0.275 * s, 0.056 * s, 0.017 * s, 0.017 * s),
+                    (side * 0.122 * s, head_y + 0.380 * s, 0.032 * s, 0.011 * s, 0.011 * s),
+                    (side * 0.090 * s, head_y + 0.485 * s, 0.016 * s, 0.003 * s, 0.003 * s),
                 ]
-                m.add_tube_along_curve(pal["plate"], catmull_rom_sample(horn, 2), 10, lambda _t: (jh, (1, 0, 0, 0)))
+                m.add_tube_along_curve(pal["plate"], catmull_rom_sample(horn, 2), 6, lambda _t: (jh, (1, 0, 0, 0)), smooth=False)
+                # Forked outer dragon antler tine + bronze ear-crown flare
+                tine = [
+                    (side * 0.106 * s, head_y + 0.285 * s, 0.050 * s, 0.012 * s, 0.012 * s),
+                    (side * 0.162 * s, head_y + 0.355 * s, 0.025 * s, 0.007 * s, 0.007 * s),
+                    (side * 0.178 * s, head_y + 0.415 * s, 0.010 * s, 0.002 * s, 0.002 * s),
+                ]
+                m.add_tube_along_curve(pal["plate"], tine, 6, lambda _t: (jh, (1, 0, 0, 0)), smooth=False)
                 sp2 = [
-                    (side * 0.096 * s, head_y + 0.22 * s, 0.01 * s, 0.011 * s, 0.011 * s),
-                    (side * 0.142 * s, head_y + 0.30 * s, -0.02 * s, 0.003 * s, 0.003 * s),
+                    (side * 0.094 * s, head_y + 0.18 * s, 0.025 * s, 0.010 * s, 0.014 * s),
+                    (side * 0.148 * s, head_y + 0.28 * s, -0.018 * s, 0.003 * s, 0.005 * s),
                 ]
                 m.add_tube_along_curve(pal["gold"], sp2, 6, lambda _t: (jh, (1, 0, 0, 0)))
 
     elif piece == "k":
-        # KING / EMPEROR: Iconic Chinese Twelve-Tassel Imperial Mian-Guan Crown (十二旒帝王冕冠) + Sculpted Tapered Sovereign Beard!
+        # KING / EMPEROR: Iconic Chinese Twelve-Tassel Imperial Mian-Guan Dragon Crown (十二旒龙冕) + Natural Sovereign Beard!
         m.add_loft(
             pal["plate"] if dark else "hair",
             [
@@ -582,60 +666,70 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
             pal["gold"],
             [
                 (0.0, head_y + 0.172 * s, 0.006 * s, 0.110 * s, 0.120 * s),
-                (0.0, head_y + 0.205 * s, 0.006 * s, 0.108 * s, 0.118 * s),
+                (0.0, head_y + 0.208 * s, 0.006 * s, 0.108 * s, 0.118 * s),
             ],
             20,
             lambda _y, _t: (jh, (1, 0, 0, 0)),
             cap_bottom=False,
             cap_top=False,
         )
+        m.add_sphere(pal["gem"], (0.0, head_y + 0.190 * s, 0.120 * s), (0.016 * s, 0.020 * s, 0.012 * s), jh, segs_u=10, segs_v=8)
         m.add_tube_along_curve(
             pal["gold"],
             [(-0.165 * s, head_y + 0.22 * s, 0.0, 0.008 * s, 0.008 * s), (+0.165 * s, head_y + 0.22 * s, 0.0, 0.008 * s, 0.008 * s)],
             8,
             lambda _t: (jh, (1, 0, 0, 0)),
         )
-        # Sleek Lacquered Imperial Mortarboard (冕板)
-        m.add_beveled_box("obsidian_plate", (0.0, head_y + 0.298 * s, 0.008 * s), (0.162 * s, 0.011 * s, 0.218 * s), jh, rot=(0.05, 0.0, 0.0))
+        # Sleek Lacquered Imperial Mortarboard (冕板) + Carved Golden Dragon Finial Ridge atop Crown!
+        m.add_beveled_box("obsidian_plate", (0.0, head_y + 0.298 * s, 0.008 * s), (0.162 * s, 0.012 * s, 0.218 * s), jh, rot=(0.05, 0.0, 0.0))
         m.add_beveled_box(pal["gold"], (0.0, head_y + 0.310 * s, 0.008 * s), (0.168 * s, 0.006 * s, 0.224 * s), jh, rot=(0.05, 0.0, 0.0))
+        # Arched imperial golden dragon crest running along center top of the crown!
+        d_ridge = [
+            (0.0, head_y + 0.316 * s, -0.14 * s, 0.012 * s, 0.016 * s),
+            (0.0, head_y + 0.360 * s, -0.02 * s, 0.015 * s, 0.024 * s),
+            (0.0, head_y + 0.382 * s, +0.08 * s, 0.014 * s, 0.022 * s),
+            (0.0, head_y + 0.345 * s, +0.16 * s, 0.006 * s, 0.010 * s),
+        ]
+        m.add_tube_along_curve(pal["gold"], catmull_rom_sample(d_ridge, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
         if dark:
             for side in (-1.0, 1.0):
                 h_pts = [
                     (side * 0.095 * s, head_y + 0.31 * s, 0.04 * s, 0.016 * s, 0.016 * s),
-                    (side * 0.140 * s, head_y + 0.40 * s, 0.02 * s, 0.004 * s, 0.004 * s),
+                    (side * 0.145 * s, head_y + 0.41 * s, 0.02 * s, 0.004 * s, 0.004 * s),
                 ]
                 m.add_tube_along_curve(pal["gold"], h_pts, 6, lambda _t: (jh, (1, 0, 0, 0)))
 
-        # Delicate Carved Jade/Pearl Bead Tassels (玉旒) front & back
+        # Crisp Carved Jade/Pearl Bead Tassels (玉旒) front & back on visible golden silk cords!
         bead_mat = "pearl_w" if not dark else "gem_b"
         for z_end in (+0.205 * s, -0.195 * s):
             for idx_b in range(-3, 4):
                 bx = idx_b * 0.044 * s
                 m.add_tube_along_curve(
                     pal["gold"],
-                    [(bx, head_y + 0.290 * s, z_end, 0.003 * s, 0.003 * s), (bx, head_y + 0.165 * s, z_end, 0.003 * s, 0.003 * s)],
+                    [(bx, head_y + 0.292 * s, z_end, 0.0045 * s, 0.0045 * s), (bx, head_y + 0.168 * s, z_end, 0.0045 * s, 0.0045 * s)],
                     6,
                     lambda _t: (jh, (1, 0, 0, 0)),
                 )
                 for b_step in range(4):
-                    by = head_y + (0.265 - b_step * 0.030) * s
-                    m.add_sphere(bead_mat if b_step % 2 == 0 else pal["gold"], (bx, by, z_end), (0.0068 * s, 0.0072 * s, 0.0068 * s), jh, segs_u=8, segs_v=6)
+                    by = head_y + (0.268 - b_step * 0.030) * s
+                    m.add_sphere(bead_mat if b_step % 2 == 0 else pal["gold"], (bx, by, z_end), (0.0078 * s, 0.0082 * s, 0.0078 * s), jh, segs_u=8, segs_v=6)
 
-        # Majestic Sculpted Tapered Jet-Black Imperial Beard & Graceful Mustache (seamlessly rooted!)
-        beard_pts = [
-            (0.0, head_y + 0.045 * s, 0.092 * s, 0.050 * s, 0.026 * s),
-            (0.0, head_y - 0.032 * s, 0.104 * s, 0.044 * s, 0.022 * s),
-            (0.0, head_y - 0.125 * s, 0.100 * s, 0.030 * s, 0.015 * s),
-            (0.0, head_y - 0.215 * s, 0.088 * s, 0.006 * s, 0.004 * s),
-        ]
-        m.add_tube_along_curve("hair", catmull_rom_sample(beard_pts, 2), 12, lambda t: ((J["Head"], J["Hair1"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
-        # Continuous curved imperial mustache sweeping cleanly across upper lip down beside beard
+        # Majestic Natural Sculpted Imperial Beard (3 layered locks + refined subtle mustache + temple sideburns!)
+        for bi, (bxo, rsc, blen) in enumerate([(0.0, 1.0, 1.0), (-0.028, 0.65, 0.78), (+0.028, 0.65, 0.78)]):
+            beard_pts = [
+                (bxo * 0.8 * s, head_y + 0.046 * s, 0.088 * s, 0.038 * s * rsc, 0.022 * s * rsc),
+                (bxo * 1.0 * s, head_y - 0.030 * s * blen, 0.098 * s, 0.034 * s * rsc, 0.018 * s * rsc),
+                (bxo * 0.9 * s, head_y - 0.125 * s * blen, 0.094 * s, 0.022 * s * rsc, 0.012 * s * rsc),
+                (bxo * 0.6 * s, head_y - 0.215 * s * blen, 0.084 * s, 0.005 * s * rsc, 0.004 * s * rsc),
+            ]
+            m.add_tube_along_curve("hair", catmull_rom_sample(beard_pts, 2), 10, lambda t: ((J["Head"], J["Hair1"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
+        # Continuous dignified curved imperial mustache seated cleanly across upper lip!
         must_arc = [
-            (-0.074 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
-            (-0.044 * s, head_y + 0.068 * s, 0.108 * s, 0.008 * s, 0.008 * s),
-            (0.0, head_y + 0.077 * s, 0.116 * s, 0.0085 * s, 0.009 * s),
-            (+0.044 * s, head_y + 0.068 * s, 0.108 * s, 0.008 * s, 0.008 * s),
-            (+0.074 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
+            (-0.070 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
+            (-0.040 * s, head_y + 0.068 * s, 0.112 * s, 0.0068 * s, 0.0068 * s),
+            (0.0, head_y + 0.077 * s, 0.120 * s, 0.0074 * s, 0.0074 * s),
+            (+0.040 * s, head_y + 0.068 * s, 0.112 * s, 0.0068 * s, 0.0068 * s),
+            (+0.070 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
         ]
         m.add_tube_along_curve("hair", catmull_rom_sample(must_arc, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
 
@@ -760,24 +854,31 @@ def add_weapons(m: SculptModel, piece: str, color: str, s: float, pal: dict):
         # Luminous Floating Jade/Ember Orb in center of Bagua halo
         m.add_sphere(pal["gem"], (wx, rcy, wz), (0.068 * s, 0.068 * s, 0.068 * s), jw, segs_u=14, segs_v=10)
 
-        # LEFT: Ornate Multi-Plume Crane Feather Fan (白羽扇) / Iron War-Fan!
+        # LEFT: Ornate Multi-Plume Crane Feather Fan (白羽扇) with high-contrast gilded bone frame!
         ox, oy, oz = m.wp["Offhand"]
         jo = (J["Offhand"], 0, 0, 0)
-        m.add_loft(pal["gold"], [(ox, oy - 0.05 * s, oz, 0.010 * s, 0.010 * s), (ox, oy + 0.10 * s, oz + 0.04 * s, 0.014 * s, 0.014 * s)], 8, lambda _y, _t: (jo, (1, 0, 0, 0)))
-        # 7 overlapping sculpted crane feathers fanning gracefully outward
-        fan_mat = "robe_w" if not dark else "armor_b"
+        m.add_loft(pal["gold"], [(ox, oy - 0.06 * s, oz, 0.012 * s, 0.012 * s), (ox, oy + 0.10 * s, oz + 0.05 * s, 0.016 * s, 0.016 * s)], 8, lambda _y, _t: (jo, (1, 0, 0, 0)))
+        # High-contrast gilded fan spine ribs + 7 overlapping sculpted feathers!
+        fan_mat = pal["accent"] if not dark else pal["gold"]
         for fi in range(-3, 4):
-            fa = fi * 0.24
-            flen = (0.28 - abs(fi) * 0.022) * s
+            fa = fi * 0.25
+            flen = (0.31 - abs(fi) * 0.022) * s
             f_rows = []
             for ir in range(5):
                 t = ir / 4.0
                 fx = ox + math.sin(fa) * flen * t
-                fy = oy + 0.09 * s + math.cos(fa) * flen * t
-                fz = oz + 0.04 * s + t * 0.05 * s + abs(fi) * 0.004 * s
-                fw = (0.012 + math.sin(t * math.pi) * 0.028) * s
+                fy = oy + 0.10 * s + math.cos(fa) * flen * t
+                fz = oz + 0.05 * s + t * 0.07 * s + abs(fi) * 0.004 * s
+                fw = (0.014 + math.sin(t * math.pi) * 0.030) * s
                 f_rows.append([(fx - math.cos(fa) * fw, fy + math.sin(fa) * fw, fz), (fx + math.cos(fa) * fw, fy - math.sin(fa) * fw, fz)])
-            m.add_thick_sheet(fan_mat, f_rows, lambda _t: (jo, (1, 0, 0, 0)), thickness=0.006 * s)
+            m.add_thick_sheet(fan_mat if abs(fi) == 3 else ("robe_w" if not dark else "armor_b"), f_rows, lambda _t: (jo, (1, 0, 0, 0)), thickness=0.007 * s)
+            # Crisp gilded fan rib spine along every feather so fan pops unmistakably!
+            m.add_tube_along_curve(
+                pal["gold"],
+                [(ox, oy + 0.10 * s, oz + 0.05 * s, 0.005 * s, 0.005 * s), (ox + math.sin(fa) * flen * 0.85, oy + 0.10 * s + math.cos(fa) * flen * 0.85, oz + 0.11 * s, 0.004 * s, 0.004 * s)],
+                5,
+                lambda _t: (jo, (1, 0, 0, 0)),
+            )
 
     elif piece == "r":
         # ROOK: Right = Massive Tang Modao / Heavy Guandao Greatsword (斩马陌刀); Left = Towering Fortress Shield (镇关巨盾)!
@@ -799,41 +900,39 @@ def add_weapons(m: SculptModel, piece: str, color: str, s: float, pal: dict):
         ]
         m.add_sculpted_blade_yz("blade_steel" if not dark else pal["glow_blade"], (wx, wy, wz), blade_poly, 0.018 * s, 0.004 * s, jw)
 
-        # LEFT: Towering Curved Arch Fortress Tower Shield (镇关巨盾) with battlement top!
+        # LEFT: Towering Curved Arch Fortress Tower Shield (镇关饕餮重盾) mapped cleanly to shield_tower_w/b!
         ox, oy, oz = m.wp["Offhand"]
         jo = (J["Offhand"], 0, 0, 0)
         sh_rows = []
         for ir in range(7):
             tv = ir / 6.0
             sy = lerp(oy + 0.44 * s, oy - 0.34 * s, tv)
-            w_scale = 1.0 - 0.16 * tv * tv  # slight heroic taper toward bottom
+            w_scale = 1.0 - 0.16 * tv * tv
             row = []
             for ic in range(7):
                 u = (ic / 6.0) * 2.0 - 1.0
-                # Curved convex tower shield facing (+0.55, 0, +0.835)
-                arc = (1.0 - u * u) * 0.07 * s
-                lx = u * 0.22 * s * w_scale
+                arc = (1.0 - u * u) * 0.075 * s
+                lx = u * 0.225 * s * w_scale
                 px = ox + 0.06 * s + (-0.835 * lx + 0.55 * arc)
                 pz = oz + 0.08 * s + (0.55 * lx + 0.835 * arc)
                 row.append((px, sy, pz))
             sh_rows.append(row)
-        m.add_thick_sheet(pal["plate"], sh_rows, lambda _t: (jo, (1, 0, 0, 0)), thickness=0.032 * s)
-        # Ornate Gilded Fortress Shield Rim Frame + Battlement Top Teeth + Diagonal Bronze Reinforcement Ribs!
+        m.add_thick_sheet(pal["tower_shield"], sh_rows, lambda _t: (jo, (1, 0, 0, 0)), thickness=0.032 * s)
+        # Ornate Gilded Fortress Shield Outer Rim Frame + Battlement Top Teeth!
         for rim_pts in (
             [sh_rows[0][c] for c in range(7)],
             [sh_rows[-1][c] for c in range(7)],
             [sh_rows[r][0] for r in range(7)],
             [sh_rows[r][-1] for r in range(7)],
-            [sh_rows[k][k] for k in range(7)],
-            [sh_rows[k][6 - k] for k in range(7)],
         ):
-            m.add_tube_along_curve(pal["gold"], [(*p, 0.017 * s, 0.017 * s) for p in rim_pts], 6, lambda _t: (jo, (1, 0, 0, 0)))
+            m.add_tube_along_curve(pal["gold"], [(*p, 0.020 * s, 0.020 * s) for p in rim_pts], 6, lambda _t: (jo, (1, 0, 0, 0)))
         for mi in (1, 3, 5):
             mp = sh_rows[0][mi]
-            m.add_beveled_box(pal["gold"], (mp[0], mp[1] + 0.036 * s, mp[2]), (0.034 * s, 0.032 * s, 0.022 * s), jo)
-        # Gilded Shield Emblem Boss & Gem
-        m.add_sphere(pal["gold"], (ox + 0.11 * s, oy + 0.08 * s, oz + 0.15 * s), (0.078 * s, 0.098 * s, 0.044 * s), jo, segs_u=12, segs_v=10)
-        m.add_sphere(pal["gem"], (ox + 0.13 * s, oy + 0.08 * s, oz + 0.18 * s), (0.030 * s, 0.040 * s, 0.022 * s), jo, segs_u=10, segs_v=8)
+            m.add_beveled_box(pal["gold"], (mp[0], mp[1] + 0.034 * s, mp[2]), (0.030 * s, 0.026 * s, 0.022 * s), jo)
+        # Sculpted Central Raised Shield Boss & Gem (proud of the front face!)
+        mid_p = sh_rows[3][3]
+        m.add_sphere(pal["gold"], (mid_p[0] + 0.022 * s, mid_p[1], mid_p[2] + 0.032 * s), (0.056 * s, 0.068 * s, 0.034 * s), jo, segs_u=12, segs_v=10)
+        m.add_sphere(pal["gem"], (mid_p[0] + 0.034 * s, mid_p[1], mid_p[2] + 0.050 * s), (0.024 * s, 0.030 * s, 0.018 * s), jo, segs_u=10, segs_v=8)
 
     elif piece == "q":
         # QUEEN / FEMALE MARSHAL — Matching preview.jpg!
@@ -1000,16 +1099,28 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
 
     # Ming-Guang Heart-Protecting Circular Mirror Plate (明光护心圆镜) & Gilded Chest Trim!
     if scholar:
-        # Crossed Taoist / Strategist Embroidered Silk Lapels (交领右衽)
+        # Smooth Contoured Cross-Collar Hanfu Lapel Band (交领右衽滚边) + Draped Cloud Shoulder Mantle (云肩)!
         for side in (-1.0, 1.0):
-            m.add_beveled_box(
-                pal["accent"],
-                (side * 0.06 * s, chest_y + 0.01 * s, 0.125 * s),
-                (0.042 * s, 0.18 * s, 0.020 * s),
-                (J["Chest"], J["Spine"], 0, 0),
-                (0.8, 0.2, 0, 0),
-                rot=(0.0, 0.0, side * 0.36),
-            )
+            lapel = [
+                (side * 0.088 * s, neck_y - 0.01 * s, 0.062 * s, 0.018 * s, 0.014 * s),
+                (side * 0.056 * s, chest_y + 0.04 * s, 0.138 * s, 0.020 * s, 0.014 * s),
+                (side * 0.008 * s, spine_y + 0.09 * s, 0.134 * s, 0.020 * s, 0.014 * s),
+                (-side * 0.048 * s, spine_y + 0.01 * s, 0.118 * s, 0.016 * s, 0.012 * s),
+            ]
+            m.add_tube_along_curve(pal["accent"], catmull_rom_sample(lapel, 2), 8, lambda _t: ((J["Chest"], J["Spine"], 0, 0), (0.75, 0.25, 0, 0)))
+        # Graceful scalloped Cloud-Collar Shoulder Mantle (织锦云肩 — eliminates square shoulder edge!)
+        m.add_loft(
+            pal["accent"],
+            [
+                (0.0, chest_y + 0.06 * s, 0.0, 0.242 * s, 0.156 * s),
+                (0.0, chest_y + 0.135 * s, 0.0, 0.220 * s, 0.142 * s),
+                (0.0, neck_y - 0.01 * s, 0.0, 0.104 * s, 0.094 * s),
+            ],
+            22,
+            lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.82, 0.18, 0, 0)),
+            cap_bottom=False,
+            cap_top=False,
+        )
     else:
         # Ornate embossed Golden Heart-Mirror (明光护心宝镜) + Crossed Ming-Guang Gilded Harness Straps!
         mirror_z = (0.148 if female else (0.165 if heavy else 0.152)) * s
@@ -1097,74 +1208,47 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             for si in range(segs_sk):
                 sm_sk.add_quad(sk_grid[ri][si], sk_grid[ri][si + 1], sk_grid[ri + 1][si + 1], sk_grid[ri + 1][si])
 
-    # Sculpted Curved Multi-Panel Lamellar Hip Tassets (左右腿甲裙) over robe/thighs!
+    # Sculpted Iconic 4-Panel Flared Ming/Tang Battle Armor Tassets (四片包边甲裙 + 腹吞甲) over robe/thighs!
     if not scholar:
-        for side, j_th in ((+1.0, J["ThighL"]), (-1.0, J["ThighR"])):
-            t_rows = []
-            t_len = (0.42 if female else (0.48 if heavy else 0.44)) * s
-            for ir in range(5):
-                tv = ir / 4.0
-                ty = hip_y + 0.02 * s - tv * t_len
-                row = []
-                for ic in range(6):
-                    # Wraps smoothly around outer hip/thigh
-                    ang = side * lerp(0.32, 2.35, ic / 5.0)
-                    rad_x = waist_rx * (1.06 + tv * 0.42)
-                    rad_z = waist_rz * (1.08 + tv * 0.40)
-                    # Scalloped bottom hem
-                    hem_dip = -0.025 * s * math.sin((ic / 5.0) * math.pi) * tv
-                    row.append((math.sin(ang) * rad_x, ty + hem_dip, math.cos(ang) * rad_z))
-                t_rows.append(row)
-            m.add_thick_sheet(
-                pal["armor"],
-                t_rows,
-                lambda tv, jt=j_th: ((J["Hips"], jt, 0, 0), (max(0.15, 1.0 - tv * 0.85), min(0.85, tv * 0.85), 0, 0)),
-                thickness=0.018 * s,
-                uv_repeat_u=1.3,
-                uv_repeat_v=1.1,
-            )
-
-        # Front Ceremonial Embroidered Sash Apron (锦缎前摆) with gilded hem
-        ap_rows = []
-        ap_len = (0.56 if (king or female) else 0.44) * s
-        for ir in range(6):
-            tv = ir / 5.0
-            ay = hip_y + 0.01 * s - tv * ap_len
-            aw = (0.088 + tv * 0.045) * s
-            az = waist_rz + 0.018 * s + tv * 0.065 * s
-            ap_rows.append([(-aw, ay, az - 0.012 * s), (0.0, ay - 0.018 * s * tv, az + 0.010 * s), (aw, ay, az - 0.012 * s)])
-        m.add_thick_sheet(
-            pal["accent"],
-            ap_rows,
-            lambda tv: ((J["Hips"], J["ThighL"], J["ThighR"], 0), (max(0.3, 1.0 - tv * 0.6), tv * 0.3, tv * 0.3, 0.0)),
-            thickness=0.014 * s,
+        m.add_layered_armor_tassets(
+            pal["armor"], pal["gold"], pal["accent"],
+            hip_y, waist_rx, waist_rz, s,
+            female=female, heavy=(heavy or king),
         )
 
-    # 3. Sculpted Billowing Imperial War Cape (战袍披风 — King, Queen, Rook, Bishop!)
+    # 3. Sculpted Gravity-Draped Pleated Imperial War Cape (自然垂坠褶皱披风 — NO stiff diagonal board!)
     if king or female or heavy or scholar:
-        c_len = (1.16 if king else (1.12 if female else (1.02 if heavy else 0.96))) * s
+        c_len = (1.18 if king else (1.14 if female else (1.04 if heavy else 0.98))) * s
         cape_mat = pal["robe"] if (female and not dark) else pal["accent"]
         c_rows = []
-        for ir in range(8):
-            tv = ir / 7.0
+        for ir in range(9):
+            tv = ir / 8.0
             cy = wp["Cape1"][1] - tv * c_len
-            cz = wp["Cape1"][2] - (tv * 0.24 + tv * tv * 0.14) * s
-            cw = (0.19 + tv * (0.28 if (king or female) else 0.22)) * s
+            # Natural gravity drape: curves smoothly out over shoulders then hangs gracefully behind heels!
+            cz = wp["Cape1"][2] - (math.sin(tv * math.pi * 0.62) * 0.18 + tv * 0.11) * s
+            cw = (0.18 + tv * (0.28 if (king or female) else 0.22)) * s
             row = []
-            for ic in range(9):
-                u = (ic / 8.0) * 2.0 - 1.0
-                # Billowing natural silk folds
-                arch = -(1.0 - u * u) * 0.055 * s
-                ripple = math.sin(u * math.pi * 3.0) * 0.022 * s * tv
-                row.append((u * cw, cy, cz + arch + ripple))
+            for ic in range(11):
+                u = (ic / 10.0) * 2.0 - 1.0
+                # Deep organic vertical silk pleats & curved shoulder wrap
+                arch = -(1.0 - u * u) * 0.045 * s * (1.0 - tv * 0.35)
+                pleat = math.sin(u * math.pi * 4.0) * 0.028 * s * (tv ** 0.7)
+                row.append((u * cw, cy, cz + arch + pleat))
             c_rows.append(row)
         m.add_thick_sheet(
             cape_mat,
             c_rows,
             lambda tv: ((J["Chest"], J["Cape1"], J["Cape2"], 0), (max(0.0, 0.5 - tv * 1.4), max(0.0, 1.0 - abs(tv - 0.45) * 1.8), max(0.0, (tv - 0.28) * 1.38), 0.0)),
-            thickness=0.015 * s,
-            uv_repeat_u=1.6,
-            uv_repeat_v=1.8,
+            thickness=0.013 * s,
+            uv_repeat_u=1.4,
+            uv_repeat_v=1.5,
+        )
+        # Embroidered 3D gilded bottom hem piping along flowing cape edge!
+        m.add_tube_along_curve(
+            pal["gold"],
+            [(*p, 0.010 * s, 0.010 * s) for p in c_rows[-1]],
+            6,
+            lambda _t: ((J["Cape2"], 0, 0, 0), (1, 0, 0, 0)),
         )
 
     # 4. High-Resolution Sculpted Anatomical Human Head + Iconic Chinese Headgear!
@@ -1187,11 +1271,11 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
                 heavy=(heavy or king), spiked=(dark and piece in ("q", "k", "r")), crenelated=heavy,
             )
 
-        # Upper arm (wide draped sleeves for Strategist, fitted silk/armor sleeve for warriors)
-        arm_r = (0.088 if scholar else (0.072 if heavy else (0.052 if female else 0.062))) * s
+        # Upper arm (fitted imperial sleeve, draped flowing Hanfu sleeve for Strategist!)
+        arm_r = (0.068 if scholar else (0.072 if heavy else (0.052 if female else 0.062))) * s
         upper_rings = [
-            (ex, ey - 0.01 * s, ez, arm_r * (1.35 if scholar else 0.84), arm_r * (1.35 if scholar else 0.84)),
-            ((sx + ex) * 0.5, (sy + ey) * 0.5, sz, arm_r * 1.04, arm_r * 1.02),
+            (ex, ey - 0.01 * s, ez, arm_r * (1.18 if scholar else 0.84), arm_r * (1.18 if scholar else 0.84)),
+            ((sx + ex) * 0.5, (sy + ey) * 0.5, sz, arm_r * 1.02, arm_r * 1.00),
             (sx, sy + 0.01 * s, sz, arm_r * 0.96, arm_r * 0.96),
         ]
         m.add_loft(
@@ -1200,11 +1284,14 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             14,
             lambda _y, t, a=j_sh, b=j_fa: ((a, b, 0, 0), (0.2 + 0.8 * t, 0.8 * (1.0 - t), 0, 0)),
         )
+        # Sculpted Bronze Elbow Guard (护肘甲) on armored warriors!
+        if not scholar:
+            m.add_sphere(pal["gold"], (ex + side * 0.025 * s, ey, ez - 0.032 * s), (0.042 * s, 0.044 * s, 0.034 * s), (j_sh, j_fa, 0, 0), (0.45, 0.55, 0, 0), segs_u=10, segs_v=8)
 
-        # Forearm & Sculpted Armored Vambrace (护臂甲) / Wide Flowing Scholar Cuff!
-        fa_r = (0.095 if scholar else (0.062 if heavy else (0.044 if female else 0.054))) * s
+        # Forearm & Sculpted Armored Vambrace (护臂甲) / Draped Curved Hanfu Sleeve for Strategist!
+        fa_r = (0.078 if scholar else (0.062 if heavy else (0.044 if female else 0.054))) * s
         fa_rings = [
-            (hx, hy + 0.02 * s, hz, fa_r * (1.42 if scholar else 0.72), fa_r * (1.42 if scholar else 0.74)),
+            (hx, hy + 0.02 * s, hz, fa_r * (1.22 if scholar else 0.72), fa_r * (1.28 if scholar else 0.74)),
             ((ex + hx) * 0.5, (ey + hy) * 0.5, (ez + hz) * 0.5, fa_r * 0.98, fa_r * 0.98),
             (ex, ey + 0.01 * s, ez, fa_r * 0.94, fa_r * 0.94),
         ]
@@ -1214,16 +1301,15 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
             14,
             lambda _y, t, a=j_fa, b=j_hd: ((a, b, 0, 0), (0.18 + 0.82 * t, 0.82 * (1.0 - t), 0, 0)),
         )
-        # Gilded wrist cuff ring
-        if not scholar:
-            m.add_loft(
-                pal["gold"],
-                [(hx, hy + 0.015 * s, hz, fa_r * 0.84, fa_r * 0.84), (hx, hy + 0.05 * s, hz, fa_r * 0.88, fa_r * 0.88)],
-                12,
-                lambda _y, _t, a=j_hd: ((a, 0, 0, 0), (1, 0, 0, 0)),
-                cap_bottom=False,
-                cap_top=False,
-            )
+        # Elegant Draped Jade/Gold Sleeve Cuff Trim on Strategist OR Gilded Wrist Cuff on Warriors!
+        m.add_loft(
+            pal["accent"] if scholar else pal["gold"],
+            [(hx, hy + 0.015 * s, hz, fa_r * (1.26 if scholar else 0.84), fa_r * (1.32 if scholar else 0.84)), (hx, hy + 0.055 * s, hz, fa_r * (1.20 if scholar else 0.88), fa_r * (1.24 if scholar else 0.88))],
+            12,
+            lambda _y, _t, a=j_hd: ((a, 0, 0, 0), (1, 0, 0, 0)),
+            cap_bottom=False,
+            cap_top=False,
+        )
 
         # Sculpted Gauntleted Hand / Fist (palm + curled fingers + thumb!)
         hand_mat = pal["face"] if scholar else ("leather" if dark else pal["gold"])
@@ -1314,7 +1400,32 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
         uv_repeat_u=2.0,
         uv_repeat_v=1.5,
     )
+    # Armored Rider Shoulder Collar Yoke & Heart-Mirror + Waist Belt & Tassets draping cleanly over saddle!
+    m.add_loft(
+        pal["gold"],
+        [
+            (0.0, chest_y + 0.06 * rs, sz_c, 0.215 * rs, 0.124 * rs),
+            (0.0, neck_y - 0.01 * rs, sz_c, 0.108 * rs, 0.094 * rs),
+            (0.0, neck_y + 0.03 * rs, sz_c, 0.088 * rs, 0.084 * rs),
+        ],
+        18,
+        lambda _y, _t: ((J["Chest"], J["Neck"], 0, 0), (0.8, 0.2, 0, 0)),
+        cap_bottom=False,
+        cap_top=False,
+    )
     m.add_sphere(pal["gold"], (0.0, chest_y + 0.02 * rs, sz_c + 0.146 * rs), (0.066 * rs, 0.066 * rs, 0.022 * rs), (J["Chest"], 0, 0, 0), segs_u=14, segs_v=8)
+    m.add_loft(
+        pal["accent"],
+        [
+            (0.0, spine_y - 0.06 * rs, sz_c, 0.162 * rs, 0.126 * rs),
+            (0.0, spine_y + 0.02 * rs, sz_c, 0.154 * rs, 0.120 * rs),
+        ],
+        18,
+        lambda _y, _t: ((J["Spine"], J["Hips"], 0, 0), (0.5, 0.5, 0, 0)),
+        cap_bottom=False,
+        cap_top=False,
+    )
+    m.add_sphere(pal["gold"], (0.0, spine_y - 0.02 * rs, sz_c + 0.132 * rs), (0.052 * rs, 0.044 * rs, 0.022 * rs), (J["Hips"], 0, 0, 0), segs_u=10, segs_v=8)
 
     # Rider Sculpted Head + Phoenix-Winged Pheasant-Plume Helmet + Twin Cavalry Back Pennants (双面靠旗)!
     m.sculpt_human_head(pal["face"], head_y, neck_y, rs, female=False)
@@ -1349,24 +1460,35 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
         m.add_tube_along_curve(pal["armor"], [(*p_el, 0.054 * rs, 0.054 * rs), (*p_hd, 0.042 * rs, 0.042 * rs)], 12, lambda t, a=j_fa, b=j_hd: ((a, b, 0, 0), (1.0 - t * 0.7, t * 0.7, 0, 0)))
         m.add_sphere("leather" if dark else pal["gold"], p_hd, (0.032 * rs, 0.036 * rs, 0.036 * rs), (j_hd, 0, 0, 0), segs_u=10, segs_v=8)
 
-    # Leather Reins from Left Hand to Horse Bridle!
+    # Dual Leather Reins flowing cleanly from Left Hand to BOTH sides of Horse's Bronze Bit Rings!
     hl = wp["HandL"]
-    m.add_tube_along_curve(
-        "leather",
-        [(*hl, 0.008 * rs, 0.008 * rs), (0.08 * hs, 1.24 * hs, 0.42 * hs, 0.007 * rs, 0.007 * rs), (0.06 * hs, 1.36 * hs, 0.72 * hs, 0.007 * rs, 0.007 * rs)],
-        6,
-        lambda t: ((J["HandL"], J["HorseHead"], 0, 0), (1.0 - t, t, 0, 0)),
-    )
+    for side in (-1.0, 1.0):
+        m.add_tube_along_curve(
+            "leather",
+            [
+                (*hl, 0.007 * rs, 0.007 * rs),
+                (side * 0.11 * hs, 1.24 * hs, 0.44 * hs, 0.006 * rs, 0.006 * rs),
+                (side * 0.068 * hs, 1.30 * hs, 0.80 * hs, 0.006 * rs, 0.006 * rs),
+            ],
+            6,
+            lambda t: ((J["HandL"], J["HorseHead"], 0, 0), (1.0 - t, t, 0, 0)),
+        )
 
-    # Mounted Rider Bent Legs Astride Saddle + Armored Greaves & Stirrups!
+    # Mounted Rider Bent Legs Astride Saddle + Armored Greaves & Upturned Cloud-Toe War Boots inside Stirrups!
     for side, tn, sn in ((+1.0, "ThighL", "ShinL"), (-1.0, "ThighR", "ShinR")):
         jt, js = J[tn], J[sn]
         pt, ps = wp[tn], wp[sn]
-        foot_p = (side * 0.24 * hs, 0.56 * hs, sz_c + 0.06 * hs)
-        m.add_tube_along_curve(pal["robe"], [(*pt, 0.076 * rs, 0.076 * rs), (*ps, 0.062 * rs, 0.062 * rs)], 12, lambda t, a=jt, b=js: ((a, b, 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
-        m.add_sphere(pal["gold"], ps, (0.048 * rs, 0.048 * rs, 0.042 * rs), (jt, js, 0, 0), (0.4, 0.6, 0, 0), segs_u=10, segs_v=8)
-        m.add_tube_along_curve(pal["armor"], [(*ps, 0.060 * rs, 0.060 * rs), (*foot_p, 0.048 * rs, 0.048 * rs)], 12, lambda _t, b=js: ((b, 0, 0, 0), (1, 0, 0, 0)))
-        m.add_beveled_box("leather", (foot_p[0], foot_p[1] - 0.03 * rs, foot_p[2] + 0.05 * rs), (0.044 * rs, 0.036 * rs, 0.088 * rs), (js, 0, 0, 0))
+        foot_p = (side * 0.24 * hs, 0.59 * hs, sz_c + 0.04 * hs)
+        m.add_tube_along_curve(pal["robe"], [(*pt, 0.074 * rs, 0.074 * rs), (*ps, 0.060 * rs, 0.060 * rs)], 12, lambda t, a=jt, b=js: ((a, b, 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
+        m.add_sphere(pal["gold"], ps, (0.046 * rs, 0.046 * rs, 0.040 * rs), (jt, js, 0, 0), (0.4, 0.6, 0, 0), segs_u=10, segs_v=8)
+        m.add_tube_along_curve(pal["plate"], [(*ps, 0.056 * rs, 0.056 * rs), (*foot_p, 0.044 * rs, 0.044 * rs)], 12, lambda _t, b=js: ((b, 0, 0, 0), (1, 0, 0, 0)))
+        # Sleek sculpted upturned boot resting naturally inside bronze stirrup ring!
+        boot_pts = [
+            (foot_p[0], foot_p[1] - 0.01 * rs, foot_p[2] - 0.03 * rs, 0.036 * rs, 0.032 * rs),
+            (foot_p[0], foot_p[1] - 0.01 * rs, foot_p[2] + 0.04 * rs, 0.038 * rs, 0.032 * rs),
+            (foot_p[0], foot_p[1] + 0.01 * rs, foot_p[2] + 0.11 * rs, 0.020 * rs, 0.020 * rs),
+        ]
+        m.add_tube_along_curve("leather" if dark else pal["gold"], boot_pts, 10, lambda _t, b=js: ((b, 0, 0, 0), (1, 0, 0, 0)))
 
     # Cavalry Crescent Halberd / Sky-Piercer Halberd!
     add_weapons(m, "n", color, rs, pal)
@@ -1386,39 +1508,86 @@ def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> lis
     def clip(name: str, rot: dict, pos: dict | None = None):
         return {"name": name, "rot": rot, "pos": pos or {}}
 
-    # Base heroic guard angles per archetype
-    r_sh_idle = (-0.32, 0.0, -0.18) if is_sword else (-0.24, 0.0, -0.20)
-    r_fa_idle = (-0.52, 0.0, 0.08)
-    wpn_idle = (0.48, 0.0, -0.12) if is_sword else (0.28, 0.0, -0.16)
-    l_sh_idle = (-0.42, -0.20, 0.16) if is_shield else (-0.36, -0.12, 0.16)
-    l_fa_idle = (-0.64, 0.0, -0.22) if is_shield else (-0.52, 0.0, -0.12)
+    # Distinct Expressive Heroic Idle Stance per Archetype — ZERO shoulder clipping, UPRIGHT shields!
+    # Remember: arm forward pitch = r_sh[0] + r_fa[0] (negative pitches forward/up);
+    # adding positive rx on Weapon/Offhand counter-rotates it back upright/forward cleanly!
+    if piece == "q" and color == "w":
+        # White Marshal: Wuxia Ready Sword Stance — Jian pointing heroically forward & slightly right, clear of shoulder!
+        r_sh_idle = (-0.34, 0.08, -0.30)
+        r_fa_idle = (-0.54, 0.0, 0.08)
+        wpn_idle = (1.12, 0.0, 0.18)
+        l_sh_idle = (-0.30, -0.18, 0.28)
+        l_fa_idle = (-0.48, 0.0, -0.16)
+        off_idle = (0.55, 0.0, 0.0)
+    elif piece == "q" and color == "b":
+        # Black Marshal: Menacing Crimson Guandao held cleanly forward-outward at ready guard!
+        r_sh_idle = (-0.28, 0.10, -0.32)
+        r_fa_idle = (-0.46, 0.0, 0.06)
+        wpn_idle = (0.98, 0.0, 0.22)
+        l_sh_idle = (-0.32, -0.20, 0.26)
+        l_fa_idle = (-0.52, 0.0, -0.18)
+        off_idle = (0.55, 0.0, 0.0)
+    elif piece == "b":
+        # Strategist: Serene Scholar Poise — Bagua Staff upright, Crane Feather Fan upright across chest!
+        r_sh_idle = (-0.22, 0.0, -0.24)
+        r_fa_idle = (-0.42, 0.0, 0.04)
+        wpn_idle = (0.72, 0.0, 0.18)
+        l_sh_idle = (-0.42, -0.24, 0.18)
+        l_fa_idle = (-0.72, 0.0, -0.26)
+        off_idle = (1.15, 0.18, 0.16)
+    elif piece == "r":
+        # Siege Rook: Immovable Wall — Towering Taotie Shield UPRIGHT protecting front, Modao held boldly outside shoulder!
+        r_sh_idle = (-0.24, 0.06, -0.28)
+        r_fa_idle = (-0.46, 0.0, 0.05)
+        wpn_idle = (0.86, 0.0, 0.22)
+        l_sh_idle = (-0.36, -0.22, 0.22)
+        l_fa_idle = (-0.52, 0.0, -0.20)
+        off_idle = (0.84, 0.12, -0.06)
+    elif piece == "k":
+        # Emperor: Imperial Sovereignty — Dragon Jian angled heroically forward-outward, Jade Seal upright!
+        r_sh_idle = (-0.26, 0.06, -0.28)
+        r_fa_idle = (-0.48, 0.0, 0.06)
+        wpn_idle = (1.02, 0.0, 0.20)
+        l_sh_idle = (-0.34, -0.16, 0.20)
+        l_fa_idle = (-0.58, 0.0, -0.16)
+        off_idle = (0.88, 0.0, 0.0)
+    else:
+        # Pawn Spearman: Alert Guard — Round Shield UPRIGHT angled forward, Red-Tasseled Spear couched forward!
+        r_sh_idle = (-0.24, 0.04, -0.26)
+        r_fa_idle = (-0.46, 0.0, 0.05)
+        wpn_idle = (0.94, 0.0, 0.18)
+        l_sh_idle = (-0.36, -0.22, 0.22)
+        l_fa_idle = (-0.52, 0.0, -0.20)
+        off_idle = (0.84, 0.10, -0.05)
 
     clips = []
 
-    # 1. Idle (Poised martial breathing stance, subtle cape & plume sway)
+    # 1. Idle (Grounded Athletic Martial Stance with subtle breathing, cape & plume sway)
+    hips_yaw = 0.22 if piece in ("q", "r", "p") else 0.15
     clips.append(clip(
         "Idle",
         rot={
-            "Hips": [(0.0, 0.0, 0.14, 0.0), (1.0, 0.0, 0.11, 0.0), (2.0, 0.0, 0.14, 0.0)],
-            "Spine": [(0.0, 0.03, 0.04, 0.0), (1.0, 0.0, 0.02, 0.0), (2.0, 0.03, 0.04, 0.0)],
-            "Chest": [(0.0, 0.02, 0.04, 0.0), (1.0, -0.02, 0.02, 0.0), (2.0, 0.02, 0.04, 0.0)],
-            "Head": [(0.0, -0.02, -0.20, 0.0), (1.0, 0.01, -0.16, 0.0), (2.0, -0.02, -0.20, 0.0)],
-            "ShoulderR": [(0.0, *r_sh_idle), (1.0, r_sh_idle[0] - 0.05, r_sh_idle[1], r_sh_idle[2] - 0.02), (2.0, *r_sh_idle)],
-            "ForearmR": [(0.0, *r_fa_idle), (1.0, r_fa_idle[0] - 0.05, r_fa_idle[1], r_fa_idle[2]), (2.0, *r_fa_idle)],
-            "Weapon": [(0.0, *wpn_idle), (1.0, wpn_idle[0] - 0.04, wpn_idle[1], wpn_idle[2]), (2.0, *wpn_idle)],
-            "ShoulderL": [(0.0, *l_sh_idle), (1.0, l_sh_idle[0] - 0.04, l_sh_idle[1], l_sh_idle[2]), (2.0, *l_sh_idle)],
-            "ForearmL": [(0.0, *l_fa_idle), (1.0, l_fa_idle[0] - 0.04, l_fa_idle[1], l_fa_idle[2]), (2.0, *l_fa_idle)],
-            "ThighL": [(0.0, -0.12, -0.06, 0.04), (1.0, -0.14, -0.06, 0.04), (2.0, -0.12, -0.06, 0.04)],
-            "ShinL": [(0.0, 0.16, 0.0, 0.0), (1.0, 0.20, 0.0, 0.0), (2.0, 0.16, 0.0, 0.0)],
-            "ThighR": [(0.0, 0.08, 0.06, -0.04), (1.0, 0.10, 0.06, -0.04), (2.0, 0.08, 0.06, -0.04)],
-            "ShinR": [(0.0, 0.10, 0.0, 0.0), (1.0, 0.13, 0.0, 0.0), (2.0, 0.10, 0.0, 0.0)],
-            "Cape1": [(0.0, 0.08, 0.0, 0.02), (1.0, 0.16, 0.0, -0.02), (2.0, 0.08, 0.0, 0.02)],
-            "Cape2": [(0.0, 0.06, 0.0, -0.03), (1.0, 0.14, 0.0, 0.03), (2.0, 0.06, 0.0, -0.03)],
+            "Hips": [(0.0, 0.0, hips_yaw, 0.0), (1.0, 0.0, hips_yaw - 0.03, 0.0), (2.0, 0.0, hips_yaw, 0.0)],
+            "Spine": [(0.0, 0.04, 0.04, 0.0), (1.0, 0.01, 0.02, 0.0), (2.0, 0.04, 0.04, 0.0)],
+            "Chest": [(0.0, 0.03, 0.04, 0.0), (1.0, -0.01, 0.02, 0.0), (2.0, 0.03, 0.04, 0.0)],
+            "Head": [(0.0, -0.02, -hips_yaw - 0.06, 0.0), (1.0, 0.01, -hips_yaw - 0.02, 0.0), (2.0, -0.02, -hips_yaw - 0.06, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (1.0, r_sh_idle[0] - 0.04, r_sh_idle[1], r_sh_idle[2] - 0.02), (2.0, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (1.0, r_fa_idle[0] - 0.04, r_fa_idle[1], r_fa_idle[2]), (2.0, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (1.0, wpn_idle[0] + 0.03, wpn_idle[1], wpn_idle[2]), (2.0, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (1.0, l_sh_idle[0] - 0.03, l_sh_idle[1], l_sh_idle[2]), (2.0, *l_sh_idle)],
+            "ForearmL": [(0.0, *l_fa_idle), (1.0, l_fa_idle[0] - 0.03, l_fa_idle[1], l_fa_idle[2]), (2.0, *l_fa_idle)],
+            "Offhand": [(0.0, *off_idle), (1.0, off_idle[0] + 0.04, off_idle[1], off_idle[2]), (2.0, *off_idle)],
+            "ThighL": [(0.0, -0.18, -0.08, 0.07), (1.0, -0.20, -0.08, 0.07), (2.0, -0.18, -0.08, 0.07)],
+            "ShinL": [(0.0, 0.22, 0.0, 0.0), (1.0, 0.26, 0.0, 0.0), (2.0, 0.22, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.12, 0.08, -0.07), (1.0, 0.14, 0.08, -0.07), (2.0, 0.12, 0.08, -0.07)],
+            "ShinR": [(0.0, 0.14, 0.0, 0.0), (1.0, 0.17, 0.0, 0.0), (2.0, 0.14, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.06, 0.0, 0.02), (1.0, 0.14, 0.0, -0.02), (2.0, 0.06, 0.0, 0.02)],
+            "Cape2": [(0.0, 0.05, 0.0, -0.03), (1.0, 0.12, 0.0, 0.03), (2.0, 0.05, 0.0, -0.03)],
             "Hair1": [(0.0, 0.04, 0.0, 0.02), (1.0, 0.10, 0.0, -0.02), (2.0, 0.04, 0.0, 0.02)],
             "PlumeL": [(0.0, 0.04, 0.0, 0.03), (1.0, 0.10, 0.0, -0.03), (2.0, 0.04, 0.0, 0.03)],
             "PlumeR": [(0.0, 0.04, 0.0, -0.03), (1.0, 0.10, 0.0, 0.03), (2.0, 0.04, 0.0, -0.03)],
         },
-        pos={"Hips": [(0.0, 0.0, hip_y - 0.015 * s, 0.0), (1.0, 0.0, hip_y - 0.028 * s, 0.0), (2.0, 0.0, hip_y - 0.015 * s, 0.0)]},
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.024 * s, 0.0), (1.0, 0.0, hip_y - 0.038 * s, 0.0), (2.0, 0.0, hip_y - 0.024 * s, 0.0)]},
     ))
 
     # 2. Walk (Grounded armored martial stride)
@@ -1517,8 +1686,9 @@ def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> lis
         rot={
             "Hips": [(0.0, 0.0, 0.14, 0.0), (0.14, -0.04, 0.32, 0.0), (0.45, -0.04, 0.32, 0.0)],
             "Spine": [(0.0, 0.02, 0.0, 0.0), (0.14, 0.12, -0.16, 0.0), (0.45, 0.12, -0.16, 0.0)],
-            "ShoulderL": [(0.0, *l_sh_idle), (0.14, -1.08, -0.52, 0.26), (0.45, -1.08, -0.52, 0.26)],
-            "ForearmL": [(0.0, *l_fa_idle), (0.14, -0.92, 0.0, -0.38), (0.45, -0.92, 0.0, -0.38)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.14, -0.68, -0.45, 0.24), (0.45, -0.68, -0.45, 0.24)],
+            "ForearmL": [(0.0, *l_fa_idle), (0.14, -0.62, 0.0, -0.32), (0.45, -0.62, 0.0, -0.32)],
+            "Offhand": [(0.0, *off_idle), (0.14, 1.24, 0.15, 0.0), (0.45, 1.24, 0.15, 0.0)],
             "ShoulderR": [(0.0, *r_sh_idle), (0.14, -0.98, 0.36, -0.45), (0.45, -0.98, 0.36, -0.45)],
             "ForearmR": [(0.0, *r_fa_idle), (0.14, -0.95, 0.0, 0.35), (0.45, -0.95, 0.0, 0.35)],
             "Weapon": [(0.0, *wpn_idle), (0.14, 0.22, -0.25, -1.12), (0.45, 0.22, -0.25, -1.12)],
@@ -1598,8 +1768,9 @@ def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> lis
             "ShoulderR": [(0.0, -0.68, 0.18, -0.34), (0.6, -0.74, 0.18, -0.36), (1.2, -0.68, 0.18, -0.34)],
             "ForearmR": [(0.0, -0.82, 0.0, 0.15), (1.2, -0.82, 0.0, 0.15)],
             "Weapon": [(0.0, 0.65, -0.12, -0.38), (0.6, 0.60, -0.12, -0.35), (1.2, 0.65, -0.12, -0.38)],
-            "ShoulderL": [(0.0, -0.85, -0.38, 0.22), (1.2, -0.85, -0.38, 0.22)],
-            "ForearmL": [(0.0, -0.88, 0.0, -0.32), (1.2, -0.88, 0.0, -0.32)],
+            "ShoulderL": [(0.0, -0.55, -0.32, 0.22), (1.2, -0.55, -0.32, 0.22)],
+            "ForearmL": [(0.0, -0.62, 0.0, -0.26), (1.2, -0.62, 0.0, -0.26)],
+            "Offhand": [(0.0, 1.12, 0.12, 0.0), (1.2, 1.12, 0.12, 0.0)],
             "ThighL": [(0.0, -0.34, -0.08, 0.06), (1.2, -0.34, -0.08, 0.06)],
             "ShinL": [(0.0, 0.44, 0.0, 0.0), (1.2, 0.44, 0.0, 0.0)],
             "ThighR": [(0.0, 0.24, 0.08, -0.06), (1.2, 0.24, 0.08, -0.06)],
@@ -1694,16 +1865,19 @@ def build_cavalry_animations(wp: dict, hs: float) -> list[dict]:
         return {"name": name, "rot": rot, "pos": pos or {}}
 
     clips = []
-    # 1. Idle (Regal horse breathing, head nod, tail swish, rider halberd poised)
+    # 1. Idle (Proud Tang Warhorse gently lifting foreleg, arched noble neck, poised halberd!)
     clips.append(clip(
         "Idle",
         rot={
-            "HorseNeck": [(0.0, 0.0, 0.0, 0.0), (1.1, 0.07, 0.04, 0.0), (2.2, 0.0, 0.0, 0.0)],
-            "HorseHead": [(0.0, 0.0, 0.0, 0.0), (1.1, -0.06, -0.04, 0.0), (2.2, 0.0, 0.0, 0.0)],
-            "HorseTail": [(0.0, 0.04, 0.0, 0.08), (1.1, 0.08, 0.0, -0.08), (2.2, 0.04, 0.0, 0.08)],
-            "ShoulderR": [(0.0, -0.35, 0.0, -0.22), (1.1, -0.40, 0.0, -0.24), (2.2, -0.35, 0.0, -0.22)],
-            "ForearmR": [(0.0, -0.52, 0.0, 0.0), (2.2, -0.52, 0.0, 0.0)],
-            "Weapon": [(0.0, 0.30, 0.0, -0.12), (2.2, 0.30, 0.0, -0.12)],
+            "HorseNeck": [(0.0, -0.06, 0.0, 0.0), (1.1, 0.04, 0.05, 0.0), (2.2, -0.06, 0.0, 0.0)],
+            "HorseHead": [(0.0, 0.08, 0.0, 0.0), (1.1, -0.04, -0.04, 0.0), (2.2, 0.08, 0.0, 0.0)],
+            "HorseTail": [(0.0, 0.08, 0.0, 0.08), (1.1, 0.12, 0.0, -0.08), (2.2, 0.08, 0.0, 0.08)],
+            "H_FL_U": [(0.0, -0.26, 0.0, 0.0), (1.1, -0.36, 0.0, 0.0), (2.2, -0.26, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.42, 0.0, 0.0), (1.1, 0.56, 0.0, 0.0), (2.2, 0.42, 0.0, 0.0)],
+            "H_BR_U": [(0.0, 0.08, 0.0, 0.0), (2.2, 0.08, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.26, 0.0, -0.28), (1.1, -0.30, 0.0, -0.30), (2.2, -0.26, 0.0, -0.28)],
+            "ForearmR": [(0.0, -0.44, 0.0, 0.0), (2.2, -0.44, 0.0, 0.0)],
+            "Weapon": [(0.0, 0.88, 0.0, 0.20), (2.2, 0.88, 0.0, 0.20)],
             "Cape1": [(0.0, 0.16, 0.0, 0.03), (1.1, 0.24, 0.0, -0.03), (2.2, 0.16, 0.0, 0.03)],
             "PlumeL": [(0.0, 0.05, 0.0, 0.04), (1.1, 0.12, 0.0, -0.04), (2.2, 0.05, 0.0, 0.04)],
             "PlumeR": [(0.0, 0.05, 0.0, -0.04), (1.1, 0.12, 0.0, 0.04), (2.2, 0.05, 0.0, -0.04)],
