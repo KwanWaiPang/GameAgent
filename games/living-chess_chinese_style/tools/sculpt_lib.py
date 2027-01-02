@@ -506,8 +506,8 @@ class SculptModel:
         neck_y: float,
         scale: float,
         female: bool = False,
-        segs_u: int = 32,
-        segs_v: int = 24,
+        segs_u: int = 40,
+        segs_v: int = 30,
     ):
         """
         Sculpts a realistic East-Asian heroic human head & neck with smooth anatomical contours:
@@ -590,11 +590,12 @@ class SculptModel:
                     brow = math.exp(-(((v - 0.442) / 0.032) ** 2)) * smoothstep(0.16, 0.05, adu)
                     pz += brow * (0.006 if female else 0.011) * scale
 
-                    # 2. Recessed eye sockets (orbits) + gently raised eyelid pillows
+                    # 2. Recessed eye sockets (orbits) + sculpted upper/lower eyelid folds!
                     orbit = math.exp(-(((adu - 0.072) / 0.044) ** 2) - (((v - 0.498) / 0.038) ** 2))
-                    pz -= orbit * (0.013 if female else 0.016) * scale
-                    eyeball_swell = math.exp(-(((adu - 0.072) / 0.024) ** 2) - (((v - 0.502) / 0.018) ** 2))
-                    pz += eyeball_swell * 0.007 * scale
+                    pz -= orbit * (0.014 if female else 0.017) * scale
+                    eyeball_swell = math.exp(-(((adu - 0.072) / 0.024) ** 2) - (((v - 0.502) / 0.017) ** 2))
+                    upper_lid = math.exp(-(((adu - 0.072) / 0.030) ** 2) - (((v - 0.484) / 0.009) ** 2))
+                    pz += (eyeball_swell * 0.008 + upper_lid * 0.0045) * scale
 
                     # 3. Sculpted Nose (bridge -> tip -> nostril wings -> sub-nasal philtrum drop)
                     nose_bridge = math.exp(-((adu / 0.020) ** 2)) * smoothstep(0.45, 0.53, v) * smoothstep(0.645, 0.59, v)
@@ -718,8 +719,8 @@ class SculptModel:
                 (cx + side * (r_base * 1.38), cy + 0.155 * s, cz - 0.035 * s, 0.003 * s, 0.003 * s),
             ]
             self.add_tube_along_curve(gold_mat, horn, 8, lambda _t: ((j_sh, j_chest, 0, 0), (0.75, 0.25, 0, 0)))
+        # Architectural Watchtower battlement merlons mounted snugly on Siege Rook shoulders!
         if crenelated:
-            # Architectural Watchtower battlement merlons mounted snugly on Siege Rook shoulders!
             for m_z in (-0.055 * s, 0.0, 0.055 * s):
                 self.add_beveled_box(
                     gold_mat,
@@ -728,6 +729,67 @@ class SculptModel:
                     (j_sh, j_chest, 0, 0),
                     (0.7, 0.3, 0, 0),
                 )
+
+    # -----------------------------------------------------------------------
+    # 3b. Iconic Ancient Chinese Military General Back War-Flags (靠旗 / 护背战旗)!
+    # -----------------------------------------------------------------------
+    def add_general_back_flags(
+        self,
+        flag_mat: str,
+        gold_mat: str,
+        chest_pos: tuple[float, float, float],
+        scale: float,
+        j_chest: int,
+        count: int = 4,
+    ):
+        """Sculpts authentic curved Chinese opera/Tang-Ming general back battle pennants fanning behind the shoulders!"""
+        cx, cy, cz = chest_pos
+        s = scale
+        angles = [-0.58, -0.22, 0.22, 0.58] if count == 4 else [-0.36, 0.36]
+        jc = (j_chest, 0, 0, 0)
+        for idx, ang in enumerate(angles):
+            sa, ca = math.sin(ang), math.cos(ang)
+            flen = (0.64 if abs(ang) < 0.35 else 0.56) * s
+            # Curved lacquered bamboo flagstaff rising out from armored back-quiver socket!
+            base_x = cx + sa * 0.06 * s
+            base_y = cy + 0.04 * s
+            base_z = cz - 0.135 * s
+            pole_pts = []
+            for ir in range(5):
+                t = ir / 4.0
+                px = base_x + sa * (flen * t)
+                py = base_y + ca * (flen * t) - (t * t) * 0.05 * s
+                pz = base_z - (0.06 + t * 0.16 + t * t * 0.06) * s
+                pole_pts.append((px, py, pz, 0.0085 * s, 0.0085 * s))
+            self.add_tube_along_curve("wood", pole_pts, 6, lambda _t: (jc, (1, 0, 0, 0)))
+            # Golden spearhead finial at tip of flagstaff
+            tip = pole_pts[-1]
+            self.add_sphere(gold_mat, (tip[0], tip[1] + 0.015 * s, tip[2]), (0.016 * s, 0.026 * s, 0.016 * s), jc, segs_u=8, segs_v=6)
+
+            # Fluttering scalloped silk pennant banner attached to outer upper half of pole!
+            f_rows = []
+            side_sign = 1.0 if ang >= 0 else -1.0
+            for ir in range(5):
+                tv = ir / 4.0  # along pole from tip (0) toward mid-shaft (1)
+                p_idx = lerp(4.0, 1.35, tv)
+                i0 = int(p_idx)
+                i1 = min(4, i0 + 1)
+                fr = p_idx - i0
+                px0 = lerp(pole_pts[i0][0], pole_pts[i1][0], fr)
+                py0 = lerp(pole_pts[i0][1], pole_pts[i1][1], fr)
+                pz0 = lerp(pole_pts[i0][2], pole_pts[i1][2], fr)
+                # Triangular / swallowtail pennant tapering toward trailing edge
+                fly = (0.20 * (1.0 - tv * 0.45) + 0.04 * math.sin(tv * math.pi)) * s
+                row = []
+                for ic in range(4):
+                    tu = ic / 3.0
+                    wave = math.sin(tu * 3.8 + idx) * 0.022 * s * tu
+                    fx = px0 + side_sign * fly * tu * ca
+                    fy = py0 - fly * tu * abs(sa) * 0.45 - tu * 0.06 * s
+                    fz = pz0 - tu * 0.07 * s + wave
+                    row.append((fx, fy, fz))
+                f_rows.append(row)
+            self.add_thick_sheet(flag_mat, f_rows, lambda _t: (jc, (1, 0, 0, 0)), thickness=0.009 * s)
 
     # -----------------------------------------------------------------------
     # 4. Sculpted Anatomical Armored Warhorse (Chinese Tang/Han Ferghana Charger!)
@@ -912,14 +974,32 @@ class SculptModel:
                 row.append((px, py, pz))
             peytral_rows.append(row)
         self.add_thick_sheet(armor_mat, peytral_rows, lambda _t: (jb, (1, 0, 0, 0)), thickness=0.016 * s, uv_repeat_u=1.8, uv_repeat_v=1.0)
-        # Central gilded horse-chest medallion
+        # Central gilded horse-chest medallion + iconic Chinese hanging silk chest tassel (马胸红缨流苏)!
         self.add_sphere(gold_mat, (0.0, 0.90 * s, 0.555 * s), (0.052 * s, 0.052 * s, 0.024 * s), jb, segs_u=12, segs_v=8)
+        self.add_loft(
+            "plume_b" if dark else "plume_w",
+            [
+                (0.0, 0.67 * s, 0.56 * s, 0.048 * s, 0.044 * s),
+                (0.0, 0.78 * s, 0.56 * s, 0.036 * s, 0.034 * s),
+                (0.0, 0.86 * s, 0.555 * s, 0.014 * s, 0.014 * s),
+            ],
+            12,
+            lambda _y, _t: (jb, (1, 0, 0, 0)),
+        )
 
-        # High-bridge Ancient Chinese War Saddle (高桥战鞍)
+        # High-bridge Ancient Chinese War Saddle (高桥龙头战鞍) + Bronze Stirrups (马镫)!
         self.add_beveled_box(leather_mat, (0.0, 1.11 * s, -0.02 * s), (0.16 * s, 0.032 * s, 0.22 * s), jb)
-        # Front pommel arch & high rear cantle arch
-        self.add_sphere(gold_mat, (0.0, 1.19 * s, 0.17 * s), (0.13 * s, 0.075 * s, 0.032 * s), jb, segs_u=12, segs_v=8)
-        self.add_sphere(gold_mat, (0.0, 1.22 * s, -0.21 * s), (0.15 * s, 0.095 * s, 0.035 * s), jb, segs_u=12, segs_v=8)
+        self.add_sphere(gold_mat, (0.0, 1.19 * s, 0.17 * s), (0.135 * s, 0.080 * s, 0.034 * s), jb, segs_u=12, segs_v=8)
+        self.add_sphere(gold_mat, (0.0, 1.23 * s, -0.21 * s), (0.155 * s, 0.100 * s, 0.036 * s), jb, segs_u=12, segs_v=8)
+        for side in (-1.0, 1.0):
+            # Leather stirrup strap & sculpted bronze stirrup loop
+            self.add_tube_along_curve(
+                leather_mat,
+                [(side * 0.19 * s, 1.05 * s, 0.02 * s, 0.008 * s, 0.008 * s), (side * 0.24 * s, 0.64 * s, 0.04 * s, 0.008 * s, 0.008 * s)],
+                6,
+                lambda _t: (jb, (1, 0, 0, 0)),
+            )
+            self.add_beveled_box(gold_mat, (side * 0.24 * s, 0.58 * s, 0.04 * s), (0.032 * s, 0.010 * s, 0.042 * s), jb)
 
         # 5. Four Anatomically Articulated Multi-Jointed Horse Legs (Grounded cleanly at Y = 0.0!)
         leg_specs = [

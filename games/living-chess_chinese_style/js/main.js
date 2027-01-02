@@ -435,9 +435,23 @@ async function executeMove(moveInput, { fromRemote = false } = {}) {
     }
   }
 
+  const moveStyleTag = {
+    p: ["红缨破甲", "Spear Thrust"],
+    n: ["铁骑冲阵", "Cavalry Charge"],
+    b: ["八卦奇阵", "Bagua Formation"],
+    r: ["陌刀裂地", "Modao Cleave"],
+    q: ["惊鸿剑舞", "Phoenix Blade Dance"],
+    k: ["龙威裁决", "Imperial Judgment"],
+  }[move.piece] || ["阵前交锋", "Duel"];
+
   const caption = move.captured
-    ? L(`${pieceName(move.piece)} 阵前斩杀 ${pieceName(move.captured)}！`, `${pieceName(move.piece)} duels and vanquishes ${pieceName(move.captured)}!`)
-    : L(`${pieceName(move.piece)} 进驻 ${move.to.toUpperCase()}`, `${pieceName(move.piece)} advances to ${move.to.toUpperCase()}`);
+    ? L(
+        `「${moveStyleTag[0]}」${pieceName(move.piece)} 阵前斩杀 ${pieceName(move.captured)}！`,
+        `${moveStyleTag[1]} — ${pieceName(move.piece)} vanquishes ${pieceName(move.captured)}!`
+      )
+    : rookMove
+      ? L("「王车易位」调兵护驾，阵势一新。", "Imperial Castling — the formation shifts!")
+      : L(`${pieceName(move.piece)} 进驻 ${move.to.toUpperCase()}`, `${pieceName(move.piece)} advances to ${move.to.toUpperCase()}`);
   updateSidebarFigure(move.promotion || move.piece, move.color, caption);
 
   if (attacker && defender) {
@@ -631,7 +645,9 @@ function startMatch({ mode, generalId, level, side, room = null }) {
     updateSidebarFigure("q", config.playerSide, L("金鼓已鸣，请择将出阵。", "The war drums sound. Select a warrior to move."));
   }
 
-  audio.playDrum(0.85, 84);
+  audio.setIntensity("battle");
+  audio.playWarHorn(130.8, 1.35, 0.22);
+  audio.playDrum(0.92, 82);
   syncAllHUD();
 
   // If AI plays White
@@ -930,6 +946,7 @@ function bindUIEvents() {
   });
   $("new").addEventListener("click", () => {
     duels.skipCurrent();
+    audio.setIntensity("menu");
     document.body.classList.remove("salon");
     document.body.dataset.phase = "menu";
     passScene.setMenuOrbit(true);
@@ -961,6 +978,16 @@ async function boot() {
 
   passScene = new ChinesePassScene($("gl"));
   duels = new DuelDirector(passScene);
+  audio.onDrumBeat((power) => passScene.pulseWarDrums(power));
+
+  // Unlock atmospheric Great Wall wind, firelight crackle & ancient Chinese Guqin/Xiao score on first user gesture
+  const unlockAudioOnce = () => {
+    audio.unlock();
+    window.removeEventListener("pointerdown", unlockAudioOnce);
+    window.removeEventListener("keydown", unlockAudioOnce);
+  };
+  window.addEventListener("pointerdown", unlockAudioOnce, { passive: true });
+  window.addEventListener("keydown", unlockAudioOnce, { passive: true });
 
   // Load all 12 sculpted & rigged .glb ancient Chinese warriors + high-res PBR texture maps
   try {
@@ -968,6 +995,7 @@ async function boot() {
     const studioPortraits = render3DPortraits(passScene.renderer, passScene.envMap);
     portraits = { ...portraits, ...studioPortraits };
     populateStaticPortraits();
+    passScene.populateGuardSentinels(WarriorPiece);
   } catch (err) {
     console.error("Failed to load 3D Chinese warrior GLB assets:", err);
   }

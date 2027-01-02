@@ -621,21 +621,23 @@ def add_headgear(m: SculptModel, piece: str, color: str, head_y: float, s: float
                     by = head_y + (0.265 - b_step * 0.030) * s
                     m.add_sphere(bead_mat if b_step % 2 == 0 else pal["gold"], (bx, by, z_end), (0.0068 * s, 0.0072 * s, 0.0068 * s), jh, segs_u=8, segs_v=6)
 
-        # Majestic Sculpted Tapered Jet-Black Imperial Beard & Mustache (hugging chin cleanly!)
+        # Majestic Sculpted Tapered Jet-Black Imperial Beard & Graceful Mustache (seamlessly rooted!)
         beard_pts = [
-            (0.0, head_y + 0.042 * s, 0.094 * s, 0.052 * s, 0.028 * s),
-            (0.0, head_y - 0.030 * s, 0.106 * s, 0.046 * s, 0.024 * s),
-            (0.0, head_y - 0.120 * s, 0.102 * s, 0.032 * s, 0.016 * s),
-            (0.0, head_y - 0.210 * s, 0.090 * s, 0.007 * s, 0.005 * s),
+            (0.0, head_y + 0.045 * s, 0.092 * s, 0.050 * s, 0.026 * s),
+            (0.0, head_y - 0.032 * s, 0.104 * s, 0.044 * s, 0.022 * s),
+            (0.0, head_y - 0.125 * s, 0.100 * s, 0.030 * s, 0.015 * s),
+            (0.0, head_y - 0.215 * s, 0.088 * s, 0.006 * s, 0.004 * s),
         ]
         m.add_tube_along_curve("hair", catmull_rom_sample(beard_pts, 2), 12, lambda t: ((J["Head"], J["Hair1"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)))
-        for side in (-1.0, 1.0):
-            must = [
-                (side * 0.010 * s, head_y + 0.072 * s, 0.106 * s, 0.008 * s, 0.008 * s),
-                (side * 0.048 * s, head_y + 0.062 * s, 0.098 * s, 0.007 * s, 0.007 * s),
-                (side * 0.076 * s, head_y + 0.032 * s, 0.080 * s, 0.003 * s, 0.004 * s),
-            ]
-            m.add_tube_along_curve("hair", must, 6, lambda _t: (jh, (1, 0, 0, 0)))
+        # Continuous curved imperial mustache sweeping cleanly across upper lip down beside beard
+        must_arc = [
+            (-0.074 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
+            (-0.044 * s, head_y + 0.068 * s, 0.108 * s, 0.008 * s, 0.008 * s),
+            (0.0, head_y + 0.077 * s, 0.116 * s, 0.0085 * s, 0.009 * s),
+            (+0.044 * s, head_y + 0.068 * s, 0.108 * s, 0.008 * s, 0.008 * s),
+            (+0.074 * s, head_y + 0.036 * s, 0.088 * s, 0.003 * s, 0.004 * s),
+        ]
+        m.add_tube_along_curve("hair", catmull_rom_sample(must_arc, 2), 8, lambda _t: (jh, (1, 0, 0, 0)))
 
 
 # ---------------------------------------------------------------------------
@@ -816,9 +818,22 @@ def add_weapons(m: SculptModel, piece: str, color: str, s: float, pal: dict):
                 row.append((px, sy, pz))
             sh_rows.append(row)
         m.add_thick_sheet(pal["plate"], sh_rows, lambda _t: (jo, (1, 0, 0, 0)), thickness=0.032 * s)
-        # Gilded Shield Emblem Boss & Battlement Top Crest
-        m.add_sphere(pal["gold"], (ox + 0.11 * s, oy + 0.08 * s, oz + 0.15 * s), (0.072 * s, 0.092 * s, 0.042 * s), jo, segs_u=12, segs_v=10)
-        m.add_sphere(pal["gem"], (ox + 0.13 * s, oy + 0.08 * s, oz + 0.18 * s), (0.028 * s, 0.038 * s, 0.022 * s), jo, segs_u=10, segs_v=8)
+        # Ornate Gilded Fortress Shield Rim Frame + Battlement Top Teeth + Diagonal Bronze Reinforcement Ribs!
+        for rim_pts in (
+            [sh_rows[0][c] for c in range(7)],
+            [sh_rows[-1][c] for c in range(7)],
+            [sh_rows[r][0] for r in range(7)],
+            [sh_rows[r][-1] for r in range(7)],
+            [sh_rows[k][k] for k in range(7)],
+            [sh_rows[k][6 - k] for k in range(7)],
+        ):
+            m.add_tube_along_curve(pal["gold"], [(*p, 0.017 * s, 0.017 * s) for p in rim_pts], 6, lambda _t: (jo, (1, 0, 0, 0)))
+        for mi in (1, 3, 5):
+            mp = sh_rows[0][mi]
+            m.add_beveled_box(pal["gold"], (mp[0], mp[1] + 0.036 * s, mp[2]), (0.034 * s, 0.032 * s, 0.022 * s), jo)
+        # Gilded Shield Emblem Boss & Gem
+        m.add_sphere(pal["gold"], (ox + 0.11 * s, oy + 0.08 * s, oz + 0.15 * s), (0.078 * s, 0.098 * s, 0.044 * s), jo, segs_u=12, segs_v=10)
+        m.add_sphere(pal["gem"], (ox + 0.13 * s, oy + 0.08 * s, oz + 0.18 * s), (0.030 * s, 0.040 * s, 0.022 * s), jo, segs_u=10, segs_v=8)
 
     elif piece == "q":
         # QUEEN / FEMALE MARSHAL — Matching preview.jpg!
@@ -849,7 +864,11 @@ def add_weapons(m: SculptModel, piece: str, color: str, s: float, pal: dict):
         else:
             # BLACK MARSHAL: Sweeping Crimson-Flame Dragon Crescent Halberd/Guandao (赤焰长刀 — matches preview.jpg!)
             m.add_loft("wood", [(wx, wy - 0.56 * s, wz, 0.019 * s, 0.019 * s), (wx, wy + 0.62 * s, wz, 0.021 * s, 0.021 * s)], 10, lambda _y, _t: (jw, (1, 0, 0, 0)))
-            m.add_beveled_box(pal["gold"], (wx, wy + 0.64 * s, wz), (0.036 * s, 0.056 * s, 0.052 * s), jw)
+            m.add_loft(pal["gold"], [(wx, wy - 0.66 * s, wz, 0.004 * s, 0.004 * s), (wx, wy - 0.56 * s, wz, 0.026 * s, 0.026 * s)], 8, lambda _y, _t: (jw, (1, 0, 0, 0)))
+            # Sculpted Bronze Dragon-Mouth Blade Collar (龙首吞口) + Crimson War Tassel
+            m.add_beveled_box(pal["gold"], (wx, wy + 0.64 * s, wz), (0.038 * s, 0.060 * s, 0.056 * s), jw)
+            m.add_sphere(pal["gold"], (wx, wy + 0.69 * s, wz + 0.035 * s), (0.028 * s, 0.034 * s, 0.034 * s), jw, segs_u=10, segs_v=8)
+            m.add_loft(pal["plume"], [(wx, wy + 0.44 * s, wz - 0.04 * s, 0.038 * s, 0.038 * s), (wx, wy + 0.62 * s, wz - 0.02 * s, 0.014 * s, 0.014 * s)], 10, lambda _y, _t: (jw, (1, 0, 0, 0)))
             # Sweeping curved Crimson-Flame crescent glaive blade!
             glaive_poly = [
                 (-0.02 * s, 0.64 * s),
@@ -992,12 +1011,20 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
                 rot=(0.0, 0.0, side * 0.36),
             )
     else:
-        # Ornate embossed Golden Heart-Mirror (护心宝镜) on chest!
+        # Ornate embossed Golden Heart-Mirror (明光护心宝镜) + Crossed Ming-Guang Gilded Harness Straps!
         mirror_z = (0.148 if female else (0.165 if heavy else 0.152)) * s
         m.add_sphere(pal["gold"], (0.0, chest_y + 0.025 * s, mirror_z), (0.072 * s, 0.072 * s, 0.024 * s), (J["Chest"], 0, 0, 0), segs_u=16, segs_v=10)
         m.add_sphere(pal["gem"] if (king or female) else pal["armor"], (0.0, chest_y + 0.025 * s, mirror_z + 0.018 * s), (0.032 * s, 0.032 * s, 0.014 * s), (J["Chest"], 0, 0, 0), segs_u=12, segs_v=8)
+        # Twin gilded Ming-Guang shoulder-to-mirror armor harness straps
+        for side in (-1.0, 1.0):
+            strap = [
+                (side * 0.125 * s, neck_y - 0.03 * s, 0.075 * s, 0.014 * s, 0.010 * s),
+                (side * 0.078 * s, chest_y + 0.06 * s, mirror_z - 0.010 * s, 0.014 * s, 0.010 * s),
+                (side * 0.030 * s, chest_y + 0.02 * s, mirror_z, 0.012 * s, 0.009 * s),
+            ]
+            m.add_tube_along_curve(pal["gold"], strap, 6, lambda _t: ((J["Chest"], 0, 0, 0), (1, 0, 0, 0)))
 
-    # Sculpted Waist Girdle (革带) + Ornate Beast-Head Jade Belt Buckle (兽面玉带扣)
+    # Sculpted Waist Girdle (蹀躞带) + Ornate Beast-Head Jade Belt Buckle (兽面玉带扣) + Hanging Jade Pendants (玉佩)!
     waist_rx = (0.132 if female else (0.188 if heavy else 0.162)) * s
     waist_rz = (0.112 if female else (0.136 if heavy else 0.124)) * s
     m.add_loft(
@@ -1012,6 +1039,23 @@ def build_humanoid_warrior(piece: str, color: str) -> tuple[bytes, dict]:
         cap_top=False,
     )
     m.add_sphere(pal["gold"], (0.0, spine_y - 0.03 * s, waist_rz + 0.016 * s), (0.058 * s, 0.048 * s, 0.024 * s), (J["Spine"], J["Hips"], 0, 0), (0.5, 0.5, 0, 0), segs_u=12, segs_v=8)
+    # Ceremonial Jade Belt Pendants / Flowing Silk Waist Ribbons (玉佩飘带) for King, Queen, & Strategist!
+    if king or female or scholar:
+        for side in (-1.0, 1.0):
+            rib = []
+            for ir in range(6):
+                t = ir / 5.0
+                rx = side * (waist_rx * 0.96 + t * 0.08 * s + math.sin(t * 3.5) * 0.015 * s)
+                ry = spine_y - 0.06 * s - t * 0.52 * s
+                rz = waist_rz * 0.55 - t * 0.10 * s
+                rw = (0.022 + t * 0.012) * s
+                rib.append([(rx, ry, rz - rw), (rx, ry, rz + rw)])
+            m.add_thick_sheet(pal["accent"] if not dark else pal["gold"], rib, lambda t: ((J["Hips"], J["Cape2"], 0, 0), (1.0 - t * 0.5, t * 0.5, 0, 0)), thickness=0.008 * s)
+            m.add_sphere(pal["gem"], (side * (waist_rx * 0.98), spine_y - 0.12 * s, waist_rz * 0.58), (0.020 * s, 0.028 * s, 0.014 * s), (J["Hips"], 0, 0, 0), segs_u=8, segs_v=6)
+
+    # Iconic 4 General Back War-Flags (四面靠旗) for the Towering Siege Rook (重甲车 / 镇关重将)!
+    if heavy:
+        m.add_general_back_flags(pal["accent"], pal["gold"], (0.0, chest_y + 0.04 * s, 0.0), s, J["Chest"], count=4)
 
     # 2. Layered Lamellar Battle Skirt (甲裙) + Pleated Flowing Silk Battle Robe (战袍下摆)!
     if female or scholar or king:
@@ -1272,9 +1316,10 @@ def build_cavalry_knight(color: str) -> tuple[bytes, dict]:
     )
     m.add_sphere(pal["gold"], (0.0, chest_y + 0.02 * rs, sz_c + 0.146 * rs), (0.066 * rs, 0.066 * rs, 0.022 * rs), (J["Chest"], 0, 0, 0), segs_u=14, segs_v=8)
 
-    # Rider Sculpted Head + Phoenix-Winged Pheasant-Plume Helmet!
+    # Rider Sculpted Head + Phoenix-Winged Pheasant-Plume Helmet + Twin Cavalry Back Pennants (双面靠旗)!
     m.sculpt_human_head(pal["face"], head_y, neck_y, rs, female=False)
     add_headgear(m, "n", color, head_y, rs, pal)
+    m.add_general_back_flags(pal["accent"], pal["gold"], (0.0, chest_y + 0.02 * rs, sz_c), rs * 0.92, J["Chest"], count=2)
 
     # Flowing Rider Cape streaming behind saddle
     c_rows = []
@@ -1543,6 +1588,102 @@ def build_humanoid_animations(piece: str, color: str, wp: dict, s: float) -> lis
         },
     ))
 
+    # 12. Ready (Tense martial duel stance: weapon raised forward, shield angled, athletic knees bent!)
+    clips.append(clip(
+        "Ready",
+        rot={
+            "Hips": [(0.0, 0.04, 0.34, 0.0), (0.6, 0.04, 0.30, 0.0), (1.2, 0.04, 0.34, 0.0)],
+            "Spine": [(0.0, 0.12, -0.18, 0.0), (0.6, 0.10, -0.15, 0.0), (1.2, 0.12, -0.18, 0.0)],
+            "Head": [(0.0, -0.08, -0.18, 0.0), (1.2, -0.08, -0.18, 0.0)],
+            "ShoulderR": [(0.0, -0.68, 0.18, -0.34), (0.6, -0.74, 0.18, -0.36), (1.2, -0.68, 0.18, -0.34)],
+            "ForearmR": [(0.0, -0.82, 0.0, 0.15), (1.2, -0.82, 0.0, 0.15)],
+            "Weapon": [(0.0, 0.65, -0.12, -0.38), (0.6, 0.60, -0.12, -0.35), (1.2, 0.65, -0.12, -0.38)],
+            "ShoulderL": [(0.0, -0.85, -0.38, 0.22), (1.2, -0.85, -0.38, 0.22)],
+            "ForearmL": [(0.0, -0.88, 0.0, -0.32), (1.2, -0.88, 0.0, -0.32)],
+            "ThighL": [(0.0, -0.34, -0.08, 0.06), (1.2, -0.34, -0.08, 0.06)],
+            "ShinL": [(0.0, 0.44, 0.0, 0.0), (1.2, 0.44, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.24, 0.08, -0.06), (1.2, 0.24, 0.08, -0.06)],
+            "ShinR": [(0.0, 0.32, 0.0, 0.0), (1.2, 0.32, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.26, 0.0, 0.04), (0.6, 0.36, 0.0, -0.04), (1.2, 0.26, 0.0, 0.04)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.08 * s, 0.0), (0.6, 0.0, hip_y - 0.10 * s, 0.0), (1.2, 0.0, hip_y - 0.08 * s, 0.0)]},
+    ))
+
+    # 13. Thrust (Explosive Spear / Jian forward martial lunge — coiled pull-back -> piercing drive!)
+    clips.append(clip(
+        "Thrust",
+        rot={
+            "Hips": [(0.0, 0.0, 0.24, 0.0), (0.24, -0.05, -0.62, 0.0), (0.40, 0.14, 0.44, 0.0), (0.66, 0.0, 0.24, 0.0)],
+            "Spine": [(0.0, 0.06, 0.0, 0.0), (0.24, -0.10, -0.32, 0.0), (0.40, 0.28, 0.34, 0.0), (0.66, 0.06, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.52, 0.0, -0.25), (0.24, 0.58, 0.22, -0.40), (0.40, -1.35, -0.12, -0.08), (0.66, -0.52, 0.0, -0.25)],
+            "ForearmR": [(0.0, -0.65, 0.0, 0.0), (0.24, -1.12, 0.0, 0.0), (0.40, -0.06, 0.0, 0.0), (0.66, -0.65, 0.0, 0.0)],
+            "Weapon": [(0.0, 0.52, 0.0, -0.18), (0.24, 0.92, 0.0, -0.06), (0.40, 1.56, 0.0, 0.04), (0.66, 0.52, 0.0, -0.18)],
+            "ShoulderL": [(0.0, -0.78, -0.35, 0.20), (0.24, -0.95, -0.45, 0.18), (0.40, 0.25, 0.22, 0.48), (0.66, -0.78, -0.35, 0.20)],
+            "ThighL": [(0.0, -0.22, 0.0, 0.0), (0.24, 0.10, 0.0, 0.0), (0.40, -0.56, 0.0, 0.06), (0.66, -0.22, 0.0, 0.0)],
+            "ShinL": [(0.0, 0.28, 0.0, 0.0), (0.40, 0.62, 0.0, 0.0), (0.66, 0.28, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.16, 0.0, 0.0), (0.24, -0.24, 0.0, 0.0), (0.40, 0.48, 0.0, -0.06), (0.66, 0.16, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.20, 0.0, 0.0), (0.42, 0.85, 0.22, 0.0), (0.66, 0.22, 0.0, 0.0)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.04 * s, 0.0), (0.24, 0.0, hip_y - 0.08 * s, -0.12 * s), (0.40, 0.0, hip_y - 0.15 * s, 0.22 * s), (0.66, 0.0, hip_y - 0.04 * s, 0.0)]},
+    ))
+
+    # 14. SpinSlash (360-degree Wuxia Hurricane Spin Cleave — iconic Female Marshal & Emperor move!)
+    clips.append(clip(
+        "SpinSlash",
+        rot={
+            "Hips": [
+                (0.0, 0.0, 0.30, 0.0),
+                (0.16, 0.0, -1.55, 0.0),
+                (0.32, 0.0, -3.14, 0.0),
+                (0.48, 0.0, -4.85, 0.0),
+                (0.64, 0.0, -6.10, 0.0),
+            ],
+            "Spine": [(0.0, 0.06, 0.18, 0.0), (0.32, 0.22, -0.24, 0.0), (0.64, 0.04, 0.12, 0.0)],
+            "ShoulderR": [(0.0, -0.42, 0.25, -0.48), (0.22, -0.25, -0.20, -1.25), (0.48, -0.30, -0.25, -1.12), (0.64, *r_sh_idle)],
+            "ForearmR": [(0.0, -0.55, 0.0, 0.0), (0.22, -0.10, 0.0, 0.0), (0.48, -0.16, 0.0, 0.0), (0.64, *r_fa_idle)],
+            "Weapon": [(0.0, 0.65, 0.0, -0.40), (0.22, 1.38, 0.0, -0.18), (0.48, 1.32, 0.0, 0.20), (0.64, *wpn_idle)],
+            "ShoulderL": [(0.0, -0.50, -0.20, 0.20), (0.32, -0.22, 0.25, 1.05), (0.64, *l_sh_idle)],
+            "ThighL": [(0.0, -0.20, 0.0, 0.06), (0.32, -0.38, 0.0, 0.12), (0.64, -0.12, 0.0, 0.04)],
+            "ShinL": [(0.0, 0.26, 0.0, 0.0), (0.32, 0.48, 0.0, 0.0), (0.64, 0.16, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.22, 0.0, 0.0), (0.32, 0.96, 0.35, 0.0), (0.64, 0.20, 0.0, 0.0)],
+            "Cape2": [(0.0, 0.16, 0.0, 0.0), (0.32, 0.58, 0.28, 0.0), (0.64, 0.14, 0.0, 0.0)],
+            "Hair1": [(0.0, 0.10, 0.0, 0.0), (0.32, 0.72, 0.32, 0.0), (0.64, 0.12, 0.0, 0.0)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.05 * s, 0.0), (0.32, 0.0, hip_y - 0.11 * s, 0.08 * s), (0.64, 0.0, hip_y - 0.02 * s, 0.0)]},
+    ))
+
+    # 15. HeavySlam (Two-handed Skyward Raise & Leap -> Crushing Earth-Splitting Modao/Jian Slam!)
+    clips.append(clip(
+        "HeavySlam",
+        rot={
+            "Hips": [(0.0, 0.0, 0.14, 0.0), (0.28, -0.10, 0.18, 0.0), (0.46, 0.18, -0.12, 0.0), (0.66, 0.18, -0.12, 0.0), (0.88, 0.0, 0.14, 0.0)],
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.28, -0.26, 0.10, 0.0), (0.46, 0.38, -0.08, 0.0), (0.66, 0.34, -0.08, 0.0), (0.88, 0.04, 0.0, 0.0)],
+            "Chest": [(0.0, 0.02, 0.0, 0.0), (0.28, -0.24, 0.12, 0.0), (0.46, 0.32, -0.10, 0.0), (0.66, 0.28, -0.10, 0.0), (0.88, 0.02, 0.0, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.28, -2.42, 0.12, -0.20), (0.46, -0.52, -0.10, -0.14), (0.66, -0.46, -0.10, -0.14), (0.88, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.28, -0.48, 0.0, 0.15), (0.46, -0.16, 0.0, 0.0), (0.88, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (0.28, -0.35, 0.0, -0.10), (0.46, 1.38, 0.0, -0.06), (0.66, 1.35, 0.0, -0.06), (0.88, *wpn_idle)],
+            "ShoulderL": [(0.0, *l_sh_idle), (0.28, -2.18, -0.18, 0.22), (0.46, -0.58, -0.24, 0.22), (0.88, *l_sh_idle)],
+            "ThighL": [(0.0, -0.12, 0.0, 0.0), (0.28, -0.30, 0.0, 0.0), (0.46, -0.60, 0.0, 0.06), (0.66, -0.58, 0.0, 0.06), (0.88, -0.12, 0.0, 0.0)],
+            "ShinL": [(0.0, 0.16, 0.0, 0.0), (0.46, 0.72, 0.0, 0.0), (0.66, 0.68, 0.0, 0.0), (0.88, 0.16, 0.0, 0.0)],
+            "ThighR": [(0.0, 0.08, 0.0, 0.0), (0.46, 0.44, 0.0, -0.06), (0.88, 0.08, 0.0, 0.0)],
+            "Cape1": [(0.0, 0.12, 0.0, 0.0), (0.28, 0.22, 0.0, 0.0), (0.48, 0.92, 0.0, 0.0), (0.88, 0.14, 0.0, 0.0)],
+        },
+        pos={"Hips": [(0.0, 0.0, hip_y - 0.02 * s, 0.0), (0.28, 0.0, hip_y + 0.16 * s, -0.06 * s), (0.46, 0.0, hip_y - 0.18 * s, 0.16 * s), (0.66, 0.0, hip_y - 0.17 * s, 0.16 * s), (0.88, 0.0, hip_y - 0.02 * s, 0.0)]},
+    ))
+
+    # 16. Victory (Heroic post-duel weapon flourish & salute!)
+    clips.append(clip(
+        "Victory",
+        rot={
+            "Spine": [(0.0, 0.04, 0.0, 0.0), (0.35, -0.10, -0.15, 0.0), (0.80, -0.08, -0.12, 0.0), (1.10, 0.02, 0.0, 0.0)],
+            "Head": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.14, 0.12, 0.0), (1.10, 0.0, -0.16, 0.0)],
+            "ShoulderR": [(0.0, *r_sh_idle), (0.35, -2.15, -0.15, -0.45), (0.80, -2.05, -0.15, -0.42), (1.10, *r_sh_idle)],
+            "ForearmR": [(0.0, *r_fa_idle), (0.35, -0.18, 0.0, 0.0), (0.80, -0.18, 0.0, 0.0), (1.10, *r_fa_idle)],
+            "Weapon": [(0.0, *wpn_idle), (0.35, 0.12, 0.0, -0.08), (0.80, 0.15, 0.0, -0.08), (1.10, *wpn_idle)],
+            "Cape1": [(0.0, 0.14, 0.0, 0.0), (0.45, 0.45, 0.0, 0.0), (1.10, 0.14, 0.0, 0.0)],
+        },
+    ))
+
     return clips
 
 
@@ -1651,6 +1792,31 @@ def build_cavalry_animations(wp: dict, hs: float) -> list[dict]:
             "ShoulderR": [(0.0, -0.28, 0.0, -0.18), (1.0, -0.28, 0.0, -0.18)],
             "Weapon": [(0.0, 0.24, 0.0, -0.10), (1.0, 0.24, 0.0, -0.10)],
         },
+    ))
+    # Ready (Restless warhorse pawing marble with raised halberd!)
+    clips.append(clip(
+        "Ready",
+        rot={
+            "HorseNeck": [(0.0, -0.08, 0.0, 0.0), (0.5, 0.06, 0.05, 0.0), (1.0, -0.08, 0.0, 0.0)],
+            "H_FL_U": [(0.0, -0.15, 0.0, 0.0), (0.5, -0.68, 0.0, 0.0), (1.0, -0.15, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.25, 0.0, 0.0), (0.5, 0.92, 0.0, 0.0), (1.0, 0.25, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.65, 0.0, -0.32), (1.0, -0.65, 0.0, -0.32)],
+            "Weapon": [(0.0, 0.58, 0.0, -0.24), (1.0, 0.58, 0.0, -0.24)],
+        },
+    ))
+    # Victory (Majestic celebratory horse rear & skyward halberd salute!)
+    clips.append(clip(
+        "Victory",
+        rot={
+            "HorseBody": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.42, 0.0, 0.0), (0.78, -0.38, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
+            "H_FL_U": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.95, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
+            "H_FL_L": [(0.0, 0.0, 0.0, 0.0), (0.35, 1.25, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
+            "H_FR_U": [(0.0, 0.0, 0.0, 0.0), (0.35, -0.82, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
+            "H_FR_L": [(0.0, 0.0, 0.0, 0.0), (0.35, 1.15, 0.0, 0.0), (1.10, 0.0, 0.0, 0.0)],
+            "ShoulderR": [(0.0, -0.35, 0.0, -0.22), (0.35, -2.18, 0.0, -0.35), (0.78, -2.10, 0.0, -0.35), (1.10, -0.35, 0.0, -0.22)],
+            "Weapon": [(0.0, 0.30, 0.0, -0.12), (0.35, 0.15, 0.0, 0.0), (1.10, 0.30, 0.0, -0.12)],
+        },
+        pos={"HorseBody": [(0.0, 0.0, by, 0.0), (0.35, 0.0, by + 0.18 * hs, -0.06 * hs), (0.78, 0.0, by + 0.16 * hs, -0.06 * hs), (1.10, 0.0, by, 0.0)]},
     ))
     return clips
 

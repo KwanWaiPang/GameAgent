@@ -48,19 +48,35 @@ const SOLID_MATS = {
 
 const CLIP_ALIASES = {
   idle: ["idle"],
+  ready: ["ready", "defend", "idle"],
   walk: ["walk"],
   charge: ["charge", "run", "walk"],
   attack: ["attack1", "attack"],
   attack2: ["attack2", "attack1", "attack"],
+  thrust: ["thrust", "attack1"],
+  spinslash: ["spinslash", "attack2", "attack1"],
+  heavyslam: ["heavyslam", "attack2", "attack1"],
   cast: ["cast", "attack1"],
   defend: ["defend", "idle"],
   stagger: ["stagger", "hit"],
   fall: ["fall", "death"],
   kneel: ["kneel", "fall"],
+  victory: ["victory", "idle"],
   statue: ["statue", "idle"],
 };
 
-const ONE_SHOT_POSES = new Set(["attack", "attack2", "cast", "stagger", "fall", "kneel"]);
+const ONE_SHOT_POSES = new Set([
+  "attack",
+  "attack2",
+  "thrust",
+  "spinslash",
+  "heavyslam",
+  "cast",
+  "stagger",
+  "fall",
+  "kneel",
+  "victory",
+]);
 
 const cache = {
   ready: false,
@@ -498,6 +514,7 @@ export class WarriorPiece {
     this.activeAction = null;
     this.weaponTip = null;
     this.modelRoot = null;
+    this.animSpeedScale = 1.0;
 
     // Subtle soft ground contact shadow (living warriors stand directly on the polished jade board!)
     const shRad = type === "n" ? 0.66 : type === "k" || type === "q" || type === "r" ? 0.52 : 0.44;
@@ -650,10 +667,14 @@ export class WarriorPiece {
     return this.root.getWorldPosition(out).add(new THREE.Vector3(0, 1.35, 0));
   }
 
+  setAnimSpeed(scale) {
+    this.animSpeedScale = Math.max(0, scale);
+  }
+
   update(_time, dt) {
-    this.poseTime += dt;
+    this.poseTime += dt * this.animSpeedScale;
     if (this.mixer && this.pose !== "statue") {
-      this.mixer.update(dt);
+      this.mixer.update(dt * this.animSpeedScale);
     }
   }
 

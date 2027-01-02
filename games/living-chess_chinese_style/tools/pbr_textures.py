@@ -136,7 +136,7 @@ def save_pbr(out_dir: Path, name: str, w: int, h: int, alb: bytearray, mr: bytea
 #        Chin:          u = 0.5,           v = 0.78
 #        Hairline:      v < 0.34 in front, dipping down on sides & back (|u - 0.5| > 0.24)
 # ---------------------------------------------------------------------------
-def gen_face_texture(out_dir: Path, name: str, female: bool, dark_army: bool, size: int = 384):
+def gen_face_texture(out_dir: Path, name: str, female: bool, dark_army: bool, size: int = 512):
     alb = bytearray(size * size * 3)
     mr = bytearray(size * size * 3)
     hf = [0.5] * (size * size)
@@ -171,13 +171,23 @@ def gen_face_texture(out_dir: Path, name: str, female: bool, dark_army: bool, si
             metal = 0.0
             hval = 0.5 + pore * 0.008
 
-            # Subtle natural blush on cheekbones & nose bridge warmth
-            cheek_d = math.hypot((adu - 0.115) / 0.065, (v - 0.585) / 0.055)
+            # Subtle natural subsurface warmth on cheekbones, nose tip, jawline contour & temple depth
+            cheek_d = math.hypot((adu - 0.115) / 0.068, (v - 0.582) / 0.058)
             cheek = max(0.0, 1.0 - cheek_d)
-            blush_str = 18.0 if female else 9.0
+            blush_str = 20.0 if female else 10.0
             r += cheek * blush_str
-            g -= cheek * (blush_str * 0.25)
-            b -= cheek * (blush_str * 0.15)
+            g -= cheek * (blush_str * 0.24)
+            b -= cheek * (blush_str * 0.14)
+            # Subtle sculptural contour shading along temples & lower jaw edges (adds real 3D portrait depth!)
+            temple_sh = smoothstep(0.14, 0.23, adu) * smoothstep(0.32, 0.52, v) * smoothstep(0.84, 0.65, v)
+            r *= (1.0 - temple_sh * 0.14)
+            g *= (1.0 - temple_sh * 0.16)
+            b *= (1.0 - temple_sh * 0.15)
+            # Subtle heroic nasolabial & brow-center definition
+            glabella = math.exp(-((adu / 0.018) ** 2) - (((v - 0.458) / 0.024) ** 2))
+            r *= (1.0 - glabella * (0.04 if female else 0.11))
+            g *= (1.0 - glabella * (0.05 if female else 0.12))
+            b *= (1.0 - glabella * (0.05 if female else 0.12))
 
             # Soft ambient occlusion in eye sockets (orbital hollow)
             sock_d = math.hypot((adu - 0.072) / 0.048, (v - 0.492) / 0.038)
@@ -860,13 +870,13 @@ def gen_wood_leather_terracotta(out_dir: Path, size: int = 256):
 def generate_all_textures(out_dir: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
     print(f"[Textures] Generating high-res PBR textures into {out_dir} ...")
-    gen_face_texture(out_dir, "face_m_w", female=False, dark_army=False, size=384)
-    gen_face_texture(out_dir, "face_f_w", female=True, dark_army=False, size=384)
-    gen_face_texture(out_dir, "face_m_b", female=False, dark_army=True, size=384)
-    gen_face_texture(out_dir, "face_f_b", female=True, dark_army=True, size=384)
+    gen_face_texture(out_dir, "face_m_w", female=False, dark_army=False, size=512)
+    gen_face_texture(out_dir, "face_f_w", female=True, dark_army=False, size=512)
+    gen_face_texture(out_dir, "face_m_b", female=False, dark_army=True, size=512)
+    gen_face_texture(out_dir, "face_f_b", female=True, dark_army=True, size=512)
 
-    gen_lamellar_armor(out_dir, "armor_w", dark=False, size=384)
-    gen_lamellar_armor(out_dir, "armor_b", dark=True, size=384)
+    gen_lamellar_armor(out_dir, "armor_w", dark=False, size=512)
+    gen_lamellar_armor(out_dir, "armor_b", dark=True, size=512)
     gen_forged_plate(out_dir, "ivory_plate", dark=False, size=256)
     gen_forged_plate(out_dir, "obsidian_plate", dark=True, size=256)
 

@@ -134,6 +134,10 @@ export class ChinesePassScene {
     this.brazierLights = [];
     this.banners = [];
     this.mistClouds = [];
+    this.warDrums = [];
+    this.lanterns = [];
+    this.beaconSmoke = [];
+    this.sentinelClones = [];
     this.squareMeshes = new Map();
     this.highlightMeshes = new Map();
     this.statueGroup = new THREE.Group();
@@ -155,6 +159,7 @@ export class ChinesePassScene {
     this.buildSkyAndMountains();
     this.buildFortressTerrace();
     this.buildWatchtowersAndWall();
+    this.buildChineseMilitaryProps();
     this.buildBoard();
     this.buildParticles();
 
@@ -521,6 +526,259 @@ export class ChinesePassScene {
       seg.position.set(midX, -0.8, midZ);
       seg.rotation.y = ang;
       this.scene.add(seg);
+    }
+
+    // Distant Great Wall Beacon Signal Towers (边关烽火台 + 狼烟烽火) on misty mountain ridges!
+    for (const [bx, by, bz] of [[-32, 3.5, -34], [34, 4.2, -32]]) {
+      const bGrp = new THREE.Group();
+      bGrp.position.set(bx, by, bz);
+      this.scene.add(bGrp);
+      const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 4.5, 4), stoneMat);
+      tower.rotation.y = Math.PI / 4;
+      tower.position.y = 2.2;
+      bGrp.add(tower);
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.95, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xff7824, fog: false })
+      );
+      glow.position.y = 4.9;
+      bGrp.add(glow);
+      // Rising wolf-smoke beacon puffs (狼烟)
+      for (let i = 0; i < 4; i++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.9 + i * 0.35, 8, 6),
+          new THREE.MeshBasicMaterial({ color: 0x3b4252, transparent: true, opacity: 0.28 - i * 0.05, depthWrite: false })
+        );
+        puff.position.set(0, 6.2 + i * 2.1, 0);
+        bGrp.add(puff);
+        this.beaconSmoke.push({ mesh: puff, baseY: 6.2 + i * 2.1, idx: i, seed: bx + i });
+      }
+    }
+  }
+
+  // Authentic Ancient Chinese Military Courtyard Props:
+  // Ox-Hide War Drums (牛皮大战鼓台), Weapon Racks (兵器架), & Swaying Fortress Lanterns (城楼赤金战灯)!
+  buildChineseMilitaryProps() {
+    const lacquerMat = new THREE.MeshPhysicalMaterial({
+      color: 0x6b1412,
+      roughness: 0.34,
+      metalness: 0.14,
+      clearcoat: 0.55,
+      envMapIntensity: 1.2,
+    });
+    const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x331c13, roughness: 0.72, metalness: 0.08 });
+    const bronzeMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd2a44c,
+      roughness: 0.26,
+      metalness: 0.88,
+      clearcoat: 0.35,
+      envMapIntensity: 1.6,
+    });
+    const steelMat = new THREE.MeshPhysicalMaterial({ color: 0xdce4ec, roughness: 0.16, metalness: 0.94, envMapIntensity: 1.8 });
+    const tasselMat = new THREE.MeshStandardMaterial({ color: 0xc22820, roughness: 0.65, metalness: 0.05 });
+
+    // Painted ox-hide war drumhead texture with golden imperial dragon-swirl motif
+    const drumCanvas = document.createElement("canvas");
+    drumCanvas.width = drumCanvas.height = 256;
+    const dg = drumCanvas.getContext("2d");
+    const radG = dg.createRadialGradient(128, 128, 16, 128, 128, 124);
+    radG.addColorStop(0, "#ead9b4");
+    radG.addColorStop(0.75, "#ccb07c");
+    radG.addColorStop(1, "#8d6d40");
+    dg.fillStyle = radG;
+    dg.fillRect(0, 0, 256, 256);
+    dg.strokeStyle = "#8a1e18";
+    dg.lineWidth = 8;
+    dg.beginPath();
+    dg.arc(128, 128, 102, 0, Math.PI * 2);
+    dg.stroke();
+    dg.lineWidth = 4;
+    dg.beginPath();
+    dg.arc(128, 128, 62, 0, Math.PI * 2);
+    dg.stroke();
+    dg.fillStyle = "#7c1814";
+    dg.font = '700 84px "ZCOOL XiaoWei", "Noto Serif SC", serif';
+    dg.textAlign = "center";
+    dg.textBaseline = "middle";
+    dg.fillText("戰", 128, 132);
+    const drumHeadTex = new THREE.CanvasTexture(drumCanvas);
+    drumHeadTex.colorSpace = THREE.SRGBColorSpace;
+    const drumHeadMat = new THREE.MeshStandardMaterial({ map: drumHeadTex, roughness: 0.72, metalness: 0.05 });
+
+    // Barrel drum body profile
+    const barrelPts = [
+      new THREE.Vector2(0.56, -0.42),
+      new THREE.Vector2(0.68, -0.22),
+      new THREE.Vector2(0.72, 0.0),
+      new THREE.Vector2(0.68, 0.22),
+      new THREE.Vector2(0.56, 0.42),
+    ];
+    const barrelGeo = new THREE.LatheGeometry(barrelPts, 20);
+    const headGeo = new THREE.CircleGeometry(0.56, 20);
+
+    // 1. Four Imperial War Drums on Carved Lacquer Trestles (四方点将大战鼓!)
+    const drumCoords = [
+      [-6.8, -9.1, 0.22],
+      [6.8, -9.1, -0.22],
+      [-6.8, 9.1, Math.PI - 0.22],
+      [6.8, 9.1, Math.PI + 0.22],
+    ];
+    for (const [dx, dz, rotY] of drumCoords) {
+      const grp = new THREE.Group();
+      grp.position.set(dx, -0.22, dz);
+      grp.rotation.y = rotY;
+      this.scene.add(grp);
+
+      // Carved lacquer wooden trestle frame
+      for (const sx of [-0.62, 0.62]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.85, 0.14), darkWoodMat);
+        post.position.set(sx, 0.92, 0);
+        post.castShadow = true;
+        grp.add(post);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.95), darkWoodMat);
+        foot.position.set(sx, 0.07, 0);
+        grp.add(foot);
+      }
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 0.14), lacquerMat);
+      cross.position.set(0, 1.82, 0);
+      grp.add(cross);
+
+      // Drum body assembly (pulses when audio war drums strike!)
+      const drumPivot = new THREE.Group();
+      drumPivot.position.set(0, 1.18, 0);
+      drumPivot.rotation.x = Math.PI / 2;
+      grp.add(drumPivot);
+
+      const body = new THREE.Mesh(barrelGeo, lacquerMat);
+      body.castShadow = true;
+      drumPivot.add(body);
+      for (const [hy, rotX] of [[0.42, -Math.PI / 2], [-0.42, Math.PI / 2]]) {
+        const hd = new THREE.Mesh(headGeo, drumHeadMat);
+        hd.position.y = hy;
+        hd.rotation.x = rotX;
+        drumPivot.add(hd);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.032, 8, 20), bronzeMat);
+        rim.position.y = hy;
+        rim.rotation.x = Math.PI / 2;
+        drumPivot.add(rim);
+      }
+      this.warDrums.push({ pivot: drumPivot, pulse: 0 });
+    }
+
+    // 2. Two Traditional Ancient Chinese Weapon Racks (营门兵器架: 红缨枪 + 方天戟 + 团牌)
+    for (const [rx, ryRot] of [[-10.45, Math.PI / 2], [10.45, -Math.PI / 2]]) {
+      const rack = new THREE.Group();
+      rack.position.set(rx, -0.22, 0);
+      rack.rotation.y = ryRot;
+      this.scene.add(rack);
+
+      for (const px of [-1.25, 1.25]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.65, 0.11), darkWoodMat);
+        post.position.set(px, 0.82, 0);
+        rack.add(post);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.68), darkWoodMat);
+        base.position.set(px, 0.06, 0);
+        rack.add(base);
+      }
+      for (const by of [0.42, 1.38]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.09, 0.08), lacquerMat);
+        bar.position.set(0, by, 0);
+        rack.add(bar);
+      }
+      // 5 arrayed spears & halberds resting upright on the rack
+      for (let i = -2; i <= 2; i++) {
+        const sx = i * 0.48;
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.026, 2.75, 6), darkWoodMat);
+        shaft.position.set(sx, 1.42, 0.06);
+        shaft.rotation.x = -0.08;
+        rack.add(shaft);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.36, 4), steelMat);
+        tip.position.set(sx, 2.94, -0.05);
+        rack.add(tip);
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.16, 8), tasselMat);
+        tuft.rotation.x = Math.PI;
+        tuft.position.set(sx, 2.72, -0.03);
+        rack.add(tuft);
+      }
+    }
+
+    // 3. Eight Hanging Swaying Chinese Fortress War Lanterns (城楼赤金战灯)
+    const lanternMat = new THREE.MeshBasicMaterial({ color: 0xffa644 });
+    const lanternRedMat = new THREE.MeshStandardMaterial({
+      color: 0xb82218,
+      emissive: 0xd94218,
+      emissiveIntensity: 0.95,
+      roughness: 0.45,
+    });
+    const lanternCoords = [
+      [-4.2, -9.9], [4.2, -9.9], [-4.2, 9.9], [4.2, 9.9],
+      [-10.9, -2.5], [-10.9, 2.5], [10.9, -2.5], [10.9, 2.5],
+    ];
+    for (const [lx, lz] of lanternCoords) {
+      const post = new THREE.Group();
+      post.position.set(lx, 1.2, lz);
+      this.scene.add(post);
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.15, 6), darkWoodMat);
+      pole.position.y = 1.05;
+      post.add(pole);
+
+      // Hanging lantern pivot that sways smoothly in the mountain wind!
+      const swing = new THREE.Group();
+      swing.position.set(0, 2.08, 0);
+      post.add(swing);
+
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.44, 6), lanternRedMat);
+      body.position.y = -0.34;
+      swing.add(body);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lanternMat);
+      core.position.y = -0.34;
+      swing.add(core);
+      const capTop = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.14, 6), bronzeMat);
+      capTop.position.y = -0.10;
+      swing.add(capTop);
+      const capBot = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.14, 0.06, 6), bronzeMat);
+      capBot.position.y = -0.58;
+      swing.add(capBot);
+      const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.055, 0.24, 6), tasselMat);
+      tassel.position.y = -0.74;
+      swing.add(tassel);
+
+      this.lanterns.push({ pivot: swing, seed: lx * 0.6 + lz * 0.4 });
+    }
+  }
+
+  // Place 4 monumental sculpted Qin Terracotta Sentinel Guardians along the outer fortress battlements (matching preview.jpg!)
+  populateGuardSentinels(WarriorClass) {
+    if (this.sentinelClones.length) return;
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x524c44, roughness: 0.92, metalness: 0.05 });
+    const specs = [
+      ["r", "w", -10.1, -6.9, 0.6],
+      ["r", "b", 10.1, -6.9, -0.6],
+      ["p", "w", -10.1, 6.9, Math.PI - 0.6],
+      ["p", "b", 10.1, 6.9, Math.PI + 0.6],
+    ];
+    for (const [type, col, x, z, ry] of specs) {
+      const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.48, 1.15), stoneMat);
+      plinth.position.set(x, -0.02, z);
+      plinth.castShadow = true;
+      plinth.receiveShadow = true;
+      this.scene.add(plinth);
+
+      const temp = new WarriorClass(type, col, null);
+      const statue = temp.toStatueClone();
+      temp.dispose?.();
+      statue.root.position.set(x, 0.22, z);
+      statue.root.rotation.y = ry;
+      statue.root.scale.setScalar(1.06);
+      this.scene.add(statue.root);
+      this.sentinelClones.push(statue);
+    }
+  }
+
+  pulseWarDrums(power = 0.7) {
+    for (const d of this.warDrums) {
+      d.pulse = Math.max(d.pulse, Math.min(1, power));
     }
   }
 
@@ -1028,6 +1286,28 @@ export class ChinesePassScene {
     // Gentle drift of moonlit clouds
     for (const c of this.mistClouds) {
       c.mesh.position.x = c.baseX + Math.sin(time * 0.08 + c.seed) * 2.8;
+    }
+
+    // Swaying fortress lanterns & rising beacon tower wolf-smoke (狼烟)
+    for (const l of this.lanterns) {
+      l.pivot.rotation.z = Math.sin(time * 2.1 + l.seed) * 0.09;
+      l.pivot.rotation.x = Math.cos(time * 1.7 + l.seed) * 0.06;
+    }
+    for (const s of this.beaconSmoke) {
+      const cyc = ((time * 0.35 + s.idx * 0.25) % 1.0);
+      s.mesh.position.y = 5.4 + cyc * 9.5;
+      s.mesh.position.x = Math.sin(time * 0.7 + s.seed) * (0.6 + cyc * 1.8);
+      s.mesh.scale.setScalar(0.75 + cyc * 1.35);
+    }
+    // Resonating 3D fortress war drums on drum beats!
+    for (const d of this.warDrums) {
+      if (d.pulse > 0.005) {
+        const sc = 1 + d.pulse * 0.11;
+        d.pivot.scale.set(sc, 1 + d.pulse * 0.05, sc);
+        d.pulse *= Math.exp(-14 * dt);
+      } else {
+        d.pivot.scale.set(1, 1, 1);
+      }
     }
 
     // Gently rising golden embers

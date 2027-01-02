@@ -284,6 +284,44 @@ export class DuelDirector {
     }
   }
 
+  // Brief visceral impact freeze-frame (hitstop) used on heavy clashes & finishing blows
+  async hitstop(pieces, sec, runToken) {
+    for (const p of pieces) p?.setAnimSpeed?.(0.06);
+    await this.wait(sec, runToken);
+    for (const p of pieces) p?.setAnimSpeed?.(1.0);
+  }
+
+  // Smoothly slide a piece along a short combat lunge or knockback vector
+  async slidePiece(piece, deltaVec, duration, runToken) {
+    const start = piece.root.position.clone();
+    const end = start.clone().add(deltaVec);
+    await this.animate(duration, (t) => {
+      const e = 1 - Math.pow(1 - t, 3);
+      piece.root.position.lerpVectors(start, end, e);
+    }, runToken);
+  }
+
+  // Spawn 6 orbiting glowing Taoist Bagua Talisman strips (八卦符箓) for Strategist spell!
+  spawnTalismanSwarm(center, colorHex, count = 6) {
+    const strips = [];
+    const geo = new THREE.PlaneGeometry(0.16, 0.44);
+    for (let i = 0; i < count; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const m = this.track(new THREE.Mesh(geo, mat));
+      const a = (i / count) * Math.PI * 2;
+      m.position.set(center.x + Math.cos(a) * 0.95, 0.75 + (i % 2) * 0.35, center.z + Math.sin(a) * 0.95);
+      strips.push({ mesh: m, a });
+    }
+    return strips;
+  }
+
   // Smoothly turn + march (or cavalry leap) a piece from its current position to targetVec
   async movePieceTo(piece, targetVec, runToken, { jump = false, speed = 4.8 } = {}) {
     const startPos = piece.root.position.clone();
@@ -300,17 +338,18 @@ export class DuelDirector {
     if (runToken.cancelled) return false;
 
     piece.setPose(jump ? "charge" : "walk");
+    const isHeavy = piece.type === "r" || piece.type === "k";
     const dur = Math.max(0.32, Math.min(0.95, dist / speed));
     let lastStep = 0;
     await this.animate(dur, (t, el) => {
       const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       piece.root.position.lerpVectors(startPos, targetVec, e);
       if (jump) {
-        piece.root.position.y = Math.sin(t * Math.PI) * 1.45;
+        piece.root.position.y = Math.sin(t * Math.PI) * 1.48;
       }
-      if (el - lastStep > (jump ? 0.16 : 0.22)) {
+      if (el - lastStep > (jump ? 0.17 : 0.23)) {
         lastStep = el;
-        audio.playStep(jump);
+        audio.playStep(jump, isHeavy);
       }
     }, runToken);
 
@@ -364,9 +403,10 @@ export class DuelDirector {
     this.activeRun = null;
   }
 
-  // Dramatic 3D Duel on Capture!
-  // Attacker fights Defender (melee clash OR Strategist Bagua spell);
-  // Defender falls, petrifies to terracotta stone, and stands in the Fallen Statues gallery beside the board.
+  // Dramatic Archetype-Specific 3D Martial Arts Duel on Capture!
+  // Unique choreography per piece (Pawn shield-bash + spear-thrust, Cavalry rearing halberd slam,
+  // Strategist floating Bagua talisman array, Rook shield-ram + overhead Modao earth-splitter,
+  // Queen blade-lock standoff + 360° Wuxia spinning cleave, King dragon-authority slash).
   async playDuel(attacker, defender, destSq, { closeUps = true, onShowSkip = null, onHideSkip = null } = {}) {
     const runToken = { cancelled: false };
     this.activeRun = runToken;
@@ -375,7 +415,12 @@ export class DuelDirector {
     const attStart = attacker.root.position.clone();
     const isSpell = attacker.type === "b";
     const isKnight = attacker.type === "n";
-    const isHeavyDuel = ["q", "r", "k", "n"].includes(attacker.type) || ["q", "r", "k"].includes(defender.type);
+    const isQueen = attacker.type === "q";
+    const isRook = attacker.type === "r";
+    const isKing = attacker.type === "k";
+    const isPawn = attacker.type === "p";
+    const isHeavy = isRook || isKing || isKnight;
+    const isNobleDuel = isQueen || isKing || isRook || isKnight || ["q", "k", "r"].includes(defender.type);
 
     const dir = new THREE.Vector3().subVectors(defPos, attStart);
     const flatDist = Math.hypot(dir.x, dir.z) || 1;
@@ -385,173 +430,299 @@ export class DuelDirector {
     const attYaw = Math.atan2(dir.x, dir.z);
     const defYaw = Math.atan2(-dir.x, -dir.z);
     const sidePerp = new THREE.Vector3(-dir.z, 0, dir.x);
+    const slashCol = attacker.color === "w" ? 0xffe494 : 0xff5a34;
+    const defSlashCol = defender.color === "w" ? 0xffe494 : 0xff5a34;
 
     onShowSkip?.();
-
-    // Frame cinematic eye-level hero close-up camera beside the duel (matching preview.jpg!)
-    if (closeUps) {
-      const mid = isSpell
-        ? attStart.clone().lerp(defPos, 0.56)
-        : defPos.clone().addScaledVector(dir, -0.68);
-      const camSide = sidePerp.clone().multiplyScalar(3.55);
-      const camPos = mid.clone().add(camSide).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(dir, -0.9);
-      camPos.x = THREE.MathUtils.clamp(camPos.x, -9.8, 9.8);
-      camPos.z = THREE.MathUtils.clamp(camPos.z, -9.2, 9.2);
-      this.passScene.moveCameraTo(camPos, mid.clone().add(new THREE.Vector3(0, 1.18, 0)), 0.52);
+    audio.setIntensity("duel");
+    if (isNobleDuel) {
+      audio.playWarHorn(attacker.color === "w" ? 130.8 : 110.0, 1.05, 0.16);
     }
 
+    // Helper to frame low cinematic duel camera with smooth lateral/orbit angle
+    const frameDuelCam = (angleOffset = 0, radius = 3.55, height = 1.82, dur = 0.55) => {
+      if (!closeUps) return;
+      const mid = isSpell
+        ? attStart.clone().lerp(defPos, 0.56)
+        : defPos.clone().addScaledVector(dir, -0.64);
+      const ca = Math.cos(angleOffset);
+      const sa = Math.sin(angleOffset);
+      const camDir = sidePerp.clone().multiplyScalar(ca).addScaledVector(dir, -0.26 + sa);
+      camDir.normalize();
+      const camPos = mid.clone().addScaledVector(camDir, radius).add(new THREE.Vector3(0, height, 0));
+      camPos.x = THREE.MathUtils.clamp(camPos.x, -9.8, 9.8);
+      camPos.z = THREE.MathUtils.clamp(camPos.z, -9.2, 9.2);
+      this.passScene.moveCameraTo(camPos, mid.clone().add(new THREE.Vector3(0, 1.18, 0)), dur);
+    };
+
+    frameDuelCam(0, 3.65, 1.9, 0.52);
+
     if (isSpell) {
-      // === STRATEGIST BAGUA SPELL DUEL (羽士八卦符阵) ===
+      // === STRATEGIST BAGUA TALISMAN FORMATION DUEL (羽士八卦奇阵) ===
       await Promise.all([
         this.faceYaw(attacker, attYaw, 0.22, runToken),
         this.faceYaw(defender, defYaw, 0.22, runToken),
       ]);
+      if (!runToken.cancelled) {
+        attacker.setPose("ready");
+        defender.setPose("ready");
+        audio.playDrawBlade(0.2);
+        await this.wait(0.25, runToken);
+      }
       if (!runToken.cancelled) {
         attacker.setPose("cast");
         defender.setPose("defend");
         audio.playSpell();
 
         const isW = attacker.color === "w";
-        const ring = this.spawnBaguaRing(defPos, isW ? this.baguaGoldTex : this.baguaRedTex, 1.15);
-        const pillar = this.spawnLightPillar(defPos, isW ? 0xffdd88 : 0xff4a34, 0.58, 7.5);
-        const fxCol = isW ? 0xffd578 : 0xff4b36;
+        const fxCol = isW ? 0xffe084 : 0xff4b32;
+        const ring = this.spawnBaguaRing(defPos, isW ? this.baguaGoldTex : this.baguaRedTex, 1.32);
+        const pillar = this.spawnLightPillar(defPos, fxCol, 0.64, 8.2);
+        const talismans = this.spawnTalismanSwarm(defPos, fxCol, 6);
         this.passScene.fxLight.color.setHex(fxCol);
         this.passScene.fxLight.position.set(defPos.x, 2.2, defPos.z);
 
-        // Energy bolt from staff tip to target
         const staffPos = attacker.getWeaponWorldPosition();
         const orb = this.track(
-          new THREE.Mesh(
-            new THREE.SphereGeometry(0.16, 12, 10),
-            new THREE.MeshBasicMaterial({ color: fxCol })
-          )
+          new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 10), new THREE.MeshBasicMaterial({ color: fxCol }))
         );
         orb.position.copy(staffPos);
+        frameDuelCam(0.45, 3.4, 1.7, 0.7);
 
-        await this.animate(0.55, (t) => {
-          ring.material.opacity = t * 0.92;
-          ring.rotation.z = t * 2.2;
-          orb.position.lerpVectors(staffPos, defPos.clone().add(new THREE.Vector3(0, 1.2, 0)), t);
-          this.passScene.fxLight.intensity = t * 14;
+        await this.animate(0.68, (t) => {
+          ring.material.opacity = Math.min(1, t * 1.5) * 0.94;
+          ring.rotation.z = t * 2.8;
+          // Curved ascending energy bolt from Bagua staff tip!
+          orb.position.lerpVectors(staffPos, defPos.clone().add(new THREE.Vector3(0, 1.25, 0)), t);
+          orb.position.y += Math.sin(t * Math.PI) * 0.75;
+          for (const tl of talismans) {
+            const ang = tl.a + t * 5.2;
+            const r = 1.05 - t * 0.28;
+            tl.mesh.position.set(defPos.x + Math.cos(ang) * r, 0.6 + t * 1.05 + Math.sin(ang * 2) * 0.18, defPos.z + Math.sin(ang) * r);
+            tl.mesh.lookAt(defPos.x, tl.mesh.position.y, defPos.z);
+          }
+          this.passScene.fxLight.intensity = t * 18;
         }, runToken);
         this.untrack(orb);
 
         if (!runToken.cancelled) {
           audio.playStone(false);
-          this.passScene.addShake(0.16);
-          this.spawnSparks(defPos.clone().add(new THREE.Vector3(0, 1.1, 0)), fxCol, 34, 4.8);
-          this.spawnDust(defPos, isW ? 0xd9cfa8 : 0x7a5c54, 16);
+          this.passScene.addShake(0.2);
+          this.spawnSparks(defPos.clone().add(new THREE.Vector3(0, 1.2, 0)), fxCol, 42, 5.4);
+          this.spawnShockwave(defPos, fxCol, 2.0);
+          this.spawnDust(defPos, isW ? 0xd9cfa8 : 0x7a5c54, 18);
           defender.setPose("stagger");
 
-          await this.animate(0.85, (t) => {
-            ring.rotation.z += 0.05;
-            ring.material.opacity = (1 - t) * 0.92;
-            pillar.material.opacity = Math.sin(t * Math.PI) * 0.62;
-            pillar.scale.x = pillar.scale.z = 1 + t * 0.35;
-            defender.petrify(Math.min(1, t * 1.4));
-            defender.root.position.y = Math.sin(t * Math.PI) * 0.25;
-            this.passScene.fxLight.intensity = (1 - t) * 18;
+          await this.animate(0.95, (t) => {
+            ring.rotation.z += 0.06;
+            ring.material.opacity = (1 - t) * 0.94;
+            pillar.material.opacity = Math.sin(t * Math.PI) * 0.68;
+            pillar.scale.x = pillar.scale.z = 1 + t * 0.4;
+            for (const tl of talismans) {
+              tl.mesh.position.y += 0.03;
+              tl.mesh.material.opacity = (1 - t) * 0.85;
+            }
+            defender.petrify(Math.min(1, t * 1.35));
+            defender.root.position.y = Math.sin(t * Math.PI) * 0.34;
+            this.passScene.fxLight.intensity = (1 - t) * 20;
           }, runToken);
-
-          this.untrack(ring);
-          this.untrack(pillar);
         }
 
         if (!runToken.cancelled) {
           defender.setPose("fall");
-          await this.wait(0.35, runToken);
+          audio.playBodyFall(false);
+          await this.wait(0.42, runToken);
           defender.root.visible = false;
           this.passScene.addFallenStatue(defender);
-          await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 5.5 });
+          await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 5.4 });
         }
       }
     } else {
-      // === MELEE / CAVALRY DUEL (阵前兵器单挑) ===
-      const duelSpot = flatDist > 1.35 ? defPos.clone().addScaledVector(dir, -1.25) : attStart.clone();
+      // === MELEE / CAVALRY MARTIAL ARTS DUEL (阵前兵器绝技交锋) ===
+      const duelSpacing = isKnight ? 1.48 : 1.28;
+      const duelSpot = flatDist > duelSpacing + 0.15 ? defPos.clone().addScaledVector(dir, -duelSpacing) : attStart.clone();
+      if (isKnight) audio.playHorseNeigh();
+
       await Promise.all([
-        this.movePieceTo(attacker, duelSpot, runToken, { jump: isKnight, speed: isKnight ? 5.8 : 4.8 }),
+        this.movePieceTo(attacker, duelSpot, runToken, { jump: isKnight, speed: isKnight ? 6.0 : 5.0 }),
         this.faceYaw(defender, defYaw, 0.28, runToken),
       ]);
 
+      // Stage 1: Standoff & Weapon Unsheathe (亮兵对峙!)
       if (!runToken.cancelled) {
         await this.faceYaw(attacker, attYaw, 0.14, runToken);
-        defender.setPose("defend");
+        attacker.setPose("ready");
+        defender.setPose("ready");
+        audio.playDrawBlade(-0.2);
+        this.spawnDust(duelSpot, 0xcabca4, 8);
+        await this.wait(0.32, runToken);
+      }
 
-        // Exchange 1: Clash & Parry for heavy / noble duels
-        const slashCol = attacker.color === "w" ? 0xffe494 : 0xff6238;
-        const defSlashCol = defender.color === "w" ? 0xffe494 : 0xff6238;
-        if (isHeavyDuel && !runToken.cancelled) {
-          attacker.setPose("attack");
-          audio.playWhoosh();
-          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.42);
-          await this.wait(0.28, runToken);
+      // Stage 2: Archetype-Specific Opening Exchange!
+      if (!runToken.cancelled) {
+        if (isPawn || isRook) {
+          // Shield-Bash Opening (举盾破防!)
+          frameDuelCam(-0.28, 3.3, 1.65, 0.55);
+          attacker.setPose("defend");
+          await this.slidePiece(attacker, dir.clone().multiplyScalar(0.28), 0.18, runToken);
           if (!runToken.cancelled) {
-            const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.25, 0));
-            audio.playClang(1.0);
-            this.passScene.addShake(0.15);
-            this.spawnSparks(clashPt, 0xffe69c, 32, 5.2);
+            const bashPt = attacker.root.position.clone().lerp(defPos, 0.55).add(new THREE.Vector3(0, 1.15, 0));
+            audio.playShieldBash(0);
+            this.passScene.addShake(isRook ? 0.22 : 0.14);
+            this.spawnSparks(bashPt, 0xffdf92, 24, 4.4);
             this.spawnShockwave(defPos, slashCol, 1.35);
-            this.passScene.fxLight.color.setHex(0xffd078);
-            this.passScene.fxLight.position.copy(clashPt);
-            this.passScene.fxLight.intensity = 16;
             defender.setPose("stagger");
-            await this.wait(0.32, runToken);
+            await this.slidePiece(defender, dir.clone().multiplyScalar(0.18), 0.18, runToken);
+            await this.wait(0.18, runToken);
+          }
+        } else if (isQueen) {
+          // Iconic Locked-Blades Wuxia Standoff (双刃相交角力 — like preview.jpg!)
+          frameDuelCam(-0.22, 3.15, 1.62, 0.45);
+          attacker.setPose("attack");
+          defender.setPose("defend");
+          audio.playWhoosh(false, -0.2);
+          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.35);
+          await this.wait(0.26, runToken);
+          if (!runToken.cancelled) {
+            const clashPt = attacker.root.position.clone().lerp(defPos, 0.5).add(new THREE.Vector3(0, 1.28, 0));
+            audio.playClang(1.15, true, 0);
+            this.passScene.addShake(0.18);
+            this.spawnSparks(clashPt, 0xffe89e, 38, 5.2);
+            this.passScene.fxLight.color.setHex(0xffd87e);
+            this.passScene.fxLight.position.copy(clashPt);
+            this.passScene.fxLight.intensity = 18;
+            // Dramatic orbiting camera around locked swords with shower of sparks!
+            frameDuelCam(0.55, 3.05, 1.56, 0.58);
+            await this.hitstop([attacker, defender], 0.08, runToken);
+            if (!runToken.cancelled) {
+              this.spawnSparks(clashPt, 0xffa858, 22, 4.0);
+              await this.wait(0.32, runToken);
+            }
             this.passScene.fxLight.intensity = 0;
           }
-          // Defender counter-swing blocked by attacker
+        } else if (isKnight) {
+          // First Rearing Halberd Clash!
+          frameDuelCam(0.32, 3.85, 1.88, 0.5);
+          attacker.setPose("attack");
+          defender.setPose("defend");
+          audio.playHorseNeigh();
+          audio.playWhoosh(true, -0.2);
+          await this.wait(0.32, runToken);
           if (!runToken.cancelled) {
-            defender.setPose("attack");
-            attacker.setPose("defend");
-            audio.playWhoosh();
-            this.spawnSlashArc(defPos, defYaw, defSlashCol, -0.38);
-            await this.wait(0.28, runToken);
-            if (!runToken.cancelled) {
-              const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.22, 0));
-              audio.playClang(0.88);
-              this.spawnSparks(clashPt, 0xffbe6e, 26, 4.6);
-              await this.wait(0.26, runToken);
-            }
+            const clashPt = attacker.root.position.clone().lerp(defPos, 0.52).add(new THREE.Vector3(0, 1.35, 0));
+            audio.playClang(1.15, false, 0);
+            this.passScene.addShake(0.20);
+            this.spawnSparks(clashPt, 0xffe69c, 34, 5.2);
+            this.spawnShockwave(defPos, slashCol, 1.55);
+            this.spawnDust(attacker.root.position, 0xcabca4, 12);
+            defender.setPose("stagger");
+            await this.hitstop([attacker, defender], 0.055, runToken);
+            await this.wait(0.22, runToken);
+          }
+        } else {
+          // King / Standard Opening Blade Exchange
+          frameDuelCam(0.28, 3.45, 1.72, 0.5);
+          attacker.setPose("attack");
+          defender.setPose("defend");
+          audio.playWhoosh(isHeavy, -0.15);
+          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, 0.4);
+          await this.wait(0.28, runToken);
+          if (!runToken.cancelled) {
+            const clashPt = attacker.root.position.clone().lerp(defPos, 0.5).add(new THREE.Vector3(0, 1.24, 0));
+            audio.playClang(1.05, false, 0);
+            this.passScene.addShake(0.15);
+            this.spawnSparks(clashPt, 0xffe494, 30, 4.8);
+            defender.setPose("stagger");
+            await this.wait(0.24, runToken);
           }
         }
+      }
 
-        // Decisive Final Strike!
+      // Stage 3: Defender Desperate Counter-Swing Blocked by Attacker (for noble duels)
+      if (isNobleDuel && !runToken.cancelled) {
+        defender.setPose("attack");
+        attacker.setPose("defend");
+        audio.playWhoosh(false, 0.25);
+        this.spawnSlashArc(defPos, defYaw, defSlashCol, -0.36);
+        await this.wait(0.28, runToken);
         if (!runToken.cancelled) {
-          attacker.setPose(isHeavyDuel ? "attack2" : "attack");
-          audio.playWhoosh();
-          this.spawnSlashArc(attacker.root.position, attYaw, slashCol, -0.45);
-          await this.wait(0.28, runToken);
+          const clashPt = attacker.root.position.clone().lerp(defPos, 0.48).add(new THREE.Vector3(0, 1.22, 0));
+          audio.playClang(0.95, false, 0.15);
+          this.passScene.addShake(0.12);
+          this.spawnSparks(clashPt, 0xffbe6e, 28, 4.6);
+          await this.hitstop([attacker, defender], 0.045, runToken);
+          await this.wait(0.18, runToken);
         }
+      }
+
+      // Stage 4: Archetype-Specific Decisive Coup de Grâce!
+      if (!runToken.cancelled) {
+        frameDuelCam(isQueen ? -0.42 : 0.48, isKnight ? 3.7 : 3.2, 1.68, 0.42);
+        const finishClip = isQueen
+          ? "spinslash"
+          : isRook || isKing
+            ? "heavyslam"
+            : isPawn
+              ? "thrust"
+              : "attack";
+        const windupSec = finishClip === "heavyslam" ? 0.42 : finishClip === "spinslash" ? 0.34 : 0.30;
+
+        attacker.setPose(finishClip);
+        audio.playBattleCry(isQueen);
+        audio.playWhoosh(true, -0.1);
+        this.spawnSlashArc(attacker.root.position, attYaw, slashCol, finishClip === "spinslash" ? 0.08 : -0.48);
+        if (finishClip === "spinslash") {
+          setTimeout(() => {
+            if (!runToken.cancelled) this.spawnSlashArc(attacker.root.position, attYaw + Math.PI, slashCol, -0.08);
+          }, 140);
+        }
+        await this.wait(windupSec, runToken);
+      }
+
+      if (!runToken.cancelled) {
+        const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.2, 0));
+        audio.playClang(1.38, false, 0);
+        this.passScene.addShake(isHeavy ? 0.32 : 0.24);
+        this.spawnSparks(hitPt, slashCol, 48, 6.2);
+        this.spawnShockwave(defPos, slashCol, isHeavy ? 2.2 : 1.75);
+        this.passScene.fxLight.color.setHex(slashCol);
+        this.passScene.fxLight.position.copy(hitPt);
+        this.passScene.fxLight.intensity = 24;
+
+        // Crisp 60ms cinematic martial arts hitstop before collapse!
+        await this.hitstop([attacker, defender], 0.06, runToken);
+
         if (!runToken.cancelled) {
-          const hitPt = defPos.clone().add(new THREE.Vector3(0, 1.18, 0));
-          audio.playClang(1.25);
-          this.passScene.addShake(0.24);
-          this.spawnSparks(hitPt, slashCol, 40, 5.8);
-          this.spawnShockwave(defPos, slashCol, 1.85);
-          this.passScene.fxLight.color.setHex(slashCol);
-          this.passScene.fxLight.position.copy(hitPt);
-          this.passScene.fxLight.intensity = 20;
-
           defender.setPose("fall");
+          audio.playBodyFall(isHeavy || ["r", "k", "n"].includes(defender.type));
           audio.playStone(false);
-          this.spawnDust(defPos, 0xb6a892, 18);
+          this.spawnDust(defPos, 0xb8aa94, 22);
 
-          // Petrify fallen warrior into stone as they collapse!
-          await this.animate(0.75, (t) => {
+          // Petrify fallen warrior into ancient Qin terracotta as they collapse!
+          await this.animate(0.82, (t) => {
             defender.petrify(t);
-            this.passScene.fxLight.intensity = (1 - t) * 18;
+            this.passScene.fxLight.intensity = (1 - t) * 24;
           }, runToken);
 
           if (!runToken.cancelled) {
             defender.root.visible = false;
             this.passScene.addFallenStatue(defender);
-            await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 4.5 });
+            await this.movePieceTo(attacker, destPos, runToken, { jump: false, speed: 4.8 });
+            if (!runToken.cancelled && isNobleDuel) {
+              // Brief heroic victory flourish!
+              attacker.setPose("victory");
+              await this.wait(0.62, runToken);
+            }
           }
         }
       }
     }
 
     // Finalize state cleanly (handles both normal completion AND user Skip!)
+    attacker.setAnimSpeed(1.0);
+    defender.setAnimSpeed(1.0);
     this.clearTemp();
+    audio.setIntensity("battle");
     onHideSkip?.();
     if (defender.root.visible) {
       defender.petrify(1);
